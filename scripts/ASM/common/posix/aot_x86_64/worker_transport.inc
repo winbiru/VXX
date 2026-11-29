@@ -55,6 +55,9 @@ Lworker_entry:
     movq 8(%rbx), %rsi
     call *(%rbx)
     movl %eax, 40(%rbx)
+#ifdef VPP_JIT_REGISTRY_ENABLED
+    call vpp_native_jit_guest_end
+#endif
     movl $1, %r10d
     jmp Lworker_entry_publish
 Lworker_entry_failed:
@@ -216,6 +219,9 @@ PUBLIC(vpp_native_worker_compact_result):
     cld
     rep movsb
 Lworker_compact_release:
+#ifdef VPP_JIT_REGISTRY_ENABLED
+    call vpp_native_jit_guest_end
+#endif
     xorl %edi, %edi
     call Lworker_os_set_arena
     testl %eax, %eax

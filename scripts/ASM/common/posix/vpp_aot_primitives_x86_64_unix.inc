@@ -27,7 +27,7 @@
 #else
 #define RT_TARGET(x) PUBLIC(x)
 #endif
-#define VPP_ARENA_SIZE 135271424
+#define VPP_ARENA_SIZE 269489152
 #define VPP_PATH_MAX 4096
 
 #include "aot_x86_64/bo_nho.inc"

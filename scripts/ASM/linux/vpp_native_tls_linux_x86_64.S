@@ -214,7 +214,7 @@ vpp_native_tls_socket:
 	movl	%r14d, %ecx
 	orl	%r9d, %ecx
 	js	.L58
-	movl	$135271424, %edx
+	movl	$269489152, %edx
 	subl	%r8d, %edx
 	cmpl	%r9d, %edx
 	jb	.L58
@@ -420,7 +420,7 @@ vpp_native_tls_socket:
 	.p2align 4,,10
 	.p2align 3
 .L119:
-	movl	$135271424, %eax
+	movl	$269489152, %eax
 	subl	%r8d, %eax
 	cmpl	%r9d, %eax
 	jb	.L58

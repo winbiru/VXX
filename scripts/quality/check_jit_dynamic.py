@@ -130,6 +130,36 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
             guest_args=('Tiếng Việt', '', '--dynamic'))
         for stem in ('native_dynamic_vpp', 'native_aot_private_method'):
             run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
+            run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        worker = ROOT / 'scripts/test/kiem_tra_native_worker.vi'
+        run(worker, 0, (EXPECTED / 'kiem_tra_native_worker.expected').read_bytes().replace(b'\r\n', b'\n'))
+        # Mapping creation errors terminate the guest, so each probe needs
+        # its own invocation. The backing file must remain unchanged.
+        with tempfile.TemporaryDirectory(prefix='mapping-invalid-', dir=work) as probe_dir:
+            probe_dir = Path(probe_dir)
+            backing = probe_dir / 'data.bin'
+            backing.write_bytes(b'AB')
+            relative = backing.relative_to(work).as_posix()
+            open_file = f't = tệp thô mở("{relative}", 0); '
+            probes = (
+                ('unaligned', open_file + 'máy ánh xạ tệp(t, 1, 1, 0);', 2, 248),
+                ('past-eof', open_file + 'máy ánh xạ tệp(t, 0, 3, 0);', 22, 248),
+                ('readonly', open_file + 'máy ánh xạ tệp(t, 0, 1, 1);', 2, 248),
+                ('stale', open_file + 'tệp thô đóng(t); máy ánh xạ tệp(t, 0, 1, 0);', 2, 248),
+                ('wrong-type', 't = máy đệm mới(2); máy ánh xạ tệp(t, 0, 1, 0);', 2, 248),
+                ('oversize', 'máy ánh xạ mới(16777217);', 2, 242),
+                ('zero-size', 'máy ánh xạ mới(0);', 2, 242),
+            )
+            for name, body, error, opcode in probes:
+                source = probe_dir / f'{name}.vi'
+                source.write_text('nhập gói.nhập xuất.tệp thô.*;\n'
+                                  f'hàm chính() {{ {body} trả về 99; }};\n', encoding='utf-8')
+                run(source, 1, b'', diagnostic=f'error={error} opcode={opcode}'.encode())
+            if backing.read_bytes() != b'AB':
+                raise RuntimeError('rejected mappings changed the backing file')
+        run(ROOT / 'scripts/test/kiem_tra_jit_guest_boundary.vi', 0,
+            (EXPECTED / 'kiem_tra_jit_guest_boundary.expected').read_bytes().replace(b'\r\n', b'\n'))
         # Exercise both the narrow library resolver and the full umbrella.
         run(library, 0, b'36\n1\n0\n15\n')
         compound = ROOT / 'scripts/test/kiem_tra_gan_ket_hop.vi'
@@ -160,8 +190,7 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
                 raise RuntimeError(f'disabled tier emitted diagnostics: {disabled!r}')
             print('PASS tier disable preserves baseline output', flush=True)
             pressure = run(FIXTURES / 'native_jit_pressure.vi', 0, b'42\n', profile=True)
-            # The VM reserves 60 of the 64 byte-resource slots for its heap.
-            # All four public slots remain available after specialization.
+            # All 64 raw byte slots remain available after specialization.
             if not re.search(rb'name=(?:[^\n]*\.)?hot_pressure calls=41 i32=41 compiled=1 hits=10\n', pressure):
                 raise RuntimeError(f'hot leaf did not survive GC and byte pressure: {pressure!r}')
             print('PASS adaptive leaf under GC and public byte-slot pressure', flush=True)

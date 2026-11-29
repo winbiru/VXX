@@ -70,7 +70,7 @@ hàm chính() {
             biến compiler = vm_find_function(state, vm_literal("biên dịch dòng lệnh VM"));
             nếu (compiler >= 0) {
                 biến args = vm_vector(4);
-                biến cwd = vm_string(4095); nếu (cwd == 0) { nếu (worker_ready) { máy worker thô(10, 0, 0); }; vm_socket_close_all(state); vm_process_close_all(state); vm_dir_close_all(state); trả về 1; };
+                biến cwd = vm_string(4095); nếu (cwd == 0) { nếu (worker_ready) { máy worker thô(10, 0, 0); }; vm_resource_close_all(state); vm_resource_close_all(vm_get(4198464, 4)); trả về 1; };
                 biến count = máy thư mục hiện hành(vm_get(cwd, 2)); nếu (count < 0) { vm_error(20); };
                 vm_set(cwd, 1, count);
                 lặp(i = 2; i < đối số đếm(); i++) {
@@ -86,13 +86,9 @@ hàm chính() {
         };
     };
     nếu (worker_ready && máy worker thô(10, 0, 0) != 0) { vm_error(22); };
-    vm_socket_close_all(state);
-    vm_process_close_all(state);
-    vm_dir_close_all(state);
+    vm_resource_close_all(state);
     biến provider = vm_get(4198464, 4);
-    vm_socket_close_all(provider);
-    vm_process_close_all(provider);
-    vm_dir_close_all(provider);
+    vm_resource_close_all(provider);
     vm_profile_report();
     biến error = vm_get(4198464, 1);
     nếu (error != 0) {

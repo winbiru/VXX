@@ -14,7 +14,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 OFFSET = 8388608
-ARENA_SIZE = 135271424
+ARENA_SIZE = 269489152
 ENTRY = C.CFUNCTYPE(C.c_int32, C.c_void_p, C.c_void_p)
 
 
@@ -587,6 +587,48 @@ def check(dylib):
                 assert value.value == 123
         finally:
             assert shutdown() == 0
+    release = bind("worker_registry_release", i32, i32)
+    # Fail TLS initialization after the slot is allocated but before readiness.
+    # The failed slot must be revoked and queued immediately.
+    if platform.system() == "Darwin" and platform.machine().lower() == "arm64":
+        fail_start = bind("worker_test_fail_start", None)
+        assert open_registry() == 0
+        try:
+            fail_start()
+            assert start_copy(child, source, 0, dest) == -1
+            assert not registry_record(1)
+            handle = start_copy(child, source, 0, dest)
+            assert handle == (1 << 20) | 1
+            assert join(registry_record(handle)) == 0
+            assert release(handle) == 0
+        finally:
+            assert shutdown() == 0
+        print("PASS worker startup failure: unpublished slot revoked and reused")
+
+    # A raw callback that exits without wait_end must not keep its target pinned.
+    @ENTRY
+    def abandoned_wait(record, context):
+        try:
+            assert wait_begin(registry_self(record), int(context)) == 0
+            return 0
+        except BaseException as exc:
+            errors.append(repr(exc))
+            return -1
+
+    assert open_registry() == 0
+    try:
+        target = start_copy(child, source, 0, dest)
+        waiter = registry_start(abandoned_wait, target)
+        assert target == 1 and waiter == 2
+        assert join(registry_record(waiter)) == 0
+        assert join(registry_record(target)) == 0
+        assert release(target) == -2
+        assert release(waiter) == 0
+        assert release(target) == 0
+        assert not errors, errors
+    finally:
+        assert shutdown() == 0
+    print("PASS worker release: abandoned outgoing wait unpinned")
     # Exercise the pointer-safe i32 service that will be used by the VM.
     service = bind("worker_service", i32, i32, i32, i32)
     set_entry = bind("worker_set_entry", i32, ptr)
@@ -618,6 +660,8 @@ def check(dylib):
     assert service(1, source, len(payload)) == -1
     assert service(11, 0, 0) == 0
     assert set_entry(C.cast(service_entry, ptr)) == 0
+    first_epoch = service(13, 0, 0)
+    assert first_epoch > 0
     try:
         assert service(0, 0, 0) == 1
         assert service(4, 0, 0) == service(5, 0, 0) == 0
@@ -631,6 +675,7 @@ def check(dylib):
         assert set_entry(None) == -1
         C.memset(root + source, 0, len(payload))
         assert service(2, h1, 0) == service(2, h2, 0) == 0
+        assert service(14, h1, 0) == service(14, h2, 0) == -2
         assert service(6, h1, 0) == service(7, 0, 0) == 0
         assert service(8, h1, 0) == -1
         assert service(3, h2, 0) == 1
@@ -749,6 +794,7 @@ def check(dylib):
 
     assert service(11, 0, 0) == 0
     assert set_entry(C.cast(compact_entry, ptr)) == 0
+    assert service(13, 0, 0) == first_epoch + 1
     try:
         # Keep the result packets live across many sequential jobs. Retaining
         # an arena per job would consume over 16 GiB of virtual mappings.
@@ -825,11 +871,235 @@ def check(dylib):
             assert not reader.is_alive()
         assert word(record, 44) == 1
         assert not errors, errors
+        # Retain the registry across the old 4096-slot limit while releasing
+        # each worker arena immediately. Mode 2 has no result allocation.
+        C.c_ubyte.from_address(root + source).value = 2
+        for expected in range(136, 4101):
+            handle = service(1, source, 1)
+            assert handle == expected
+            deadline = time.monotonic() + 10
+            while service(2, handle, 0) == 0:
+                assert time.monotonic() < deadline
+                time.sleep(0.001)
+            assert service(2, handle, 0) == 3
+            assert word(registry_record(handle), 44) == 1
+        assert service(2, 1, 0) == 1
+        assert service(2, 4100, 0) == 3
+        # Both root and worker wait dependencies pin the result until copy-out.
+        assert wait_begin(0, 1) == 0
+        assert wait_begin(2, 1) == 0
+        assert service(14, 1, 0) == -2
+        wait_end(0)
+        assert service(14, 1, 0) == -2
+        assert copy_result(1, packet_offset, len(packet), output) == 0
+        wait_end(2)
+        # Release across segment boundaries in deliberately non-numeric order.
+        released = [65, 1, 4100]
+        for old in released:
+            assert service(14, old, 0) == 0
+            assert service(14, old, 0) == -1
+            assert not registry_record(old)
+            for op in (2, 3, 8, 9):
+                assert service(op, old, descriptor if op == 9 else 0) == -1
+        reused = []
+        for old in released:
+            handle = service(1, source, 1)
+            assert handle == (1 << 20) | old
+            reused.append(handle)
+            assert not registry_record(old)
+            deadline = time.monotonic() + 10
+            while service(2, handle, 0) == 0:
+                assert time.monotonic() < deadline
+                time.sleep(0.001)
+        # Repeated generation reuse must retire a slot before wraparound.
+        handle = reused[0]
+        for generation in range(1, 256):
+            assert handle == (generation << 20) | 65
+            assert service(14, handle, 0) == 0
+            assert service(14, handle, 0) == -1
+            handle = service(1, source, 1)
+            deadline = time.monotonic() + 10
+            while service(2, handle, 0) == 0:
+                assert time.monotonic() < deadline
+                time.sleep(0.001)
+        assert handle == 4101
+        assert not registry_record(65)
+        # Concurrent status and output observers must see either the completed
+        # worker or an invalid token while release destroys the native record.
+        barrier = threading.Barrier(5, timeout=10)
+        def observe_release():
+            try:
+                barrier.wait()
+                for _ in range(500):
+                    assert service(2, reused[1], 0) in (3, -1)
+                    assert service(8, reused[1], 0) == -1
+            except BaseException as exc:
+                errors.append(repr(exc))
+        readers = [threading.Thread(target=observe_release) for _ in range(4)]
+        for reader in readers:
+            reader.start()
+        barrier.wait()
+        assert service(14, reused[1], 0) == 0
+        for reader in readers:
+            reader.join(10)
+            assert not reader.is_alive()
+        assert not errors, errors
+        print("PASS worker release: active and pinned rejection, FIFO across segments, stale IDs, generation retirement, concurrent release")
     finally:
         assert service(10, 0, 0) == 0
     assert not registry_record(1)
-    print("PASS worker compaction: 135 jobs, released arena mappings, signed packets, fallback, repeated reads and terminal reaping")
+    assert not registry_record(4100)
+    print("PASS worker compaction: 4100 jobs, dynamic segments beyond 4096, released arena mappings, signed packets, fallback, repeated reads and terminal reaping")
     print("PASS worker machine: 24 concurrent arenas, atomic cancel/completion, result reads, join/dispose, nested worker, root registry, wait cycles, input snapshots and repeated result copies, TLS identity and i32 worker service")
+
+
+def check_linux_arm64_mapping(dylib):
+    lib = C.CDLL(str(dylib))
+    def bind(name, result, *args):
+        fn = getattr(lib, "vpp_native_" + name)
+        fn.restype = result
+        fn.argtypes = args
+        return fn
+
+    i32, ptr = C.c_int32, C.c_void_p
+    service = bind("jit_service", i32, i32, i32, i32)
+    base = bind("memory_base", ptr)
+    start = bind("worker_start", ptr, ENTRY, ptr)
+    join = bind("worker_join", i32, ptr)
+    result = bind("worker_result", i32, ptr, C.POINTER(i32))
+    dispose = bind("worker_dispose", i32, ptr)
+    compact = bind("worker_compact_result", i32, ptr, i32)
+    cleanup = bind("jit_guest_end", None)
+
+    def packet(offset, size, length=8):
+        arena = base()
+        C.c_int32.from_address(arena + 32).value = length
+        C.memmove(arena + 4096, struct.pack("<ii", offset, size), 8)
+        return 128
+
+    assert service(0, 0, 0) == 0
+    for size in (-1, 0, 16777217):
+        assert service(18, size, 0) == -1
+    handle = service(18, 16777216, 0)
+    assert handle > 0
+    assert service(19, handle, 0) == 0
+    assert service(19, handle, 16777215) == 0
+    assert service(20, handle, 0xffffffab) == 0
+    assert service(19, handle, 16777215) == 171
+    assert service(19, handle, 16777216) == -1
+    assert service(19, handle, -1) == -1
+    for op in (1, 2, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16):
+        assert service(op, handle, 0) == -1
+    handles = [service(18, 1, 0) for _ in range(140)]
+    assert all(h > 0 for h in handles) and len(set(handles)) == 140
+    for h in handles:
+        assert service(20, h, 256) == -1
+        assert service(3, h, 0) == 0
+        assert service(19, h, 0) == -1
+    recycled = [service(18, 1, 0) for _ in handles]
+    assert all(h > handles[-1] for h in recycled)
+    for h in recycled:
+        assert service(3, h, 0) == 0
+
+    # Simultaneous owners exercise the registry lock and segment growth.
+    barrier = threading.Barrier(12)
+    concurrent_handles = []
+    concurrent_errors = []
+
+    @ENTRY
+    def concurrent_worker(record, context):
+        try:
+            owned = [service(18, 4096, 0) for _ in range(12)]
+            assert all(h > 0 for h in owned)
+            concurrent_handles.extend(owned)
+            barrier.wait(15)
+            assert service(19, handle, 0) == -1
+            for h in owned:
+                assert service(20, h, 77) == 0
+                assert service(19, h, 0) == 77
+                assert service(3, h, 0) == 0
+            return 42
+        except BaseException as exc:
+            concurrent_errors.append(exc)
+            barrier.abort()
+            return -2
+
+    records = [start(concurrent_worker, None) for _ in range(12)]
+    assert all(records)
+    for record in records:
+        assert join(record) == 0
+        value = i32()
+        assert result(record, C.byref(value)) == 0
+        assert value.value == 42, concurrent_errors
+        assert dispose(record) == 0
+    assert len(set(concurrent_handles)) == 144 and not concurrent_errors
+    assert all(service(19, h, 0) == -1 for h in concurrent_handles)
+
+    with tempfile.TemporaryDirectory(prefix="vpp-arm64-mapping-") as tmp:
+        path = Path(tmp) / "mapping.bin"
+        path.write_bytes(b"\0" * 65536 + b"abc" + b"\0" * 4093)
+        fd = os.open(path, os.O_RDWR)
+        ro_fd = os.open(path, os.O_RDONLY)
+        pipe = os.pipe()
+        directory = os.open(tmp, os.O_RDONLY)
+        try:
+            for offset, size in ((-65536, 1), (1, 1), (65536, 4097), (0, 0), (0, 16777217), (2147418112, 65536)):
+                assert service(21, fd, packet(offset, size)) == -1
+            assert service(21, fd, packet(0, 8, 7)) == -1
+            assert service(21, fd, -1) == -1
+            assert service(21, pipe[0], packet(0, 1)) == -1
+            assert service(21, directory, packet(0, 1)) == -1
+            assert service(22, ro_fd, packet(65536, 3)) == -2
+            ro = service(21, ro_fd, packet(65536, 3))
+            rw = service(22, fd, packet(65536, 4096))
+            assert ro > 0 and rw > 0
+            os.close(ro_fd)
+            ro_fd = -1
+            assert service(19, ro, 0) == ord('a')
+            assert service(20, ro, 90) == -1
+            assert service(20, rw, (1 << 8) | 90) == 0
+            assert service(19, ro, 1) == 90
+            assert os.pread(fd, 3, 65536) == b"aZc"
+            assert service(3, ro, 0) == service(3, rw, 0) == 0
+
+            errors = []
+            worker_handles = []
+            @ENTRY
+            def worker(record, context):
+                try:
+                    assert service(19, handle, 0) == -1
+                    assert service(3, handle, 0) == -1
+                    h = service(22, fd, packet(65536, 4096))
+                    assert h > 0
+                    worker_handles.append(h)
+                    assert service(20, h, 81) == 0
+                    if context:
+                        return compact(record, -1)
+                    return 42
+                except BaseException as exc:
+                    errors.append(exc)
+                    return -2
+
+            for mode in (0, 1):
+                record = start(worker, mode)
+                assert record and join(record) == 0
+                value = i32()
+                assert result(record, C.byref(value)) == 0
+                assert value.value == (-1 if mode else 42), errors
+                assert dispose(record) == 0
+                assert not errors, errors
+                assert str(path) not in Path('/proc/self/maps').read_text()
+            assert len(set(worker_handles)) == 2
+            assert all(service(19, h, 0) == -1 for h in worker_handles)
+            assert os.pread(fd, 1, 65536) == b"Q"
+        finally:
+            for opened in (fd, ro_fd, *pipe, directory):
+                if opened >= 0:
+                    os.close(opened)
+    assert service(19, handle, 16777215) == 171
+    cleanup()
+    assert service(19, handle, 0) == -1
+    print("PASS Linux ARM64 mapping: anonymous/file RO/RW, bounds, 140 handles, 12 concurrent owners, stale IDs, arena isolation and worker cleanup")
 
 
 if __name__ == "__main__":
@@ -864,6 +1134,7 @@ if __name__ == "__main__":
                          "access", "fchmod", "unlink", "mkdir", "readlink", "getcwd",
                          "waitpid", "getenv"} & unresolved), unresolved
             check(dylib)
+            check_linux_arm64_mapping(dylib)
         raise SystemExit(0)
     windows = system == "Windows" and arch in ("amd64", "x86_64")
     macos = system == "Darwin" and arch in ("arm64", "x86_64")

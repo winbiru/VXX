@@ -9,7 +9,7 @@ vpp_native_memory_base:
     jne 1f
     subq $8, %rsp
     xorl %edi, %edi
-    movl $135271424, %esi
+    movl $269489152, %esi
     movl $3, %edx
     movl $0x22, %ecx
     movq $-1, %r8
@@ -41,7 +41,7 @@ vpp_native_memory_read_byte:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 1), %edi
+    cmpl $(269489152 - 1), %edi
     ja Lbo_nho_loi
     movzbl (%r11,%rdi), %eax
     leave
@@ -61,7 +61,7 @@ vpp_native_memory_write_byte:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 1), %edi
+    cmpl $(269489152 - 1), %edi
     ja Lbo_nho_loi
     cmpl $255, %esi
     ja Lbo_nho_loi
@@ -84,7 +84,7 @@ vpp_native_memory_read_i32:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4), %edi
+    cmpl $(269489152 - 4), %edi
     ja Lbo_nho_loi
     movl (%r11,%rdi), %eax
     leave
@@ -104,7 +104,7 @@ vpp_native_memory_write_i32:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4), %edi
+    cmpl $(269489152 - 4), %edi
     ja Lbo_nho_loi
     movl %esi, (%r11,%rdi)
     xorl %eax, %eax
@@ -126,7 +126,7 @@ vpp_native_memory_zero:
     movl -8(%rbp), %esi
     testl %esi, %esi
     js Lbo_nho_loi
-    movl $135271424, %eax
+    movl $269489152, %eax
     subl %esi, %eax
     jb Lbo_nho_loi
     cmpl %eax, %edi
@@ -157,11 +157,11 @@ vpp_native_memory_bind:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 8), %edi
+    cmpl $(269489152 - 8), %edi
     ja Lbo_nho_loi
     testl $7, %edi
     jnz Lbo_nho_loi
-    cmpl $(135271424 - 1), %esi
+    cmpl $(269489152 - 1), %esi
     ja Lbo_nho_loi
     leaq (%r11,%rsi), %rax
     movq %rax, (%r11,%rdi)
@@ -195,7 +195,7 @@ vpp_native_memory_copy:
     movl %edx, %r8d
     testl %r8d, %r8d
     js Lbo_nho_loi
-    movl $135271424, %eax
+    movl $269489152, %eax
     subl %r8d, %eax
     jb Lbo_nho_loi
     cmpl %eax, %r9d
@@ -286,7 +286,7 @@ vpp_native_memory_ascii_prefix:
     movl %esi, %r8d
     testl %r8d, %r8d
     js Lbo_nho_loi
-    movl $135271424, %eax
+    movl $269489152, %eax
     subl %r8d, %eax
     jb Lbo_nho_loi
     cmpl %eax, %r9d

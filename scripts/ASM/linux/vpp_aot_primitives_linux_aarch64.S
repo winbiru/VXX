@@ -11,6 +11,7 @@
 #endif
 
 #include "aot_arm64/bo_nho.inc"
+#include "aot_arm64/mapping.inc"
 #include "aot_arm64/worker.inc"
 #include "aot_arm64/tep.inc"
 #include "aot_arm64/tien_trinh.inc"

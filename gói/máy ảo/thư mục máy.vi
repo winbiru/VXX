@@ -92,44 +92,27 @@ hàm vm_dir_open(state, path) {
     biến handle = vm_dir_path(path);
     nếu (handle == -2) { trả về vm_dir_pair(vm_int(0), vm_int(vm_dir_long_path_error())); };
     nếu (handle < 0) { trả về 0; };
-    // State slot 11 roots live resources. Reuse empty slots, never tokens.
-    biến table = vm_get(state, 11);
-    nếu (table == 0) {
-        table = vm_vector(4);
-        nếu (table == 0) { byte hủy(handle); trả về 0; };
-        vm_set(state, 11, table);
-    };
-    biến index = 0;
-    khi (index < vm_get(table, 1)) { nếu (vm_at(table, index) == 0) { thoát; }; index++; };
-    nếu (index == vm_get(table, 1)) { vm_append(table, 0); };
     biến resource = vm_alloc(32, 1);
     biến control = vm_alloc(16, 0);
     biến buffer = vm_alloc(8192, 0);
     nếu (vm_get(4198464, 1) != 0) { byte hủy(handle); trả về 0; };
-    biến token = vm_get(4198464, 29);
-    nếu (token == 0) { token = 1073741824; };
-    nếu (token >= 2147483520) { byte hủy(handle); trả về vm_error(3); };
     biến status = máy thư mục thô(0, thực thi nội dung đệm(thực thi các byte ô nhớ(handle)), control);
     byte hủy(handle);
     nếu (status < 0) { trả về vm_dir_pair(vm_int(0), vm_int(0 - status)); };
-    // File tokens always have low 7 bits >=64. Directory tokens use tag 0
-    // so even long-running generation counters cannot alias a live file.
-    token = token + 128;
-    vm_set(4198464, 29, token); // Process-wide namespace, separate from file handles.
-    vm_set(resource, 0, token); vm_set(resource, 1, control); vm_set(resource, 2, buffer);
-    vm_put(table, index, resource);
-    trả về vm_dir_pair(vm_int(token), vm_int(0));
+    vm_set(resource, 1, control); vm_set(resource, 2, buffer);
+    biến token = vm_resource_register(state, 6, resource);
+    nếu (token == 0) { máy thư mục thô(2, control, 0); trả về 0; };
+    biến result = vm_dir_pair(token, vm_int(0));
+    nếu (vm_get(4198464, 1) != 0) {
+        vm_resource_release(state, 6, vm_get(resource, 0));
+        máy thư mục thô(2, control, 0); trả về 0;
+    };
+    trả về result;
 };
 hàm vm_dir_find(state, token) {
-    nếu (vm_tag(token) != 1 || vm_number(token) <= 0) { vm_error(2); trả về -1; };
-    biến table = vm_get(state, 11);
-    nếu (table != 0) {
-        lặp(i = 0; i < vm_get(table, 1); i++) {
-            biến resource = vm_at(table, i);
-            nếu (resource != 0) { nếu (vm_get(resource, 0) == vm_number(token)) { trả về i; }; };
-        };
-    };
-    vm_error(2); trả về -1;
+    biến resource = vm_resource_lookup(state, 6, token);
+    nếu (resource == 0) { vm_error(2); trả về -1; };
+    trả về resource;
 };
 // Return record length, 0 for malformed framing, -1 for invalid UTF-8.
 // info receives [name address, byte length]; no OS pointer escapes into V++.
@@ -154,8 +137,7 @@ hàm vm_dir_record(raw, available, linux, info) {
     trả về size;
 };
 hàm vm_dir_next(state, token) {
-    biến index = vm_dir_find(state, token); nếu (index < 0) { trả về 0; };
-    biến resource = vm_at(vm_get(state, 11), index);
+    biến resource = vm_dir_find(state, token); nếu (resource < 0) { trả về 0; };
     nếu (vm_get(resource, 5) == 1) { trả về vm_dir_pair(vm_int(0), vm_literal("")); };
     khi (vm_get(resource, 3) == vm_get(resource, 4)) {
         biến got = máy thư mục thô(1, vm_get(resource, 1), vm_get(resource, 2));
@@ -181,22 +163,12 @@ hàm vm_dir_next(state, token) {
     trả về vm_dir_pair(vm_int(1), name);
 };
 hàm vm_dir_close(state, token) {
-    biến index = vm_dir_find(state, token); nếu (index < 0) { trả về 0; };
-    biến table = vm_get(state, 11); biến resource = vm_at(table, index);
-    vm_put(table, index, 0); // Revoke before OS close, including failures.
+    biến resource = vm_dir_find(state, token); nếu (resource < 0) { trả về 0; };
+    vm_resource_release(state, 6, vm_get(resource, 0)); // Revoke before OS close.
     biến status = máy thư mục thô(2, vm_get(resource, 1), 0);
     biến error = 0; nếu (status < 0) { error = 0 - status; status = -1; };
     trả về vm_dir_pair(vm_int(status), vm_int(error));
 };
 hàm vm_dir_close_all(state) {
-    nếu (state == 0) { trả về 0; };
-    biến table = vm_get(state, 11); nếu (table == 0) { trả về 0; };
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến resource = vm_at(table, i);
-        nếu (resource != 0) {
-            vm_put(table, i, 0);
-            máy thư mục thô(2, vm_get(resource, 1), 0);
-        };
-    };
-    trả về 0;
+    trả về vm_resource_close_owned(state, 6);
 };

@@ -62,7 +62,8 @@ hàm vm_worker_ref(m, p, kind) {
     nếu (p < 8388624 || p >= vm_get(4198464, 0) || p % 16 != 0) { trả về vm_error(22); };
     nếu (máy đọc byte(120000000 + máy chia số nguyên ba mươi hai bit(p - 8388608, 16)) != 1 || vm_get(p - 16, 1) < 0) { trả về vm_error(22); };
     nếu (kind == 0) { kind = vm_tag(p); };
-    nếu (kind <= 0 || kind == 12 || kind > 21) { trả về vm_error(22); };
+    nếu (kind <= 0 || kind == 12 || kind > 22) { trả về vm_error(22); };
+    nếu (kind == 22 && vm_worker_token_id(p) <= 0) { trả về vm_worker_error("thread_vm: tài nguyên không thể chuyển giữa các worker"); };
     biến queue = vm_get(m, 2); biến count = máy chia số nguyên ba mươi hai bit(vm_get(queue, 1), 2);
     nếu (count * 2 >= vm_get(m, 1)) { nếu (vm_worker_memo_grow(m) == 0) { trả về 0; }; };
     biến table = vm_get(m, 0); biến cap = vm_get(m, 1); biến i = vm_worker_hash(p, cap);
@@ -101,7 +102,7 @@ hàm vm_worker_graph_pack(root, kind) {
     khi (cursor < vm_get(queue, 1) && vm_get(4198464, 1) == 0) {
         biến p = vm_get(vm_get(queue, 0), cursor); biến k = vm_get(vm_get(queue, 0), cursor + 1);
         cursor = cursor + 2;
-        nếu (k == 1 || k == 2 || k == 11 || k == 21) {
+        nếu (k == 1 || k == 2 || k == 11 || k == 21 || k == 22) {
             vm_worker_node(b, k, 0, vm_get(p, 1), vm_get(p, 2), vm_get(p, 3));
         } hoặc nếu (k == 3 || k == 18) {
             biến n = vm_get(p, 1); biến data = vm_get(p, 2); biến words = 0;
@@ -188,10 +189,11 @@ hàm vm_worker_graph_unpack(packet, bytes) {
             nếu (a < 0 || a > 1900000 || n != a * 4) { trả về vm_error(22); };
             v = vm_alloc(4 + n * 4, 0); nếu (v == 0) { trả về 0; };
             vm_set(v, 0, a); máy sao chép vùng nhớ(v + 4, r + 20, n * 4);
-        } hoặc nếu (k == 1 || k == 2 || k == 11 || k == 21) {
+        } hoặc nếu (k == 1 || k == 2 || k == 11 || k == 21 || k == 22) {
             nếu (n != 0) { trả về vm_error(22); };
             v = vm_alloc(16, 0); nếu (v == 0) { trả về 0; };
             vm_set(v, 0, k); vm_set(v, 1, a); vm_set(v, 2, vm_get(r, 3)); vm_set(v, 3, vm_get(r, 4));
+            nếu (k == 22 && vm_worker_token_id(v) <= 0) { trả về vm_error(22); };
         } hoặc nếu ((k >= 7 && k <= 10) || k == 13 || k == 15 || k == 17) {
             nếu ((k == 17 && n != 1) || (k != 17 && n != 0)) { trả về vm_error(22); };
             v = vm_alloc(16, 1); nếu (v == 0) { trả về 0; };

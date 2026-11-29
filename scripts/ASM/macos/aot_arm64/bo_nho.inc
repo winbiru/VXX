@@ -20,7 +20,7 @@ _vpp_native_memory_base:
 Lmemory_base_allocate:
     mov x0, #0
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16  // 135271424 byte
+    movk x1, #0x1010, lsl #16  // 269489152 byte
     mov x2, #3               // PROT_READ | PROT_WRITE
     mov x3, #0x1002          // MAP_PRIVATE | MAP_ANON
     mov x4, #-1
@@ -44,7 +44,7 @@ Lmemory_base_set_tls:
 Lmemory_base_release_failed:
     mov x0, x19
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16
+    movk x1, #0x1010, lsl #16
     bl _munmap
 Lmemory_base_failed:
     mov x0, #0
@@ -131,7 +131,7 @@ Larena_enable_failed:
     cmp w0, #0
     b.lt Lbo_nho_loi
     mov w10, #(0x1400 - \do_rong)
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w0, w10
     b.hi Lbo_nho_loi
 .endm
@@ -157,7 +157,7 @@ Larena_enable_failed:
 .macro KIEM_TRA_BIEN_LA do_rong
     // Unsigned comparison rejects negative i32 offsets as well.
     mov w10, #(0x1400 - \do_rong)
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w0, w10
     b.hi Lbo_nho_la_loi
 .endm
@@ -197,7 +197,7 @@ _vpp_native_memory_zero:
     cmp w1, #0
     b.lt Lbo_nho_la_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     subs w10, w10, w1
     b.lo Lbo_nho_la_loi
     cmp w0, w10
@@ -224,7 +224,7 @@ _vpp_native_memory_bind:
     cmp w1, #0
     b.lt Lbo_nho_la_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w1, w10
     b.hs Lbo_nho_la_loi
     add x1, x9, w1, uxtw
@@ -244,7 +244,7 @@ _vpp_native_memory_copy:
     cmp w2, #0
     b.lt Lbo_nho_la_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     subs w10, w10, w2
     b.lo Lbo_nho_la_loi
     cmp w0, w10
@@ -298,7 +298,7 @@ _vpp_native_memory_ascii_prefix:
     cmp w1, #0
     b.lt Lbo_nho_la_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     subs w10, w10, w1
     b.lo Lbo_nho_la_loi
     cmp w0, w10

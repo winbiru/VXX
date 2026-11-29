@@ -24,6 +24,31 @@ hàm kiểm tra bộ cấp phát() {
     trả về 0;
 };
 hàm chính() {
+    // Populate the FIFO before VM initialization and check every raw slot.
+    biến before = byte mới();
+    nếu (before <= 0 || byte hủy(before) != 0) { trả về 9; };
     vm_init();
-    trả về kiểm tra bộ cấp phát();
+    biến handles = byte mới();
+    nếu (handles <= 0) { trả về 10; };
+    lặp(i = 0; i < 63; i++) {
+        biến h = byte mới();
+        nếu (h <= 0) { trả về 11; };
+        nếu (byte thêm(h, i) != 0 || byte đẩy số nguyên ba mươi hai bit(handles, h) != 0) { trả về 12; };
+    };
+    nếu (byte mới() != -1) { trả về 13; };
+    biến large = byte đọc số nguyên ba mươi hai bit(handles, 0);
+    lặp(i = 0; i < 21; i++) { nếu (byte nối(large, large) != 0) { trả về 16; }; };
+    nếu (byte dài(large) != 2097152 || byte lấy(large, 2097151) != 0) { trả về 17; };
+    biến result = kiểm tra bộ cấp phát();
+    nếu (result != 0) { trả về result; };
+    nếu (byte dài(large) != 2097152 || byte lấy(large, 2097151) != 0) { trả về 18; };
+    lặp(i = 0; i < 63; i++) {
+        biến h = byte đọc số nguyên ba mươi hai bit(handles, i * 4);
+        nếu (byte lấy(h, 0) != i || byte hủy(h) != 0) { trả về 14; };
+    };
+    biến old = byte đọc số nguyên ba mươi hai bit(handles, 0);
+    biến again = byte mới();
+    nếu (again <= 0 || (again & 127) != (old & 127) || again == old || byte dài(old) != -1) { trả về 15; };
+    byte hủy(again); byte hủy(handles);
+    trả về 0;
 };

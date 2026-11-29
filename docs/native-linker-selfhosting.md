@@ -43,7 +43,7 @@ VPP_LINUX_COMPILER_SOURCE="$PWD/gói/biên dịch/bản địa/bộ biên dịch
 
 Use a host object assembled from the current source. In particular, the former
 host object with a `0x4101400` arena cannot serve all 64 handles after the
-runtime's payload stride was enlarged. The current host reserves `0x8101400`.
+runtime's payload stride was enlarged. The current host reserves `0x10101400`, with VM byte payloads beyond the original `0x8101400` arena.
 Do not reuse an old object solely because it still links small programs.
 
 `check_linux_source_bootstrap.sh` performs the stronger check: starting with

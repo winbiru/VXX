@@ -473,6 +473,39 @@ lớp công khai Bộ Thông Dịch {
         nếu ((tên == "máy tệp đồng bộ" || tên == "máy_tệp_đồng_bộ") && máy ảo lấy độ dài(đối số) == 1) {
             trả về máy tệp đồng bộ(đối số[0]);
         };
+        nếu (tên == "máy ánh xạ mới" && máy ảo lấy độ dài(đối số) == 1) {
+            trả về máy ánh xạ mới(đối số[0]);
+        };
+        nếu (tên == "máy ánh xạ dài" && máy ảo lấy độ dài(đối số) == 1) {
+            trả về máy ánh xạ dài(đối số[0]);
+        };
+        nếu (tên == "máy ánh xạ đọc" && máy ảo lấy độ dài(đối số) == 2) {
+            trả về máy ánh xạ đọc(đối số[0], đối số[1]);
+        };
+        nếu (tên == "máy ánh xạ ghi" && máy ảo lấy độ dài(đối số) == 3) {
+            trả về máy ánh xạ ghi(đối số[0], đối số[1], đối số[2]);
+        };
+        nếu (tên == "máy ánh xạ hủy" && máy ảo lấy độ dài(đối số) == 1) {
+            trả về máy ánh xạ hủy(đối số[0]);
+        };
+        nếu (tên == "máy đệm mới" && máy ảo lấy độ dài(đối số) == 1) {
+            trả về máy đệm mới(đối số[0]);
+        };
+        nếu (tên == "máy đệm dài" && máy ảo lấy độ dài(đối số) == 1) {
+            trả về máy đệm dài(đối số[0]);
+        };
+        nếu (tên == "máy đệm đọc" && máy ảo lấy độ dài(đối số) == 2) {
+            trả về máy đệm đọc(đối số[0], đối số[1]);
+        };
+        nếu (tên == "máy đệm ghi" && máy ảo lấy độ dài(đối số) == 3) {
+            trả về máy đệm ghi(đối số[0], đối số[1], đối số[2]);
+        };
+        nếu (tên == "máy đệm đổi cỡ" && máy ảo lấy độ dài(đối số) == 2) {
+            trả về máy đệm đổi cỡ(đối số[0], đối số[1]);
+        };
+        nếu (tên == "máy đệm hủy" && máy ảo lấy độ dài(đối số) == 1) {
+            trả về máy đệm hủy(đối số[0]);
+        };
         nếu ((tên == "máy thư mục đồng bộ" || tên == "máy_thư_mục_đồng_bộ") && máy ảo lấy độ dài(đối số) == 1) {
             trả về máy thư mục đồng bộ(đối số[0]);
         };

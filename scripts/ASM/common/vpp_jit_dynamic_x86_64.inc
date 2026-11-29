@@ -127,7 +127,7 @@
     call VirtualFree
 #else
     movq %rax, %rdi
-    movl $135271424, %esi
+    movl $269489152, %esi
     movl $11, %eax
     syscall
 #endif

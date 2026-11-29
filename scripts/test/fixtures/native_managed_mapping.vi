@@ -1,0 +1,15 @@
+hàm chính() {
+    vùng = máy ánh xạ mới(16777216);
+    nếu (máy ảo lấy loại(vùng) != "tài nguyên" || máy ánh xạ dài(vùng) != 16777216) { trả về 1; };
+    nếu (máy ánh xạ đọc(vùng, 0) != 0 || máy ánh xạ đọc(vùng, 16777215) != 0) { trả về 2; };
+    nếu (máy ánh xạ ghi(vùng, 0, 42) != 0 || máy ánh xạ ghi(vùng, 16777215, 255) != 0) { trả về 3; };
+    nếu (máy ánh xạ đọc(vùng, 0) != 42 || máy ánh xạ đọc(vùng, 16777215) != 255) { trả về 4; };
+    nếu (máy ánh xạ đọc(vùng, -1) != -1 || máy ánh xạ ghi(vùng, 16777216, 1) != -1 || máy ánh xạ ghi(vùng, 0, 256) != -1) { trả về 5; };
+    đệm = máy đệm mới(32);
+    nếu (máy ánh xạ hủy(đệm) != -1 || máy đệm hủy(vùng) != -1 || máy đệm dài(đệm) != 32) { trả về 6; };
+    nếu (máy đệm hủy(đệm) != 0 || máy ánh xạ hủy(vùng) != 0 || máy ánh xạ hủy(vùng) != -1) { trả về 7; };
+    mới = máy ánh xạ mới(32);
+    nếu (mới == vùng || máy ánh xạ dài(vùng) != -1 || máy ánh xạ đọc(mới, 0) != 0 || máy ánh xạ hủy(mới) != 0) { trả về 8; };
+    in("managed mapping OK");
+    trả về 0;
+};

@@ -1,6 +1,20 @@
 # V++ platform bootstrap
 
-## Current full assembly seeds (2026-11-26)
+## Current full assembly seeds (2026-11-29)
+
+The three full assembly seeds were cross-emitted from the working tree at HEAD `c61be82986024611edeb4f61969c84a1467d2d41`, including local changes for managed resources, worker release, file-backed memory mappings and the diagnostic catalog. The generating macOS ARM64 compiler (Stage 1) had SHA-256 `1118c7003edc9498144de5807fe280b0452901116a4fb18f60c7b7f3c1776695`. The AOT CLI entry source had SHA-256 `2c46d6e331a7688cc1da4f1d9da88df64eb13476b1450c556ef8a30ecd245e00`. Compiler workers and native compilation caches were disabled. The pinned executables are unchanged.
+
+Each target was emitted with `emit-program-asm`, preprocessed using `-DVPP_AOT_VPP_RUNTIME=1 -I scripts/ASM -I scripts/ASM/common`, and assembled with Apple clang before and after preprocessing. The object pairs were byte-identical. The standalone assembly was compressed with `gzip -n -9`.
+
+| Target | Raw assembly SHA-256 | Standalone assembly SHA-256 | Object SHA-256 | Compressed seed SHA-256 |
+| --- | --- | --- | --- | --- |
+| `x86_64-unknown-linux-gnu` | `29f9790f0a2a4123cf87e6c9a6fe04859b78f0c25c928a1b500b1dc5b9d7a0a2` | `50aff30d0c8121de721c901150017a483d97803ee84fee3db1887023a11a157f` | `57dea4a420ca99cbc085c7b5b55e343f6071a6e84b6b090c0cd3f43bd75aa68e` | `9b4925305d06aa9bb5896d0b3e3f41dd119b01d42ac425fcea85652acbfa067d` |
+| `aarch64-apple-darwin` | `f29ade33cf20eaccfdb7b106a55d8adc542904406176587073b862c6826cd4ab` | `540b6374740d60ac18cf0b5e3194cac8fc2904c758510b585b330164a505b9bf` | `6f9f0435ba10fc1eaf04cb161b1ef944dcc1bbe3bd7d70613ac1173d456d2110` | `03a22e24c319462911feb0c30e745269d57e0078dbfbf910c586d17182bdad49` |
+| `x86_64-pc-windows-msvc` | `c2151c312462c0dd70c22eabcb10ca560fd40bce5a16df854bfdaf22b041995d` | `33d9e12e440c08dfdd24cad818f346269d9fd1b53f50d71deccac45871a97050` | `ad0102ade3bbd7095a5c60830e32a2d6bceaf0f97ad62bf19803c41baf1e6242` | `4c545f1bb4e0d1bd373fdb060c415a8fba47d29d2f57688bcc34e7736b477f97` |
+
+The relinked macOS compiler (SHA-256 `6684ce94f4c2dc6ed4da12f2243f0eade7415d06154a0b248a964c8f40e019a9`) passed strict code-signature verification and links only `libSystem.B.dylib`. The current macOS compiler and runtime passed the file-backed mapping fixture in standalone VM and native AOT, native worker release, and the compiler worker parity suite (0/1/2/4/8 workers). Linux/Windows execution and full bootstrap convergence remain to be verified.
+
+## Previous full assembly seeds (2026-11-26)
 
 All three `vpp-full.S.gz` seeds were refreshed from source commit `b046ae3` using the macOS ARM64 full compiler (executable SHA-256 `cb4bd88e9f9da3581cc1f873f7fd387c8d8046849da198a101660bc47b982271`), with compiler workers disabled. The preceding assembly seeds predated random-write, file sync and directory sync and could not resolve their intrinsic calls in the current library at Stage 1. The i32 executable pins and macOS full executable pin are unchanged. The older assembly refreshes described below are historical provenance.
 

@@ -3,14 +3,7 @@
 // Opcode parity: 185..192. Resolver (203..205) and TLS (206..208)
 // share the resource table, keeping encrypted sessions bound to TCP tokens.
 hàm vm_socket_lookup(state, value) {
-    nếu (vm_tag(value) != 1 || vm_number(value) < 1073741825) { trả về 0; };
-    biến table = vm_get(state, 13);
-    nếu (table == 0) { trả về 0; };
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến r = vm_at(table, i);
-        nếu (r != 0 && vm_get(r, 0) == vm_number(value) && vm_get(r, 3) == 1) { trả về r; };
-    };
-    trả về 0;
+    trả về vm_resource_lookup(state, 4, value);
 };
 hàm vm_socket_find(state, value) {
     biến resource = vm_socket_lookup(state, value);
@@ -18,36 +11,13 @@ hàm vm_socket_find(state, value) {
     trả về resource;
 };
 hàm vm_socket_register(state, fd, kind, ctl) {
-    biến table = vm_get(state, 13);
-    nếu (table == 0) { table = vm_vector(4); nếu (table == 0) { trả về 0; }; vm_set(state, 13, table); };
-    biến token = vm_get(4198464, 31);
-    nếu (token == 0) { token = 1073741824; };
-    nếu (token >= 2147483000) { trả về vm_error(3); };
-    token = token + 1;
-    // Allocate the guest token before publishing ownership of the FD.
-    // Failure must leave the caller responsible for closing it exactly once.
-    biến guest_token = vm_int(token);
-    nếu (guest_token == 0) { trả về 0; };
     biến resource = vm_alloc(32, 1); nếu (resource == 0) { trả về 0; };
-    vm_set(resource, 0, token); vm_set(resource, 1, fd);
-    // The caller still owns the FD until the table append and token publish
-    // both succeed. Keep provisional entries inactive: otherwise an OOM
-    // during append makes the caller close the FD while shutdown closes it
-    // again, potentially after the OS has reused that descriptor number.
-    vm_set(resource, 2, kind); vm_set(resource, 3, 0);
-    vm_set(resource, 4, ctl); // Retain ASM control as a GC root for shutdown.
-    biến reused = 0;
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến existing = vm_at(table, i);
-        nếu (existing == 0 || vm_get(existing, 3) == 0) {
-            vm_put(table, i, resource); reused = 1; thoát;
-        };
-    };
-    nếu (reused == 0) { vm_append(table, resource); };
-    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
-    vm_set(4198464, 31, token);
-    vm_set(resource, 3, 1);
-    trả về guest_token;
+    vm_set(resource, 1, fd); vm_set(resource, 2, kind);
+    vm_set(resource, 4, ctl);
+    // The caller owns the FD until the registry publishes the entry.
+    biến token = vm_resource_register(state, 4, resource);
+    nếu (token != 0) { vm_set(resource, 3, 1); };
+    trả về token;
 };
 hàm vm_socket_control(fd) {
     // TLS provider owns context@120, framework handles@128/136 and verified@144.
@@ -60,9 +30,10 @@ hàm vm_socket_control(fd) {
 };
 // Retire the token before releasing any OS resources. A failed TLS session
 // must never be reused as plaintext, even when TLS is unavailable on the host.
-hàm vm_socket_retire(resource) {
+hàm vm_socket_retire(state, resource) {
     biến ctl = vm_get(resource, 4);
     biến kind = vm_get(resource, 2);
+    nếu (vm_resource_release(state, 4, vm_get(resource, 0)) == 0) { trả về -1; };
     vm_set(resource, 3, 0);
     vm_set(resource, 1, -1);
     vm_set(resource, 2, 4);
@@ -113,7 +84,7 @@ hàm vm_socket_host(state, op, a, b, c, d) {
     nếu (op == 186) {
         // Invalidate token before closing: a close failure must not allow
         // accidental reuse of a descriptor that the OS may have recycled.
-        biến rc = vm_socket_retire(resource);
+        biến rc = vm_socket_retire(state, resource);
         nếu (rc < 0) { trả về vm_error(20); };
         // Machine ABI returns the POSIX status (0), as Stage 0 does.
         // The public V++ socket wrapper turns that into boolean success.
@@ -186,7 +157,7 @@ hàm vm_tls_host(state, op, a, b, c) {
         vm_set(resource, 2, 4);
         biến status = máy ổ cắm thô(11, ctl);
         nếu (status < 0) {
-            vm_socket_retire(resource);
+            vm_socket_retire(state, resource);
             nếu (status == -95) { trả về vm_error(22); };
             trả về vm_error(20);
         };
@@ -208,7 +179,7 @@ hàm vm_tls_host(state, op, a, b, c) {
     biến mode = 12; nếu (op == 208) { mode = 13; };
     biến got = máy ổ cắm thô(mode, ctl);
     nếu (got < 0 || got > count) {
-        vm_socket_retire(resource);
+        vm_socket_retire(state, resource);
         trả về vm_error(20);
     };
     nếu (op == 208) {
@@ -217,15 +188,5 @@ hàm vm_tls_host(state, op, a, b, c) {
     trả về vm_int(got);
 };
 hàm vm_socket_close_all(state) {
-    nếu (state == 0) { trả về 0; };
-    biến table = vm_get(state, 13);
-    nếu (table == 0) { trả về 0; };
-    // Always attempt every close. This path is also used after guest errors.
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến resource = vm_at(table, i);
-        nếu (resource != 0 && vm_get(resource, 3) == 1) {
-            vm_socket_retire(resource);
-        };
-    };
-    trả về 0;
+    trả về vm_resource_close_owned(state, 4);
 };

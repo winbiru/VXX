@@ -1,32 +1,105 @@
 nhập trình liên kết elf.*;
 
 // Native runtime algorithms. Only máy_* operations cross the machine/OS ABI.
-// Arena: counter at 0, input status at 8, 64 byte records at 16 (32 bytes
+// Arena: free-list headers at 0/4, input status at 8, 64 byte records at 16 (32 bytes
 // each), 64 file records at 2064 (16 bytes each), scratch at 3104, cache
 // record header at 3200 (16 bytes), digest at 3216 (32 bytes), cache hex
 // at 3248 (65 bytes), linker argv table in dedicated high arena region, wait status
 // at 3360 (4 bytes), Darwin stat scratch at 3376 and 3584 (208 bytes
-// each), payloads at 4096. Pointers in byte
+// each), VM payload mode at 12, legacy payloads at 4096. Pointers in byte
 // records are bound as full-width 64-bit addresses.
-// Handles encode a monotonically increasing generation and a 7-bit slot tag.
+// Legacy i32 ABI: generation belongs to each slot and never wraps.
+// Free-list headers at 0 (bytes) and 4 (files) store head/tail + 1;
+// zero means uninitialized, -1 means empty. Free records store next + 1.
+hàm thực thi bản ghi tài nguyên(nhãn) {
+    nếu (nhãn < 64) { trả về 16 + nhãn * 32; };
+    trả về 2064 + (nhãn - 64) * 16;
+};
+hàm thực thi địa chỉ thế hệ(nhãn) {
+    biến bản ghi = thực thi bản ghi tài nguyên(nhãn);
+    nếu (nhãn < 64) { trả về bản ghi + 4; };
+    trả về bản ghi + 12;
+};
+hàm thực thi địa chỉ ô tiếp theo(nhãn) {
+    biến bản ghi = thực thi bản ghi tài nguyên(nhãn);
+    nếu (nhãn < 64) { trả về bản ghi + 20; };
+    trả về bản ghi + 4;
+};
+hàm thực thi ô tài nguyên khả dụng(nhãn) {
+    nếu (nhãn < 0 || nhãn >= 128) { trả về 0; };
+    biến thế hệ = máy đọc số nguyên ba mươi hai bit(thực thi địa chỉ thế hệ(nhãn));
+    trả về máy đọc số nguyên ba mươi hai bit(thực thi bản ghi tài nguyên(nhãn)) == 0 &&
+        thế hệ >= 0 && thế hệ < 16777215;
+};
+hàm thực thi trả ô tài nguyên(nhãn) {
+    nếu (thực thi ô tài nguyên khả dụng(nhãn) == 0) { trả về 0; };
+    biến đầu = 0;
+    nếu (nhãn >= 64) { đầu = 4; };
+    biến hàng = máy đọc số nguyên ba mươi hai bit(đầu);
+    nếu (hàng == 0) { trả về 0; }; // first use builds the list
+    biến mục = nhãn + 1;
+    máy ghi số nguyên ba mươi hai bit(thực thi địa chỉ ô tiếp theo(nhãn), 0);
+    nếu (hàng == -1) {
+        trả về máy ghi số nguyên ba mươi hai bit(đầu, mục * 256 + mục);
+    };
+    biến đuôi = máy chia số nguyên ba mươi hai bit(hàng, 256);
+    biến trước = hàng - đuôi * 256;
+    máy ghi số nguyên ba mươi hai bit(thực thi địa chỉ ô tiếp theo(đuôi - 1), mục);
+    trả về máy ghi số nguyên ba mươi hai bit(đầu, mục * 256 + trước);
+};
+hàm thực thi lấy ô tài nguyên(loại) {
+    nếu (loại < 0 || loại > 1) { trả về -1; };
+    biến đầu = loại * 4;
+    biến gốc = loại * 64;
+    nếu (máy đọc số nguyên ba mươi hai bit(đầu) == 0) {
+        máy ghi số nguyên ba mươi hai bit(đầu, -1);
+        lặp (j = gốc; j < gốc + 64; j++) { thực thi trả ô tài nguyên(j); };
+    };
+    lặp (k = 0; k < 64; k++) {
+        biến hàng = máy đọc số nguyên ba mươi hai bit(đầu);
+        nếu (hàng == -1) { trả về -1; };
+        biến đuôi = máy chia số nguyên ba mươi hai bit(hàng, 256);
+        biến nhãn = hàng - đuôi * 256 - 1;
+        nếu (nhãn < gốc || nhãn >= gốc + 64 || đuôi <= gốc || đuôi > gốc + 64) { trả về -1; };
+        biến kế tiếp = máy đọc số nguyên ba mươi hai bit(thực thi địa chỉ ô tiếp theo(nhãn));
+        biến hàng mới = -1;
+        nếu (kế tiếp != 0) { hàng mới = đuôi * 256 + kế tiếp; };
+        máy ghi số nguyên ba mươi hai bit(đầu, hàng mới);
+        nếu (thực thi ô tài nguyên khả dụng(nhãn)) { trả về nhãn; };
+    };
+    trả về -1;
+};
 hàm thực thi mã tài nguyên(nhãn) {
-    biến thế hệ = máy đọc số nguyên ba mươi hai bit(0);
-    nếu (thế hệ == 0) { thế hệ = 1; };
-    nếu (thế hệ < 1) { trả về -1; };
-    nếu (thế hệ >= 16777215) { trả về -1; };
-    nếu (máy ghi số nguyên ba mươi hai bit(0, thế hệ + 1) != 0) { trả về -1; };
+    nếu (nhãn < 0 || nhãn >= 128) { trả về -1; };
+    biến địa chỉ = thực thi địa chỉ thế hệ(nhãn);
+    biến thế hệ = máy đọc số nguyên ba mươi hai bit(địa chỉ);
+    nếu (thế hệ < 0 || thế hệ >= 16777215) { trả về -1; };
+    thế hệ = thế hệ + 1;
+    nếu (máy ghi số nguyên ba mươi hai bit(địa chỉ, thế hệ) != 0) { trả về -1; };
     trả về thế hệ * 128 + nhãn;
 };
 
-hàm thực thi các byte ô nhớ(mã tài nguyên) {
-    nếu (mã tài nguyên <= 0) { trả về -1; };
-    biến ô nhớ = mã tài nguyên - máy chia số nguyên ba mươi hai bit(mã tài nguyên, 128) * 128;
-    nếu (ô nhớ >= 64) { trả về -1; };
-    nếu (máy đọc số nguyên ba mươi hai bit(16 + ô nhớ * 32) != mã tài nguyên) { trả về -1; };
-    trả về ô nhớ;
+hàm thực thi kiểm tra tài nguyên(mã tài nguyên, loại) {
+    nếu (mã tài nguyên <= 0 || loại < 0 || loại > 1) { trả về -1; };
+    biến nhãn = mã tài nguyên & 127;
+    biến gốc = loại * 64;
+    nếu (nhãn < gốc || nhãn >= gốc + 64) { trả về -1; };
+    nếu (máy đọc số nguyên ba mươi hai bit(thực thi bản ghi tài nguyên(nhãn)) != mã tài nguyên) { trả về -1; };
+    trả về nhãn - gốc;
 };
 
-hàm thực thi nội dung đệm(ô nhớ) { trả về 4096 + ô nhớ * 2097168; };
+hàm thực thi các byte ô nhớ(mã tài nguyên) {
+    trả về thực thi kiểm tra tài nguyên(mã tài nguyên, 0);
+};
+
+// VM arenas keep the legacy first two payloads and place the other 62
+// after the original arena, away from the managed heap and linker scratch.
+hàm thực thi nội dung đệm(ô nhớ) {
+    nếu (ô nhớ >= 2 && máy đọc số nguyên ba mươi hai bit(12) == 1) {
+        trả về 135271424 + (ô nhớ - 2) * 2097168;
+    };
+    trả về 4096 + ô nhớ * 2097168;
+};
 
 hàm thực thi các byte dự trữ(mã tài nguyên, phần bổ sung) {
     biến ô nhớ = thực thi các byte ô nhớ(mã tài nguyên);
@@ -45,22 +118,21 @@ hàm thực thi các byte dự trữ(mã tài nguyên, phần bổ sung) {
 };
 
 hàm thực thi các byte mới() {
-    lặp (ô nhớ = 0; ô nhớ < 64; ô nhớ++) {
-        biến bản ghi dữ liệu = 16 + ô nhớ * 32;
-        nếu (máy đọc số nguyên ba mươi hai bit(bản ghi dữ liệu) == 0) {
-            nếu (máy gắn địa chỉ(bản ghi dữ liệu + 8, thực thi nội dung đệm(ô nhớ)) != 0) { trả về -1; };
-            biến mã tài nguyên = thực thi mã tài nguyên(ô nhớ);
-            nếu (mã tài nguyên <= 0) { trả về -1; };
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 16, 0);
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 20, 0);
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 24, 1);
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 28, 0);
-            máy ghi byte(thực thi nội dung đệm(ô nhớ), 0);
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu, mã tài nguyên);
-            trả về mã tài nguyên;
-        };
+    biến ô nhớ = thực thi lấy ô tài nguyên(0);
+    nếu (ô nhớ < 0) { trả về -1; };
+    biến bản ghi dữ liệu = thực thi bản ghi tài nguyên(ô nhớ);
+    nếu (máy gắn địa chỉ(bản ghi dữ liệu + 8, thực thi nội dung đệm(ô nhớ)) != 0) {
+        thực thi trả ô tài nguyên(ô nhớ); trả về -1;
     };
-    trả về -1;
+    biến mã tài nguyên = thực thi mã tài nguyên(ô nhớ);
+    nếu (mã tài nguyên <= 0) { thực thi trả ô tài nguyên(ô nhớ); trả về -1; };
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 16, 0);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 20, 0);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 24, 1);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 28, thực thi nội dung đệm(ô nhớ));
+    máy ghi byte(thực thi nội dung đệm(ô nhớ), 0);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu, mã tài nguyên);
+    trả về mã tài nguyên;
 };
 
 hàm thực thi các byte chiều dài(mã tài nguyên) {
@@ -202,7 +274,10 @@ hàm thực thi các byte lưu i32(mã tài nguyên, độ lệch, giá trị đ
 hàm thực thi các byte giải phóng(mã tài nguyên) {
     biến ô nhớ = thực thi các byte ô nhớ(mã tài nguyên);
     nếu (ô nhớ < 0) { trả về -1; };
-    lặp (i = 0; i < 32; i = i + 4) { máy ghi số nguyên ba mươi hai bit(16 + ô nhớ * 32 + i, 0); };
+    biến bản ghi = thực thi bản ghi tài nguyên(ô nhớ);
+    máy ghi số nguyên ba mươi hai bit(bản ghi, 0);
+    lặp (i = 8; i < 32; i = i + 4) { máy ghi số nguyên ba mươi hai bit(bản ghi + i, 0); };
+    thực thi trả ô tài nguyên(ô nhớ);
     trả về 0;
 };
 
@@ -1033,12 +1108,7 @@ hàm thực thi bộ nhớ đệm băm thập lục phân() {
 };
 
 hàm thực thi tệp dữ liệu ô nhớ(mã tài nguyên) {
-    nếu (mã tài nguyên <= 0) { trả về -1; };
-    biến nhãn = mã tài nguyên - máy chia số nguyên ba mươi hai bit(mã tài nguyên, 128) * 128;
-    nếu (nhãn < 64) { trả về -1; };
-    biến ô nhớ = nhãn - 64;
-    nếu (máy đọc số nguyên ba mươi hai bit(2064 + ô nhớ * 16) != mã tài nguyên) { trả về -1; };
-    trả về ô nhớ;
+    trả về thực thi kiểm tra tài nguyên(mã tài nguyên, 1);
 };
 
 hàm thực thi tệp dữ liệu mở(đường tệp, chế độ xử lý) {
@@ -1050,21 +1120,21 @@ hàm thực thi tệp dữ liệu mở(đường tệp, chế độ xử lý) {
     lặp (i = 0; i < chiều dài; i++) {
         nếu (máy đọc byte(thực thi nội dung đệm(ô nhớ) + i) == 0) { trả về -1; };
     };
-    lặp (tệp dữ liệu ô nhớ = 0; tệp dữ liệu ô nhớ < 64; tệp dữ liệu ô nhớ++) {
-        biến bản ghi dữ liệu = 2064 + tệp dữ liệu ô nhớ * 16;
-        nếu (máy đọc số nguyên ba mươi hai bit(bản ghi dữ liệu) == 0) {
-            // Allocate before opening: exhausted handles cannot truncate a file.
-            biến mã tài nguyên = thực thi mã tài nguyên(tệp dữ liệu ô nhớ + 64);
-            nếu (mã tài nguyên <= 0) { trả về -1; };
-            biến mã tệp mở = máy mở(thực thi nội dung đệm(ô nhớ), chế độ xử lý);
-            nếu (mã tệp mở < 0) { trả về -1; };
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 4, mã tệp mở);
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 8, chế độ xử lý);
-            máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu, mã tài nguyên);
-            trả về mã tài nguyên;
-        };
+    biến nhãn = thực thi lấy ô tài nguyên(1);
+    nếu (nhãn < 0) { trả về -1; };
+    biến bản ghi dữ liệu = thực thi bản ghi tài nguyên(nhãn);
+    // Slot capacity is checked before open (which may truncate). A failed
+    // syscall does not publish a handle or consume a generation.
+    biến mã tệp mở = máy mở(thực thi nội dung đệm(ô nhớ), chế độ xử lý);
+    nếu (mã tệp mở < 0) { thực thi trả ô tài nguyên(nhãn); trả về -1; };
+    biến mã tài nguyên = thực thi mã tài nguyên(nhãn);
+    nếu (mã tài nguyên <= 0) {
+        máy đóng(mã tệp mở); thực thi trả ô tài nguyên(nhãn); trả về -1;
     };
-    trả về -1;
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 4, mã tệp mở);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 8, chế độ xử lý);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu, mã tài nguyên);
+    trả về mã tài nguyên;
 };
 
 hàm thực thi tệp dữ liệu mở đọc(đường tệp) { trả về thực thi tệp dữ liệu mở(đường tệp, 0); };
@@ -1076,6 +1146,7 @@ hàm thực thi tệp dữ liệu đóng(mã tài nguyên) {
     biến bản ghi dữ liệu = 2064 + ô nhớ * 16;
     biến mã trạng thái = máy đóng(máy đọc số nguyên ba mươi hai bit(bản ghi dữ liệu + 4));
     máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu, 0);
+    thực thi trả ô tài nguyên(ô nhớ + 64);
     trả về mã trạng thái;
 };
 

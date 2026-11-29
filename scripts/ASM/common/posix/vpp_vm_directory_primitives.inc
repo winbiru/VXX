@@ -1,5 +1,5 @@
 // The native host maps the expanded arena on all supported targets.
-#define VM_DIR_X86_ARENA 135271424
+#define VM_DIR_X86_ARENA 269489152
 // ABI i32: identity(loại), directory(lệnh, điều khiển, dữ liệu). Lệnh: 0 mở(đường, ô16), 1 đọc(ô16,
 // đệm8192), 2 đóng(ô16), 3 xóa thư mục(đường), 4 tạo thư mục(đường, 0777). Con trỏ DIR giữ tại đây;
 // V++ giải mã bản ghi. Lệnh 5 đọc liên kết (đường, đệm4096); 6 trả nền tảng (0 Darwin, 1 Linux), 7 realpath Darwin.
@@ -116,7 +116,7 @@ VM_DIR_SYM(vpp_native_os_directory):
     tst w20, #7
     b.ne Lvm_thu_muc_sai_bat
     mov w10, #0x13f0
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w20, w10
     b.hi Lvm_thu_muc_sai_bat
     add x23, x21, w20, uxtw
@@ -129,7 +129,7 @@ VM_DIR_SYM(vpp_native_os_directory):
     b.eq Lvm_thu_muc_dong_bat
     tbnz w22, #31, Lvm_thu_muc_sai_bat
     mov w10, #0xf400           // Kích thước vùng nhớ trừ 8192 = 0x80ff400
-    movk w10, #0x80f, lsl #16
+    movk w10, #0x100f, lsl #16
     cmp w22, w10
     b.hi Lvm_thu_muc_sai_bat
     add x22, x21, w22, uxtw
@@ -173,7 +173,7 @@ Lvm_thu_muc_dong_bat:
 // 11 fsync an opened directory. Return bytes/status or negative OS errno.
 Lvm_pwrite_arm:
     mov w10, #0x13f0
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w20, w10
     b.hi Lvm_thu_muc_sai_bat
     add x23, x21, w20, uxtw
@@ -214,7 +214,7 @@ Lvm_fsync_arm:
     VM_TRA_THU_MUC
 Lvm_dirsync_arm:
     mov w10, #0x400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w20, w10
     b.hi Lvm_thu_muc_sai_bat
     add x20, x21, w20, uxtw
@@ -288,7 +288,7 @@ Lvm_lock_arm:
 // Validate both NUL-terminated paths before passing them to the OS.
 Lvm_link_arm:
     mov w10, #0x400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w20, w10
     b.hi Lvm_thu_muc_sai_bat
     cmp w22, w10
@@ -332,7 +332,7 @@ Lvm_link_arm:
 Lvm_thu_muc_duong_bat:
     tbnz w20, #31, Lvm_thu_muc_sai_bat
     mov w10, #0x400
-    movk w10, #0x810, lsl #16 // Kích thước vùng nhớ trừ 4096
+    movk w10, #0x1010, lsl #16 // Kích thước vùng nhớ trừ 4096
     cmp w20, w10
     b.hi Lvm_thu_muc_sai_bat
     add x20, x21, w20, uxtw
@@ -348,7 +348,7 @@ Lvm_thu_muc_duong_bat:
     tst w22, #7
     b.ne Lvm_thu_muc_sai_bat
     mov w10, #0x13f0
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w22, w10
     b.hi Lvm_thu_muc_sai_bat
     add x23, x21, w22, uxtw
@@ -631,7 +631,7 @@ Lvm_thu_muc_dong_x86:
     VM_TRA_THU_MUC
 // Durability commands share the validated arena and return negative errno.
 Lvm_pwrite_x86:
-    cmpl $(135271424 - 16), %r13d
+    cmpl $(269489152 - 16), %r13d
     ja Lvm_thu_muc_sai_x86
     leaq (%r12,%r13), %r14
     movl (%r14), %edi
@@ -640,7 +640,7 @@ Lvm_pwrite_x86:
     jz Lvm_thu_muc_sai_x86
     cmpl $65536, %edx
     ja Lvm_thu_muc_sai_x86
-    movl $(135271424 - 16), %eax
+    movl $(269489152 - 16), %eax
     subl %r13d, %eax
     cmpl %eax, %edx
     ja Lvm_thu_muc_sai_x86
@@ -673,7 +673,7 @@ Lvm_fsync_x86:
 #endif
     VM_TRA_THU_MUC
 Lvm_dirsync_x86:
-    cmpl $(135271424 - 4096), %r13d
+    cmpl $(269489152 - 4096), %r13d
     ja Lvm_thu_muc_sai_x86
     leaq (%r12,%r13), %r13
     movq %r13, %rax
@@ -748,9 +748,9 @@ Lvm_lock_x86:
 #endif
     VM_TRA_THU_MUC
 Lvm_link_x86:
-    cmpl $(135271424 - 4096), %r13d
+    cmpl $(269489152 - 4096), %r13d
     ja Lvm_thu_muc_sai_x86
-    cmpl $(135271424 - 4096), %r14d
+    cmpl $(269489152 - 4096), %r14d
     ja Lvm_thu_muc_sai_x86
     addq %r12, %r13
     addq %r12, %r14

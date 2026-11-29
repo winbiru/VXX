@@ -5,7 +5,7 @@
 #error Chỉ hỗ trợ Linux x86-64
 #endif
 #ifndef PR_ARENA
-#define PR_ARENA 135271424
+#define PR_ARENA 269489152
 #endif
 #define PR_PATH_MAX 4096
 .text

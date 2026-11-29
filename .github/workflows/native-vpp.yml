@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install OpenSSL development headers
-        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+        run: bash scripts/quality/install_ubuntu_ci_packages.sh libssl-dev
       - name: Verify identity, encrypted I/O and cleanup across the socket ABI
         run: python3 scripts/quality/check_vm_native_tls_linux.py
   tls-windows:
@@ -59,9 +59,7 @@ jobs:
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
-          apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
-          sudo apt-get "${apt_options[@]}" update
-          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends \
+          bash scripts/quality/install_ubuntu_ci_packages.sh --no-install-recommends \
             libsdl2-dev libvulkan-dev mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth
       - name: Build native graphics helpers
         run: |
@@ -295,7 +293,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install OpenSSL development headers for AOT programs
-        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+        run: bash scripts/quality/install_ubuntu_ci_packages.sh libssl-dev
       - uses: actions/download-artifact@v4
         with:
           name: linux-i32-selfhost
@@ -650,8 +648,7 @@ jobs:
       - name: Install SQLite runtime dependency
         run: |
           if ! command -v sqlite3 >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y sqlite3
+            bash scripts/quality/install_ubuntu_ci_packages.sh sqlite3
           fi
       - uses: actions/download-artifact@v4
         with:

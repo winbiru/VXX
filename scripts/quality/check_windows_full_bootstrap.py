@@ -167,6 +167,9 @@ def fixture_cases(directory):
     hello.write_text('hàm chính() { in 42; };\n', encoding='utf-8')
     yield 'hello', hello, b'42\n', 0
     yield 'native-worker', ROOT / 'scripts/test/kiem_tra_native_worker.vi', 'native worker: đạt\n'.encode('utf-8'), 0
+    yield 'ownership', ROOT / 'scripts/test/kiem_tra_vong_doi.vi', (EXPECTED / 'kiem_tra_vong_doi.expected').read_bytes(), 0
+    for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
+        yield stem, FIXTURES / (stem + '.vi'), (EXPECTED / (stem + '.expected')).read_bytes(), 0
     yield 'path-kind', FIXTURES / 'native_path_kind.vi', b'NATIVE PATH KIND OK\n', 0
     yield 'vm', FIXTURES / 'vm_asm.vi', ('-2147483648\n-2147483648\n-1\n3.75\n3.0\ni\n[1, 9, 3]\n16\n41\n42\n9\n25\nswitch\nngoại lệ VM\nASM VM OK\n').encode(), 0
     yield 'dynamic', FIXTURES / 'native_dynamic_vpp.vi', ('42\n43\n2147483647\n3.75\n2\n🐱\n[1, 9, 3]\n9\n41\n43\n9\n0\n1\n2\nđúng\n[ngoại lệ, 42]\n44\n10\n[1, 9, 3]\nVPP DYNAMIC AOT OK\n').encode(), 0
@@ -189,7 +192,9 @@ def check_fixtures(compiler, directory, env):
         command([compiler, 'build', source, '-o', binary], env, directory / (name + '.build.log'), timeout=600)
         audit_pe(binary)
         command([binary], env, directory / (name + '.run.log'), timeout=120, status=status, expected=expected,
-                cwd=directory if name == 'path-kind' else ROOT)
+                cwd=directory if name == 'path-kind' or name.startswith('native_managed_') else ROOT)
+        if name == 'native_managed_file_mapping' and (directory / 'mapping-ệ.bin').exists():
+            raise RuntimeError('File mapping fixture left its backing file')
 
 
 def package_env(package, clang):

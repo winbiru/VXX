@@ -13,7 +13,7 @@
 // TCP client 90256, accepted client 90384, UDP receiver 90512,
 // UDP sender 90640, invalid arguments 90768. Data buffers 94000+.
 // Vùng nhớ của bộ máy Linux x86-64 hiện tại.
-#define PROBE_ARENA_SIZE 135271424
+#define PROBE_ARENA_SIZE 269489152
 
 .text
 .p2align 4

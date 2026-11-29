@@ -201,7 +201,8 @@ hàm riêng tư macho ký trang(đường, giới hạn, b) {
     thử {
         slot = h % 128;
         bỏ kết quả = macho xuất cần(slot < 64 && máy đọc số nguyên ba mươi hai bit(16 + slot * 32) == h, "ABI vùng băm không hợp lệ");
-        địa chỉ = 4096 + slot * 2097168;
+        địa chỉ = máy đọc số nguyên ba mươi hai bit(16 + slot * 32 + 28);
+        nếu (địa chỉ == 0) { địa chỉ = 4096 + slot * 2097168; };
         path = chuỗi thành byte máy ảo(đường);
         n = máy ảo lấy độ dài(path);
         bỏ kết quả = macho xuất cần(n > 0 && n < 4096, "đường ký quá dài");

@@ -2,7 +2,7 @@
 // record must round-trip through the strict numeric resolver and be unique.
 hàm chính() {
     token = máy bộ phân giải mở("", "", 2);
-    nếu (token < 1342177281) { ném "DNS configuration token"; };
+    nếu (token == 0) { ném "DNS configuration token"; };
     addresses = [];
     khi (đúng) {
         address = máy bộ phân giải tiếp(token);

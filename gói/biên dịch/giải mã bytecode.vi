@@ -163,6 +163,19 @@ hàm công khai biên dịch tên mã thao tác(mã) {
         ca 233: { trả về "OP_VM_MACHINE_FILE_PWRITE"; }
         ca 234: { trả về "OP_VM_MACHINE_FILE_SYNC"; }
         ca 235: { trả về "OP_VM_MACHINE_DIRECTORY_SYNC"; }
+        ca 236: { trả về "OP_VM_BUFFER_NEW"; }
+        ca 237: { trả về "OP_VM_BUFFER_LENGTH"; }
+        ca 238: { trả về "OP_VM_BUFFER_GET"; }
+        ca 239: { trả về "OP_VM_BUFFER_SET"; }
+        ca 240: { trả về "OP_VM_BUFFER_RESIZE"; }
+        ca 241: { trả về "OP_VM_BUFFER_CLOSE"; }
+        ca 242: { trả về "OP_VM_MAPPING_NEW"; }
+        ca 243: { trả về "OP_VM_MAPPING_LENGTH"; }
+        ca 244: { trả về "OP_VM_MAPPING_GET"; }
+        ca 245: { trả về "OP_VM_MAPPING_SET"; }
+        ca 246: { trả về "OP_VM_MAPPING_CLOSE"; }
+        ca 247: { trả về "OP_VM_THREAD_RELEASE"; }
+        ca 248: { trả về "OP_VM_MAPPING_FILE"; }
         ca 232: { trả về "OP_VM_SCAN_I32_RUN"; }
         ca 154: { trả về "OP_VM_STRING_FROM_BYTES"; }
         ca 155: { trả về "OP_VM_FLOAT_FROM_BITS"; }
