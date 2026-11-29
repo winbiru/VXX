@@ -6,7 +6,7 @@ nhập trình liên kết elf.*;
 // record header at 3200 (16 bytes), digest at 3216 (32 bytes), cache hex
 // at 3248 (65 bytes), linker argv table in dedicated high arena region, wait status
 // at 3360 (4 bytes), Darwin stat scratch at 3376 and 3584 (208 bytes
-// each), VM payload mode at 12, legacy payloads at 4096. Pointers in byte
+// each), expanded payload mode at 12, legacy payloads at 4096. Pointers in byte
 // records are bound as full-width 64-bit addresses.
 // Legacy i32 ABI: generation belongs to each slot and never wraps.
 // Free-list headers at 0 (bytes) and 4 (files) store head/tail + 1;
@@ -52,6 +52,10 @@ hàm thực thi lấy ô tài nguyên(loại) {
     biến đầu = loại * 4;
     biến gốc = loại * 64;
     nếu (máy đọc số nguyên ba mươi hai bit(đầu) == 0) {
+        nếu (loại == 0) {
+            nếu (máy đọc byte(269489151) >= 0) { máy ghi số nguyên ba mươi hai bit(12, 1); }
+            hoặc { máy ghi số nguyên ba mươi hai bit(thực thi bản ghi tài nguyên(32), -1); };
+        };
         máy ghi số nguyên ba mươi hai bit(đầu, -1);
         lặp (j = gốc; j < gốc + 64; j++) { thực thi trả ô tài nguyên(j); };
     };
@@ -92,8 +96,9 @@ hàm thực thi các byte ô nhớ(mã tài nguyên) {
     trả về thực thi kiểm tra tài nguyên(mã tài nguyên, 0);
 };
 
-// VM arenas keep the legacy first two payloads and place the other 62
+// Expanded arenas keep the legacy first two payloads and place the other 62
 // after the original arena, away from the managed heap and linker scratch.
+// Older compiler hosts reserve slot 32, which overlaps ELF linker metadata.
 hàm thực thi nội dung đệm(ô nhớ) {
     nếu (ô nhớ >= 2 && máy đọc số nguyên ba mươi hai bit(12) == 1) {
         trả về 135271424 + (ô nhớ - 2) * 2097168;

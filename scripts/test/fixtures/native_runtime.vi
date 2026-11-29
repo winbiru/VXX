@@ -41,9 +41,16 @@ hàm chính() {
 
     biến handles = byte mới();
     biến count = 0;
+    // FIFO visits every slot, including the former ELF metadata overlap.
+    máy ghi số nguyên ba mươi hai bit(67200000, 123456789);
     lặp (j = 0; j < 64; j++) {
         biến h = byte mới();
         nếu (h < 0) { thoát; };
+        nếu ((h & 127) == 32) {
+            byte thêm(h, 65);
+            lặp (i = 0; i < 17; i++) { nếu (byte nối(h, h) != 0) { trả về 70; }; };
+            nếu (máy đọc số nguyên ba mươi hai bit(67200000) != 123456789) { trả về 71; };
+        };
         byte đẩy số nguyên ba mươi hai bit(handles, h);
         count = count + 1;
     };

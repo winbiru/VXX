@@ -2851,7 +2851,8 @@
       "weight_ms": 180000,
       "sources": [
         "scripts/test/fixtures/vm_asm_host.vi",
-        "scripts/test/fixtures/native_heap_allocator.vi"
+        "scripts/test/fixtures/native_heap_allocator.vi",
+        "scripts/test/fixtures/native_resource_registry.vi"
       ]
     },
     {
