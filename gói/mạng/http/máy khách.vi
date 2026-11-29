@@ -906,7 +906,8 @@ lớp công khai Bộ Giao Thức HTTP {
             ném "mạng http server: request handle không hợp lệ";
         };
         mã đầu nối = lấy từ điển(mã yêu cầu, "socket", 0);
-        nếu (mã đầu nối <= 0) {
+        kiểu đầu nối = loại của(mã đầu nối);
+        nếu (kiểu đầu nối != "tài nguyên" && (kiểu đầu nối != "số nguyên" || mã đầu nối <= 0)) {
             ném "mạng http server: request socket đã đóng hoặc không hợp lệ";
         };
         thử {

@@ -915,6 +915,8 @@ vpp_native_jit_service:
     je .Lvpp_jit_abi_86
     cmpl $87, %r12d
     je .Lvpp_jit_abi_87
+    cmpl $88, %r12d
+    je .Lvpp_jit_abi_88
     jmp .Lvpp_jit_invalid
 .Lvpp_jit_abi_14:
     leaq vpp_native_argc(%rip), %r15
@@ -1153,6 +1155,9 @@ vpp_native_jit_service:
     jmp .Lvpp_jit_save_address
 .Lvpp_jit_abi_87:
     leaq vpp_native_os_seek(%rip), %r15
+    jmp .Lvpp_jit_save_address
+.Lvpp_jit_abi_88:
+    leaq vpp_native_jit_service(%rip), %r15
     jmp .Lvpp_jit_save_address
 .Lvpp_jit_save_address:
     JIT_ARG1 %r13d

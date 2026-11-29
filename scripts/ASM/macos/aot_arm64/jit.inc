@@ -684,6 +684,8 @@ Ljit_address:
     b.eq Ljit_abi_86
     cmp w20, #87
     b.eq Ljit_abi_87
+    cmp w20, #88
+    b.eq Ljit_abi_88
     b Ljit_invalid
 Ljit_abi_14:
     adrp x24, _vpp_native_argc@PAGE
@@ -964,6 +966,10 @@ Ljit_abi_86:
 Ljit_abi_87:
     adrp x24, _vpp_native_os_seek@PAGE
     add x24, x24, _vpp_native_os_seek@PAGEOFF
+    b Ljit_save_address
+Ljit_abi_88:
+    adrp x24, _vpp_native_jit_service@PAGE
+    add x24, x24, _vpp_native_jit_service@PAGEOFF
     b Ljit_save_address
 Ljit_save_address:
     mov w0, w21

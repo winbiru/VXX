@@ -128,6 +128,7 @@ lớp công khai Bộ Biên Dịch JIT {
                         nếu (tên == "vpp_native_memory_copy") { id = 85; };
                         nếu (tên == "vpp_native_memory_ascii_prefix") { id = 86; };
                         nếu (tên == "vpp_native_os_seek") { id = 87; };
+                        nếu (tên == "vpp_native_jit_service") { id = 88; };
                         jit yêu cầu(id != 0, "symbol ngoài tập i32: " + tên);
                         jit yêu cầu(máy JIT thô(4, id, địa chỉ) == 0, "không lấy được địa chỉ runtime");
                         khi (máy ảo lấy độ dài(mã) % 16 != 0) { máy ảo thêm cuối danh sách(mã, 0); };
