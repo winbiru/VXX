@@ -1944,9 +1944,11 @@ def direct_regression(cases, compiler, jit, logs, env, timeout, jobs, record, *,
         for result in concurrent.futures.as_completed([pool.submit(run_guest, c) for c in ordinary]):
             record(*result.result())
     if http:
+        print("START FIXTURE http", flush=True)
         try:
             server = start_prepared_http([jit, "--dynamic", TESTS / "http_fixture.vi"],
                                          logs / "http-fixture", jit_environment(env), timeout)
+            print("READY FIXTURE http", flush=True)
             for c in http:
                 record(*run_guest(c))
         except errors as exc:
@@ -1954,6 +1956,7 @@ def direct_regression(cases, compiler, jit, logs, env, timeout, jobs, record, *,
                 record(c, "FAIL", f"JIT HTTP fixture: {exc}", 0)
         finally:
             stop_http(server)
+            print("STOP FIXTURE http", flush=True)
     if checks:
         # Build unqualified fixtures once, then execute them without invoking
         # the compiler again. A failing qualified JIT case never enters here.
