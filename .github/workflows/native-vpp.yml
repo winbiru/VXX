@@ -100,7 +100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04-arm, ubuntu-24.04, macos-15-intel]
+        os: [ubuntu-24.04-arm, ubuntu-24.04, macos-15-intel, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -631,6 +631,38 @@ jobs:
           tar -C "$RUNNER_TEMP/regression-compiler" -xzf "$RUNNER_TEMP/regression-package/vpp-macos-arm64.tar.gz"
       - name: Run full V++ regression (JIT only)
         run: |
+          mkdir -p regression-logs
+          snapshot() {
+            {
+              date -u
+              sysctl hw.memsize hw.ncpu vm.swapusage
+              vm_stat
+              df -h .
+              echo 'PID PPID RSS(KiB) CPU(%) COMMAND'
+              ps -axo pid=,ppid=,rss=,%cpu=,comm= | sort -k3,3nr | awk 'NR <= 12'
+            } 2>&1 | tee -a regression-logs/runner-resources.log || true
+          }
+          snapshot
+          (
+            sleep_pid=
+            trap 'if [[ -n "$sleep_pid" ]]; then kill "$sleep_pid" 2>/dev/null || true; fi; exit 0' TERM
+            while true; do
+              sleep 60 &
+              sleep_pid=$!
+              wait "$sleep_pid"
+              sleep_pid=
+              snapshot
+            done
+          ) &
+          monitor_pid=$!
+          cleanup() {
+            local status=$?
+            kill "$monitor_pid" 2>/dev/null || true
+            wait "$monitor_pid" 2>/dev/null || true
+            snapshot
+            exit "$status"
+          }
+          trap cleanup EXIT
           python3 scripts/quality/run_native_regression.py --suite full --backend jit --jit "$RUNNER_TEMP/regression-compiler/bin/vpp-jit" --jobs 4 --timeout 900 --profile --interpret-reviewed --logs regression-logs/full
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1140,7 +1140,8 @@ if __name__ == "__main__":
     macos = system == "Darwin" and arch in ("arm64", "x86_64")
     if not (macos or windows):
         raise SystemExit("Worker machine test requires Linux x86_64, macOS ARM64/x86_64 or Windows x64")
-    with tempfile.TemporaryDirectory(prefix="vpp-worker-machine-", ignore_cleanup_errors=windows) as tmp:
+    cleanup_options = {"ignore_cleanup_errors": True} if windows else {}
+    with tempfile.TemporaryDirectory(prefix="vpp-worker-machine-", **cleanup_options) as tmp:
         dylib = Path(tmp) / ("worker.dll" if windows else "worker.dylib")
         clang = os.environ.get("VPP_CLANG", os.environ.get("VPP_CI_CLANG", "clang"))
         check_windows_boundaries(clang, Path(tmp))
