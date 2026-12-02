@@ -16,7 +16,7 @@ resources="$logs/runner-resources.log"
 
 snapshot() {
     local label=$1 annotate=${2:-no}
-    local timestamp progress load swap free_memory free_disk processes largest message
+    local timestamp progress load swap free_memory free_disk processes largest github_api message
     timestamp=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
     progress=$(awk '
         $1 == "START" && ($2 == "JIT" || $2 == "INTERPRET") { active[$3] = 1 }
@@ -55,7 +55,16 @@ snapshot() {
 
     if [[ "$annotate" == yes && "${GITHUB_ACTIONS:-}" == true ]]; then
         largest=$(printf '%s\n' "$processes" | sort -k3,3nr | awk 'NR == 1 { printf "PID %s, %.1f MiB", $1, $3 / 1024 }')
-        message="$timestamp | $label | $progress | load=$load | memory free=${free_memory:-unavailable} | swap=$swap | max RSS=$largest | disk free=${free_disk:-unavailable}"
+        github_api=unavailable
+        if [[ -n "${GITHUB_API_URL:-}" ]]; then
+            github_api=$(curl --head --silent --show-error --output /dev/null \
+                --connect-timeout 3 --max-time 5 --write-out 'HTTP %{http_code}, connect %{time_connect}s' \
+                "${GITHUB_API_URL%/}/meta" 2>> "$resources") || github_api="failed ($github_api)"
+            printf 'GitHub API probe: %s\n' "$github_api" | tee -a "$resources"
+        fi
+        message="$timestamp | $label | $progress"
+        message+=" | load=$load | memory free=${free_memory:-unavailable} | swap=$swap"
+        message+=" | max RSS=$largest | disk free=${free_disk:-unavailable} | GitHub API=$github_api"
         message=${message//%/%25}
         message=${message//$'\r'/%0D}
         message=${message//$'\n'/%0A}
