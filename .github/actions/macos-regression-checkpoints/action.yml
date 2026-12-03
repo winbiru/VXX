@@ -1,9 +1,0 @@
-name: macOS regression checkpoints
-description: Run the regression and upload progress artifacts while it is still running.
-inputs:
-  command:
-    description: Shell command for the macOS regression.
-    required: true
-runs:
-  using: node24
-  main: index.cjs

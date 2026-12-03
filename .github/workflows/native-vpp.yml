@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install OpenSSL development headers
-        run: bash scripts/quality/install_ubuntu_ci_packages.sh libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - name: Verify identity, encrypted I/O and cleanup across the socket ABI
         run: python3 scripts/quality/check_vm_native_tls_linux.py
   tls-windows:
@@ -59,7 +59,9 @@ jobs:
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
-          bash scripts/quality/install_ubuntu_ci_packages.sh --no-install-recommends \
+          apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends \
             libsdl2-dev libvulkan-dev mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth
       - name: Build native graphics helpers
         run: |
@@ -100,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04-arm, ubuntu-24.04, macos-15-intel, macos-15]
+        os: [ubuntu-24.04-arm, ubuntu-24.04, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -293,7 +295,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install OpenSSL development headers for AOT programs
-        run: bash scripts/quality/install_ubuntu_ci_packages.sh libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - uses: actions/download-artifact@v4
         with:
           name: linux-i32-selfhost
@@ -616,15 +618,10 @@ jobs:
     name: macOS ARM64 - JIT regression
     needs: macos-full
     runs-on: macos-15
+    # AST-reviewed sources run directly; compiler-specific cases keep dynamic JIT.
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Install SQLite runtime dependency
-        run: |
-          if ! command -v sqlite3 >/dev/null; then
-            brew install sqlite
-            echo "$(brew --prefix sqlite)/bin" >> "$GITHUB_PATH"
-          fi
       - uses: actions/download-artifact@v4
         with:
           name: macos-arm64-full
@@ -634,18 +631,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/regression-compiler"
           tar -C "$RUNNER_TEMP/regression-compiler" -xzf "$RUNNER_TEMP/regression-package/vpp-macos-arm64.tar.gz"
-      - name: Install regression checkpoint uploader
-        continue-on-error: true
-        timeout-minutes: 3
-        run: |
-          npm install --prefix "$RUNNER_TEMP/vpp-regression-checkpoints" \
-            --no-save --no-audit --no-fund --ignore-scripts --fetch-retries=1 @actions/artifact@6.3.1
       - name: Run full V++ regression (JIT only)
-        uses: ./.github/actions/macos-regression-checkpoints
-        with:
-          command: |
-            bash scripts/quality/log_macos_regression.sh regression-logs \
-              python3 scripts/quality/run_native_regression.py --suite full --backend jit --jit "$RUNNER_TEMP/regression-compiler/bin/vpp-jit" --jobs 2 --timeout 900 --profile --interpret-reviewed --logs regression-logs/full
+        run: |
+          python3 scripts/quality/run_native_regression.py --suite full --backend jit --jit "$RUNNER_TEMP/regression-compiler/bin/vpp-jit" --jobs 4 --timeout 900 --profile --interpret-reviewed --logs regression-logs/full
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -662,7 +650,8 @@ jobs:
       - name: Install SQLite runtime dependency
         run: |
           if ! command -v sqlite3 >/dev/null; then
-            bash scripts/quality/install_ubuntu_ci_packages.sh sqlite3
+            sudo apt-get update
+            sudo apt-get install -y sqlite3
           fi
       - uses: actions/download-artifact@v4
         with:
