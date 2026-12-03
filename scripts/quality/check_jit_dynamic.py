@@ -90,7 +90,7 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
                 raise RuntimeError(f'{source}: missing diagnostic {diagnostic!r}; stdout={output!r}, stderr={error!r}')
             if status in (0, 7) and not profile and error:
                 raise RuntimeError(f'{source}: unexpected stderr {error!r}')
-            print(f'PASS dynamic {source.name}', flush=True)
+            print(f'PASS {mode.removeprefix("--")} {source.name}', flush=True)
             return error
 
         run(minimal, 7, 'Tiếng Việt\n'.encode())
@@ -132,6 +132,11 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
             run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
         for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
             run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        run(FIXTURES / 'native_managed_file_mapping.vi', 0,
+            (EXPECTED / 'native_managed_file_mapping.expected').read_bytes().replace(b'\r\n', b'\n'),
+            mode='--interpret')
+        if (work / 'mapping-ệ.bin').exists():
+            raise RuntimeError('Interpreter file mapping left its backing file')
         worker = ROOT / 'scripts/test/kiem_tra_native_worker.vi'
         run(worker, 0, (EXPECTED / 'kiem_tra_native_worker.expected').read_bytes().replace(b'\r\n', b'\n'))
         # Mapping creation errors terminate the guest, so each probe needs

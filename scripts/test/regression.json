@@ -2928,7 +2928,8 @@
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/native_socket_timeout.vi"
+        "scripts/test/fixtures/native_socket_timeout.vi",
+        "scripts/test/fixtures/native_socket_cleanup.vi"
       ]
     },
     {

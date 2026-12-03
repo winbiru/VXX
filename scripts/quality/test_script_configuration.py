@@ -457,7 +457,7 @@ class RegressionShardTests(unittest.TestCase):
         paths = [ROOT / 'gói/biên dịch/bản địa/môi trường thực thi.vi',
                  ROOT / 'gói/biên dịch/bản địa/trình liên kết elf.vi']
         paths += [ROOT / 'gói/máy ảo' / (part + '.vi') for part in raw.VM_PARTS]
-        stems = ('native_heap_allocator', 'native_directory_decode',
+        stems = ('native_heap_allocator', 'native_directory_decode', 'native_socket_cleanup',
                  'native_elf_partial_linker_archive', 'native_elf_linker_archive')
         paths += [ROOT / 'scripts/test/fixtures' / (stem + '.vi') for stem in stems]
         for path in paths:
@@ -468,7 +468,7 @@ class RegressionShardTests(unittest.TestCase):
             for stem in stems:
                 source = ROOT / 'scripts/test/fixtures' / (stem + '.vi')
                 destination = raw.prepare(source, Path(directory) / (stem + '.vi'),
-                                          vm_core=stem in stems[:2])
+                                          vm_core=stem in stems[:3])
                 selected = dict(raw.functions(destination.read_text(encoding='utf-8'), destination))
                 self.assertIn('chính', selected)
                 for name, definition in selected.items():
