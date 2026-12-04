@@ -768,6 +768,32 @@ def check(dylib):
     def arena_pointer(record):
         return ptr.from_address(record + 24).value
 
+    if hasattr(lib, "vpp_native_worker_test_fail_unmap"):
+        fail_unmap = bind("worker_test_fail_unmap", None)
+
+        @ENTRY
+        def failed_unmap_entry(record, context):
+            try:
+                arena = current()
+                C.memmove(arena + packet_offset, packet, len(packet))
+                fail_unmap()
+                assert compact(record, packet_offset) == packet_offset
+                assert current() == arena, "failed unmap lost the worker's TLS arena"
+                assert arena_pointer(record) == arena and word(record, 60) == 0
+                return packet_offset
+            except BaseException as exc:
+                errors.append(repr(exc))
+                return -1
+
+        record = start(failed_unmap_entry, None)
+        assert record and join(record) == 0
+        try:
+            assert not errors, errors
+            assert remote_read(record, packet_offset, C.byref(value)) == 0
+            assert value.value == 0x57505001
+        finally:
+            assert dispose(record) == 0
+
     @ENTRY
     def compact_entry(record, context):
         try:

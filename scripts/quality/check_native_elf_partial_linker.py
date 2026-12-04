@@ -116,6 +116,281 @@ def parse_rel(data):
     return symbols, rels, section(1)[1]
 
 
+def symbol_attributes(obj, attributes):
+    """Set binding/type and size, with an independently computed sh_info."""
+    result = bytearray(obj)
+    table = struct.unpack_from("<Q", result, 40)[0] + 3 * 64
+    offset, length = struct.unpack_from("<QQ", result, table + 24)
+    assert len(attributes) == length // 24 - 1
+    first_external = 1
+    for index, (info, size) in enumerate(attributes, 1):
+        struct.pack_into("<B", result, offset + 24 * index + 4, info)
+        struct.pack_into("<Q", result, offset + 24 * index + 16, size)
+        if info >> 4 == 0:
+            assert index == first_external
+            first_external += 1
+    struct.pack_into("<I", result, table + 44, first_external)
+    return bytes(result)
+
+
+def inspect_symbol_attributes(obj, include_visibility=False):
+    table = struct.unpack_from("<Q", obj, 40)[0]
+    symoff, symsize = struct.unpack_from("<QQ", obj, table + 3 * 64 + 24)
+    stroff, strsize = struct.unpack_from("<QQ", obj, table + 4 * 64 + 24)
+    strings = obj[stroff:stroff + strsize]
+    symbols = []
+    for index in range(24, symsize, 24):
+        name, info, other, section, value, size = struct.unpack_from(
+            "<IBBHQQ", obj, symoff + index)
+        assert other <= 3
+        if not include_visibility:
+            assert other == 0
+        record = (strings[name:strings.index(b"\0", name)], info, section, value, size)
+        symbols.append(record + (other,) if include_visibility else record)
+    first_external = struct.unpack_from("<I", obj, table + 3 * 64 + 44)[0]
+    assert first_external == 1 + sum(info >> 4 == 0 for _, info, *_ in symbols)
+    assert all((info >> 4 == 0) == (i < first_external)
+               for i, (_, info, *_) in enumerate(symbols, 1))
+    reloff, relsize = struct.unpack_from("<QQ", obj, table + 2 * 64 + 24)
+    rels = []
+    for index in range(0, relsize, 24):
+        pos, info, addend = struct.unpack_from("<QQq", obj, reloff + index)
+        assert info & 0xffffffff == 4 and addend == -4
+        rels.append((pos, symbols[(info >> 32) - 1]))
+    return symbols, rels
+
+
+def symbol_visibility(obj, values):
+    result = bytearray(obj)
+    table = struct.unpack_from("<Q", result, 40)[0] + 3 * 64
+    offset, length = struct.unpack_from("<QQ", result, table + 24)
+    assert len(values) == length // 24 - 1
+    for index, visibility in enumerate(values, 1):
+        result[offset + 24 * index + 5] = visibility
+    return bytes(result)
+
+
+def check_symbol_attributes(harness, executable_harness, directory):
+    code = bytes.fromhex("b82a000000c3")
+    call = bytes.fromhex("e800000000c3")
+    local = symbol_attributes(elf_object(code, [(b"foo", 0)]), [(2, 6)])
+    local_caller = symbol_attributes(elf_object(call + code, [(b"foo", 6), (b"main", 0)],
+                                             calls=[(1, b"foo")]), [(0, 6), (18, 6)])
+    weak = symbol_attributes(elf_object(code, [(b"foo", 0)]), [(34, 6)])
+    strong = symbol_attributes(elf_object(code, [(b"foo", 0)]), [(16, 6)])
+    caller = elf_object(call, [(b"main", 0)], [b"foo"], [(1, b"foo")])
+    weak_caller = symbol_attributes(caller, [(18, 6), (32, 0)])
+    output = directory / "attributes.o"
+
+    run(harness, packed(local, local_caller, strong), output, 2, directory,
+        "local-symbol-scope", True)
+    symbols, rels = inspect_symbol_attributes(output.read_bytes())
+    assert symbols == [(b"foo", 2, 1, 0, 6), (b"foo", 0, 1, 22, 6),
+                       (b"main", 18, 1, 16, 6), (b"foo", 16, 1, 32, 6)]
+    assert rels == [(17, symbols[1])]
+    if executable_harness is not None:
+        execute(executable_harness, output.read_bytes(), directory, "local-symbol-executable")
+
+    for label, objects, expected in (
+        ("weak-before-strong", (caller, weak, strong), (b"foo", 16, 1, 32, 6)),
+        ("strong-before-weak", (caller, strong, weak), (b"foo", 16, 1, 16, 6)),
+        ("first-weak-definition", (caller, weak, weak), (b"foo", 34, 1, 16, 6)),
+        ("local-does-not-satisfy-import", (caller, local), (b"foo", 18, 0, 0, 0)),
+        ("weak-undefined", (weak_caller,), (b"foo", 32, 0, 0, 0)),
+        ("strong-reference-upgrades-weak", (weak_caller, elf_object(call, imports=[b"foo"],
+            calls=[(1, b"foo")])), (b"foo", 18, 0, 0, 0)),
+    ):
+        run(harness, packed(*objects), output, 2, directory, label, True)
+        symbols, rels = inspect_symbol_attributes(output.read_bytes())
+        assert expected in symbols and all(sym == expected for _, sym in rels), (label, symbols, rels)
+        if executable_harness is not None and expected[2] == 1:
+            execute(executable_harness, output.read_bytes(), directory, label + "-executable")
+    run(harness, packed(strong, strong), output, 2, directory, "duplicate-strong-symbol", False)
+
+    hidden_caller = symbol_visibility(caller, (0, 2))
+    protected = symbol_visibility(strong, (3,))
+    internal = symbol_visibility(weak, (1,))
+    for label, objects, expected in (
+        ("hidden-reference", (hidden_caller, protected), (b"foo", 16, 1, 16, 6, 2)),
+        ("internal-weak-strong", (caller, internal, protected), (b"foo", 16, 1, 32, 6, 1)),
+        ("protected-definition", (caller, protected), (b"foo", 16, 1, 16, 6, 3)),
+        ("hidden-undefined", (hidden_caller,), (b"foo", 18, 0, 0, 0, 2)),
+        ("hidden-weak-reference", (symbol_visibility(weak_caller, (0, 2)), elf_object(call, imports=[b"foo"], calls=[(1, b"foo")])), (b"foo", 18, 0, 0, 0, 2)),
+    ):
+        run(harness, packed(*objects), output, 2, directory, label, True)
+        symbols, rels = inspect_symbol_attributes(output.read_bytes(), include_visibility=True)
+        assert expected in symbols and all(sym == expected for _, sym in rels), (label, symbols, rels)
+        if executable_harness is not None and expected[2] == 1:
+            execute(executable_harness, output.read_bytes(), directory, label + "-executable")
+    run(harness, packed(symbol_visibility(local, (2,))), output, 2, directory, "hidden-local", True)
+    assert inspect_symbol_attributes(output.read_bytes(), True)[0] == [(b"foo", 2, 1, 0, 6, 2)]
+    run(harness, packed(symbol_visibility(local, (3,))), output, 2, directory, "protected-local-rejected", False)
+    run(harness, packed(symbol_visibility(strong, (4,))), output, 2, directory, "invalid-visibility-rejected", False)
+
+    # Absolute symbols must retain their value across partial-link layout changes.
+    absolute = bytearray(symbol_attributes(strong, [(16, 0)]))
+    table = struct.unpack_from("<Q", absolute, 40)[0] + 3 * 64
+    symoff = struct.unpack_from("<Q", absolute, table + 24)[0]
+    struct.pack_into("<HQ", absolute, symoff + 24 + 6, 0xfff1, 0x123456)
+    run(harness, packed(caller, absolute), output, 2, directory, "absolute-global", True)
+    symbols, rels = inspect_symbol_attributes(output.read_bytes())
+    expected = (b"foo", 16, 0xfff1, 0x123456, 0)
+    assert expected in symbols and rels == [(1, expected)]
+    run(harness, packed(local, output.read_bytes()), output, 2, directory, "absolute-relink", True)
+    assert expected in inspect_symbol_attributes(output.read_bytes())[0]
+    readonly = symbol_attributes(elf_object(code, [(b"foo", 0)]), [(17, 6)])
+    run(harness, packed(caller, readonly), output, 2, directory, "object-symbol", True)
+    symbols, rels = inspect_symbol_attributes(output.read_bytes())
+    expected = (b"foo", 17, 1, 16, 6)
+    assert expected in symbols and rels == [(1, expected)]
+    struct.pack_into("<Q", absolute, symoff + 24 + 8, 1 << 32)
+    run(harness, packed(absolute), output, 2, directory, "absolute-high-word-rejected", False)
+
+
+def special_symbol(name, section, info, value, size):
+    obj = bytearray(symbol_attributes(elf_object(b"\xc3", [(name, 0)]), [(info, size)]))
+    table = struct.unpack_from("<Q", obj, 40)[0] + 3 * 64
+    symoff = struct.unpack_from("<Q", obj, table + 24)[0]
+    struct.pack_into("<HQ", obj, symoff + 24 + 6, section, value)
+    return bytes(obj)
+
+
+def check_metadata_symbols(harness, directory):
+    # A section reference is local to its source object, including after a
+    # second partial link. FILE is metadata and must never be a reloc target.
+    obj = bytearray(symbol_attributes(elf_object(
+        bytes.fromhex("e806000000c3b82a000000c3"),
+        [(b"unit.vi", 0), (b"section", 6), (b"main", 0)],
+        calls=[(1, b"section")]), [(4, 0), (3, 0), (18, 0)]))
+    table = struct.unpack_from("<Q", obj, 40)[0]
+    symoff = struct.unpack_from("<Q", obj, table + 3 * 64 + 24)[0]
+    struct.pack_into("<H", obj, symoff + 24 + 6, 0xfff1)
+    struct.pack_into("<I", obj, symoff + 48, 0)
+    prefix = elf_object(b"\xc3", [(b"prefix", 0)])
+    out = directory / "metadata.o"
+    run(harness, packed(prefix, obj), out, 2, directory, "metadata-symbols", True)
+    symbols, rels = inspect_symbol_attributes(out.read_bytes())
+    assert (b"unit.vi", 4, 0xfff1, 0, 0) in symbols
+    assert (b"", 3, 1, 22, 0) in symbols
+    assert rels == [(17, (b"", 3, 1, 22, 0))]
+    merged = out.read_bytes()
+    run(harness, packed(prefix, merged), out, 2, directory, "metadata-relink", False) # duplicate prefix
+    other = elf_object(b"\xc3", [(b"other", 0)])
+    run(harness, packed(other, merged), out, 2, directory, "metadata-relink-offset", True)
+    assert inspect_symbol_attributes(out.read_bytes())[1] == [(33, (b"", 3, 1, 38, 0))]
+    bad = bytearray(obj)
+    reloff = struct.unpack_from("<Q", bad, table + 2 * 64 + 24)[0]
+    struct.pack_into("<I", bad, reloff + 12, 1)
+    run(harness, packed(bad), out, 2, directory, "metadata-file-relocation", False)
+    for label, index, info in (("section-global", 2, 19), ("file-global", 1, 20)):
+        bad = bytearray(obj)
+        bad[symoff + index * 24 + 4] = info
+        run(harness, packed(bad), out, 2, directory, "metadata-" + label, False)
+
+
+def check_common_attributes(harness, executable_harness, directory):
+    # lea rdx,[rip+foo]; mov eax,[rdx]; add eax,42; mov [rdx],eax; ret.
+    # Returning 42 proves the common storage starts zero and is writable.
+    caller = elf_object(bytes.fromhex("488d15000000008b0283c02a8902c3"),
+                        [(b"main", 0)], [b"foo"], [(3, b"foo")])
+    first = special_symbol(b"foo", 0xfff2, 17, 64, 4)
+    second = special_symbol(b"foo", 0xfff2, 21, 16, 96)
+    weak = symbol_attributes(elf_object(b"\xc3", [(b"foo", 0)]), [(33, 1)])
+    strong = symbol_attributes(elf_object(b"\xc3", [(b"foo", 0)]), [(17, 1)])
+    output = directory / "common.o"
+    for label, objects, expected in (
+        ("common-merge", (caller, first, second), (b"foo", 17, 0xfff2, 64, 96)),
+        ("common-reverse", (caller, second, first), (b"foo", 21, 0xfff2, 64, 96)),
+        ("common-over-weak", (caller, weak, first), (b"foo", 17, 0xfff2, 64, 4)),
+        ("weak-after-common", (caller, first, weak), (b"foo", 17, 0xfff2, 64, 4)),
+        ("strong-over-common", (caller, first, strong), (b"foo", 17, 1, 32, 1)),
+        ("common-after-strong", (caller, strong, first), (b"foo", 17, 1, 16, 1)),
+    ):
+        run(harness, packed(*objects), output, 2, directory, label, True)
+        symbols, rels = inspect_symbol_attributes(output.read_bytes())
+        assert expected in symbols and rels == [(3, expected)], (label, symbols, rels)
+        if executable_harness is not None and expected[2] == 0xfff2:
+            execute(executable_harness, output.read_bytes(), directory, label + "-executable")
+    run(harness, packed(caller, first, second), output, 2, directory, "common-first-stage", True)
+    run(harness, packed(output.read_bytes(), first), output, 2, directory, "common-relink", True)
+    assert (b"foo", 17, 0xfff2, 64, 96) in inspect_symbol_attributes(output.read_bytes())[0]
+    for label, section, info, value, size in (
+        ("common-bad-alignment", 0xfff2, 17, 3, 8),
+        ("common-zero-alignment", 0xfff2, 17, 0, 8),
+        ("common-local", 0xfff2, 1, 8, 8),
+        ("common-weak", 0xfff2, 33, 8, 8),
+        ("common-function", 0xfff2, 18, 8, 8),
+        ("common-oversize", 0xfff2, 17, 8, 2097153),
+        ("common-type-in-text", 1, 21, 0, 1),
+    ):
+        run(harness, packed(special_symbol(b"foo", section, info, value, size)),
+            output, 2, directory, label, False)
+    if executable_harness is not None:
+        absolute_caller = elf_object(bytes.fromhex("488d0500000000c3"),
+                                     [(b"main", 0)], [b"foo"], [(3, b"foo")])
+        absolute = special_symbol(b"foo", 0xfff1, 16, 42, 0)
+        run(harness, packed(absolute_caller, absolute), output, 2, directory,
+            "absolute-executable-input", True)
+        execute(executable_harness, output.read_bytes(), directory, "absolute-executable")
+
+
+def check_tls_attributes(harness, executable_harness, directory):
+    code = bytes.fromhex("648b0425000000006403042500000000c3")
+    source = bytearray(elf_object(code, [(b"main", 0)], [b"init", b"zero"],
+                                  [(4, b"init"), (12, b"zero")]))
+    table = struct.unpack_from("<Q", source, 40)[0]
+    rela = struct.unpack_from("<Q", source, table + 2 * 64 + 24)[0]
+    symtab = struct.unpack_from("<Q", source, table + 3 * 64 + 24)[0]
+    shstr = struct.unpack_from("<Q", source, table + 5 * 64 + 24)[0]
+    for index in range(2):
+        struct.pack_into("<I", source, rela + index * 24 + 8, 23)
+        struct.pack_into("<q", source, rela + index * 24 + 16, 0)
+        struct.pack_into("<BBHQQ", source, symtab + (index + 2) * 24 + 4,
+                         22, 0, index + 7, 0, 4)
+
+    headers = bytearray(source[table:])
+    del source[table:]
+    data = len(source)
+    source += struct.pack("<I", 42)
+    names = len(source)
+    source += SECTION_NAMES + b".tdata\0.tbss\0"
+    struct.pack_into("<QQ", headers, 5 * 64 + 24, names, len(source) - names)
+    assert shstr < names
+    headers += struct.pack("<IIQQQQIIQQ", len(SECTION_NAMES), 1, 0x403,
+                           0, data, 4, 0, 0, 16, 0)
+    headers += struct.pack("<IIQQQQIIQQ", len(SECTION_NAMES) + 7, 8, 0x403,
+                           0, data + 4, 4, 0, 0, 32, 0)
+    table = align(len(source), 8)
+    source += bytes(table - len(source)) + headers
+    struct.pack_into("<Q", source, 40, table)
+    struct.pack_into("<H", source, 60, 9)
+    dest = directory / "tls.o"
+    run(harness, packed(source), dest, 2, directory, "tls-partial-link", True)
+    merged = dest.read_bytes()
+    sections = struct.unpack_from("<Q", merged, 40)[0]
+    assert struct.unpack_from("<H", merged, 60)[0] == 9
+    rel = struct.unpack_from("<Q", merged, sections + 2 * 64 + 24)[0]
+    symbols = struct.unpack_from("<Q", merged, sections + 3 * 64 + 24)[0]
+    assert [struct.unpack_from("<I", merged, rel + i * 24 + 8)[0] for i in range(2)] == [23, 23]
+    assert [struct.unpack_from("<BBH", merged, symbols + i * 24 + 4)
+            for i in (2, 3)] == [(22, 0, 7), (22, 0, 8)]
+    if executable_harness:
+        def inspect(image):
+            count = struct.unpack_from("<H", image, 56)[0]
+            tls, = (header for i in range(count)
+                    if (header := struct.unpack_from("<II6Q", image, 64 + i * 56))[0] == 7)
+            _, _, offset, address, _, filesz, memsz, alignment = tls
+            assert address == 0x400000 + offset
+            assert (filesz, memsz, alignment) == (4, 36, 32)
+            assert image[offset:offset + filesz] == struct.pack("<I", 42)
+            assert struct.unpack_from("<i", image, 4096 + 4)[0] == -64
+            assert struct.unpack_from("<i", image, 4096 + 12)[0] == -32
+
+        execute(executable_harness, merged, directory, "tls-executable", inspect=inspect)
+    struct.pack_into("<H", source, symtab + 2 * 24 + 6, 1)
+    run(harness, packed(source), dest, 2, directory, "tls-wrong-section", False)
+
+
 def run(harness, archive, destination, mode, directory, label, success,
         failure_code=1):
     source = directory / (label + ".archive")
@@ -133,7 +408,7 @@ def run(harness, archive, destination, mode, directory, label, success,
     print("NATIVE_ELF_REL_" + label.upper().replace("-", "_") + "=PASS", flush=True)
 
 
-def execute(executable_harness, obj, directory, label, success=True):
+def execute(executable_harness, obj, directory, label, success=True, inspect=None):
     archive = directory / (label + ".archive")
     archive.write_bytes(packed(obj))
     executable = directory / (label + ".exe")
@@ -161,6 +436,8 @@ def execute(executable_harness, obj, directory, label, success=True):
     assert result.returncode == (0 if success else 1), (
         label, result.returncode, result.stderr[-1000:])
     if success:
+        if inspect:
+            inspect(executable.read_bytes())
         assert subprocess.run([str(executable)], timeout=30).returncode == 42, label
     else:
         assert executable.read_bytes() == sentinel, label
@@ -206,6 +483,11 @@ def main():
         (directory / "callee.o").write_bytes(callee)
         print("NATIVE_ELF_REL_FIXTURE_GENERATION=PASS")
         return
+
+    check_symbol_attributes(harness, executable_harness, directory)
+    check_common_attributes(harness, executable_harness, directory)
+    check_metadata_symbols(harness, directory)
+    check_tls_attributes(harness, executable_harness, directory)
 
     output = directory / "merged.o"
     run(harness, packed(caller, callee), output, 2, directory, "forward-definition", True)

@@ -93,6 +93,12 @@ All three host objects matched SHA-256
 `3cbdfa901b4309f6347175c70bf2c47b5d540b9899b0a94f3136d849eb45fd06`.
 The stronger boundary-content test also passed in an independent Docker run.
 
+The x86-64 ELF linker supports local-exec TLS using STT_TLS, SHF_TLS
+PROGBITS/NOBITS sections and R_X86_64_TPOFF32. The executable includes a
+PT_TLS template and initializes the initial thread's FS base before
+transferring control to _start. The partial linker preserves TLS symbols,
+section alignment and TPOFF32 relocations in ET_REL output.
+
 ## macOS ARM64
 
 Enable the executable linker with both environment variables:
@@ -103,6 +109,11 @@ VPP_MACOS_RUNTIME_OBJECT=/absolute/path/to/runtime.o \
 VPP_HOME="$PWD" /path/to/seed build \
   'gói/biên dịch/bản địa/bộ biên dịch.vi' -o /new/compiler
 ```
+
+The ARM64 Mach-O merger preserves N_ABS values, common sizes and alignment,
+and N_INDR targets. The autonomous AOT writer allocates surviving common
+symbols in writable zero-filled storage and resolves N_INDR chains before
+applying relocations.
 
 The runtime object is assembled once from
 `scripts/ASM/macos/vpp_aot_primitives_aarch64.S`. The V++ linker combines the
@@ -146,9 +157,13 @@ COFF section names and characteristics are validated as pairs; a forged
 `.text` section bearing `.data` write flags (or a renamed `.data` bearing
 `.text` execute flags) is rejected before the executable is published.
 
-This is a fixed-base image with relocations stripped and NX enabled. It does
-not support arbitrary COFF libraries, absolute relocations, TLS, COMDAT or
-unwind metadata. The current compiler/runtime requires none of those forms.
+The fixed-base image has base relocations stripped and NX enabled. The
+AMD64 COFF linker handles absolute constants, zero-filled Common storage,
+and COMDAT selections NODUPLICATES, ANY, SAME_SIZE, EXACT_MATCH,
+ASSOCIATIVE and LARGEST. The PE writer emits an OS-managed static TLS
+directory for .tls and .tls$ sections and resolves AMD64 SECREL references
+against the TLS template. The supported inputs are packed COFF objects.
+Unwind metadata and TLS callbacks remain outside this linker's scope.
 The PE entry calls V++ main directly; the platform boundary uses Windows and
 CRT DLL APIs without a MinGW or MSVC executable-link step.
 
@@ -181,5 +196,7 @@ three compilers directly on Windows and compares SHA-256 hashes.
 ## Format references
 
 The serializers and independent inspectors use the
-[Apple Mach-O declarations](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h)
+[Apple Mach-O declarations](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h),
+[Apple Mach-O symbol records](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/nlist.h),
+[ELF thread-local storage](https://uclibc.org/docs/tls.pdf),
 and [Microsoft PE/COFF format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format).

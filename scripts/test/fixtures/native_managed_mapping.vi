@@ -5,6 +5,27 @@ hàm chính() {
     nếu (máy ánh xạ ghi(vùng, 0, 42) != 0 || máy ánh xạ ghi(vùng, 16777215, 255) != 0) { trả về 3; };
     nếu (máy ánh xạ đọc(vùng, 0) != 42 || máy ánh xạ đọc(vùng, 16777215) != 255) { trả về 4; };
     nếu (máy ánh xạ đọc(vùng, -1) != -1 || máy ánh xạ ghi(vùng, 16777216, 1) != -1 || máy ánh xạ ghi(vùng, 0, 256) != -1) { trả về 5; };
+    // Keep an older mapping alive while newer registry segments are emptied and reused.
+    handles = [];
+    lặp(i = 0; i < 192; i++) {
+        h = máy ánh xạ mới(32);
+        nếu (máy ảo lấy loại(h) != "tài nguyên" || máy ánh xạ ghi(h, 0, i) != 0) { trả về 9; };
+        bỏ kết quả = máy ảo thêm cuối danh sách(handles, h);
+    };
+    lặp(i = 0; i < 192; i++) {
+        nếu (máy ánh xạ đọc(handles[i], 0) != i || máy ánh xạ hủy(handles[i]) != 0) { trả về 10; };
+    };
+    nếu (máy ánh xạ đọc(vùng, 0) != 42) { trả về 11; };
+    recycled = [];
+    lặp(i = 0; i < 192; i++) {
+        h = máy ánh xạ mới(32);
+        nếu (h == handles[i] || máy ánh xạ đọc(handles[i], 0) != -1 || máy ánh xạ đọc(h, 0) != 0 || máy ánh xạ ghi(h, 0, i) != 0) { trả về 12; };
+        bỏ kết quả = máy ảo thêm cuối danh sách(recycled, h);
+    };
+    lặp(i = 0; i < 192; i++) {
+        nếu (máy ánh xạ đọc(recycled[i], 0) != i || máy ánh xạ hủy(recycled[i]) != 0) { trả về 13; };
+    };
+    nếu (máy ánh xạ đọc(vùng, 0) != 42) { trả về 14; };
     đệm = máy đệm mới(32);
     nếu (máy ánh xạ hủy(đệm) != -1 || máy đệm hủy(vùng) != -1 || máy đệm dài(đệm) != 32) { trả về 6; };
     nếu (máy đệm hủy(đệm) != 0 || máy ánh xạ hủy(vùng) != 0 || máy ánh xạ hủy(vùng) != -1) { trả về 7; };

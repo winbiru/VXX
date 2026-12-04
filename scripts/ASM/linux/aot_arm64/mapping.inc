@@ -178,7 +178,8 @@ Lmapping_done:
     ldp x29, x30, [sp], #128
     ret
 // Host-only segmented table. A segment contains 64 stable 48-byte slots
-// followed by a next pointer. Offset 32 owns the arena, 40 links the FIFO.
+// followed by a next pointer and reserved-slot count. Offset 28 stores the
+// slot index, 32 owns the arena, and 40 links the FIFO.
 // The lock protects registry metadata; access is confined to the owning arena.
 Llinux_mapping_lock_internal:
     adrp x9, Llinux_mapping_lock
@@ -219,7 +220,7 @@ Llinux_mapping_reserve_slot_internal:
     ldr x0, [x21]
     cbnz x0, Lmapping_reserve_pop
     mov x0, #0
-    mov x1, #3080
+    mov x1, #3088
     mov w2, #3
     mov w3, #0x22
     mov x4, #-1
@@ -235,11 +236,15 @@ Llinux_mapping_reserve_slot_internal:
     str x0, [x21]
     mov x10, x0
     mov w11, #63
-1:  add x12, x10, #48
+    mov w13, #0
+1:  str w13, [x10, #28]
+    add w13, w13, #1
+    add x12, x10, #48
     str x12, [x10, #40]
     mov x10, x12
     subs w11, w11, #1
     b.ne 1b
+    str w13, [x10, #28]
     str x10, [x21, #8]
 Lmapping_reserve_pop:
     ldr x9, [x0, #40]
@@ -252,6 +257,13 @@ Lmapping_reserve_pop:
     str w9, [x20]
     str w9, [x0, #16]
     str x19, [x0, #32]
+    ldr w10, [x0, #28]
+    mov w11, #48
+    umull x10, w10, w11
+    sub x10, x0, x10
+    ldr w11, [x10, #3080]
+    add w11, w11, #1
+    str w11, [x10, #3080]
     bl Llinux_mapping_unlock_internal
     b Lmapping_reserve_done
 Lmapping_reserve_unlock_failed:
@@ -267,8 +279,16 @@ Llinux_mapping_free_slot_internal:
     stp x19, x30, [sp, #-16]!
     mov x19, x0
     bl Llinux_mapping_lock_internal
+    ldr w11, [x19, #28]
+    mov w12, #48
+    umull x12, w11, w12
+    sub x12, x19, x12
+    ldr w10, [x12, #3080]
+    sub w10, w10, #1
+    str w10, [x12, #3080]
     stp xzr, xzr, [x19]
     stp xzr, xzr, [x19, #16]
+    str w11, [x19, #28]
     stp xzr, xzr, [x19, #32]
     adrp x9, Llinux_mapping_free_head
     add x9, x9, :lo12:Llinux_mapping_free_head
@@ -295,6 +315,8 @@ Llinux_mapping_find_owned_internal:
     ldr x9, [x9, :lo12:Llinux_mapping_segments]
 Lmapping_find_segment:
     cbz x9, Lmapping_find_unlock_missing
+    ldr w10, [x9, #3080]
+    cbz w10, Lmapping_find_next_segment
     mov x0, x9
     mov w10, #64
 Lmapping_find_record:
@@ -308,6 +330,7 @@ Lmapping_find_record:
 1:  add x0, x0, #48
     subs w10, w10, #1
     b.ne Lmapping_find_record
+Lmapping_find_next_segment:
     ldr x9, [x9, #3072]
     b Lmapping_find_segment
 Lmapping_find_unlock_missing:

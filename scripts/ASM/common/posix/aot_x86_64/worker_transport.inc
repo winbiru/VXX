@@ -230,10 +230,17 @@ Lworker_compact_release:
     movl $VPP_ARENA_SIZE, %esi
     call Lworker_os_unmap
     testl %eax, %eax
-    jnz Lworker_compact_fallback
+    jnz Lworker_compact_restore_arena
     movq %r14, 24(%rbx)
     movl %r15d, 60(%rbx)
     jmp Lworker_compact_return
+Lworker_compact_restore_arena:
+    // Unmap failed: the record still owns the original arena.
+    movq %r13, %rdi
+    call Lworker_os_set_arena
+    testl %eax, %eax
+    jz Lworker_compact_fallback
+    movl $-1, %r12d
 Lworker_compact_fallback:
     testq %r14, %r14
     jz Lworker_compact_return

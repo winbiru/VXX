@@ -562,6 +562,7 @@ hàm thực thi elf các dịch vụ(kho lưu trữ, điểm bắt đầu, chi�
     nếu (thực thi các byte lấy(kho lưu trữ, điểm bắt đầu + 63) != 0) { trả về -1; };
     biến mục ký hiệu độ lệch = -1;
     biến mục ký hiệu kích cỡ = -1;
+    biến đầu ký hiệu ngoài = -1;
     biến chuỗi độ lệch = -1;
     biến chuỗi kích cỡ = -1;
     biến mã máy kích cỡ = -1;
@@ -598,7 +599,12 @@ hàm thực thi elf các dịch vụ(kho lưu trữ, điểm bắt đầu, chi�
         biến thông tin mong đợi = 0;
         nếu (i == 1) { cờ mong đợi = 6; căn mong đợi = 16; };
         nếu (i == 2) { căn mong đợi = 8; mục mong đợi = 24; liên kết mong đợi = 3; thông tin mong đợi = 1; };
-        nếu (i == 3) { căn mong đợi = 8; mục mong đợi = 24; liên kết mong đợi = 4; thông tin mong đợi = 1; };
+        nếu (i == 3) {
+            căn mong đợi = 8; mục mong đợi = 24; liên kết mong đợi = 4;
+            đầu ký hiệu ngoài = thực thi các byte nạp i32(kho lưu trữ, phân đoạn + 44);
+            nếu (đầu ký hiệu ngoài < 1) { trả về -1; };
+            thông tin mong đợi = đầu ký hiệu ngoài;
+        };
         nếu (thực thi các byte nạp i32(kho lưu trữ, phân đoạn + 8) != cờ mong đợi) { trả về -1; };
         nếu (thực thi các byte nạp i32(kho lưu trữ, phân đoạn + 12) != 0) { trả về -1; };
         nếu (thực thi các byte nạp i32(kho lưu trữ, phân đoạn + 40) != liên kết mong đợi) { trả về -1; };
@@ -667,6 +673,7 @@ hàm thực thi elf các dịch vụ(kho lưu trữ, điểm bắt đầu, chi�
         nếu (chỉ mục tên >= tên dài) { trả về -1; };
     };
     biến số phần tử = máy chia số nguyên ba mươi hai bit(mục ký hiệu kích cỡ, 24);
+    nếu (đầu ký hiệu ngoài > số phần tử) { trả về -1; };
     // Validate every relocation before releasing the object to a linker.
     // V++ emits only PLT32 CALL relocations with signed addend -4. A bad
     // symbol index, width or offset must never reach an external linker.
@@ -680,30 +687,44 @@ hàm thực thi elf các dịch vụ(kho lưu trữ, điểm bắt đầu, chi�
         nếu (thực thi các byte nạp i32(kho lưu trữ, mục + 8) != 4) { trả về -1; };
         nếu (chỉ mục <= 0) { trả về -1; };
         nếu (chỉ mục >= số phần tử) { trả về -1; };
+        nếu (thực thi các byte lấy(kho lưu trữ, điểm bắt đầu + mục ký hiệu độ lệch + chỉ mục * 24 + 4) == 4) { trả về -1; };
         nếu (thực thi các byte nạp i32(kho lưu trữ, mục + 16) != -4) { trả về -1; };
         nếu (thực thi các byte nạp i32(kho lưu trữ, mục + 20) != -1) { trả về -1; };
     };
     lặp (i = 1; i < số phần tử; i++) {
         biến mục ký hiệu = điểm bắt đầu + mục ký hiệu độ lệch + i * 24;
         biến tên định danh độ lệch = thực thi các byte nạp i32(kho lưu trữ, mục ký hiệu);
-        nếu (tên định danh độ lệch <= 0) { trả về -1; };
+        nếu (tên định danh độ lệch < 0) { trả về -1; };
         nếu (tên định danh độ lệch >= chuỗi kích cỡ) { trả về -1; };
-        // Every emitted non-null symbol is a global function in .text or
-        // an undefined external. In particular, reject a fake definition
-        // that points outside code before we attempt native relocation.
-        nếu (thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 4) != 18) { trả về -1; };
-        nếu (thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 5) != 0) { trả về -1; };
-        biến phân đoạn ký hiệu = thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 6);
-        nếu (thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 7) != 0) { trả về -1; };
-        nếu (phân đoạn ký hiệu != 0) {
-            nếu (phân đoạn ký hiệu != 1) { trả về -1; };
-        };
+        // The canonical code-only object supports local, global and weak
+        // NOTYPE/OBJECT/FUNC symbols, including bounded absolute constants.
+        // Locals precede nonlocals as required by ELF.
+        biến thông tin ký hiệu = thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 4);
+        biến ràng buộc = máy chia số nguyên ba mươi hai bit(thông tin ký hiệu, 16);
+        biến loại ký hiệu = thông tin ký hiệu - ràng buộc * 16;
+        nếu (ràng buộc > 2 || (loại ký hiệu != 0 && loại ký hiệu != 1 && loại ký hiệu != 2 && loại ký hiệu != 3 && loại ký hiệu != 4 && loại ký hiệu != 5)) { trả về -1; };
+        nếu (tên định danh độ lệch == 0 && loại ký hiệu != 3) { trả về -1; };
+        nếu (i < đầu ký hiệu ngoài && ràng buộc != 0) { trả về -1; };
+        nếu (i >= đầu ký hiệu ngoài && ràng buộc == 0) { trả về -1; };
+        biến hiển thị = thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 5);
+        nếu (hiển thị > 3 || (ràng buộc == 0 && hiển thị == 3)) { trả về -1; };
+        biến phân đoạn ký hiệu = thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 6) + thực thi các byte lấy(kho lưu trữ, mục ký hiệu + 7) * 256;
+        nếu (phân đoạn ký hiệu != 0 && phân đoạn ký hiệu != 1 && phân đoạn ký hiệu != 65521 && phân đoạn ký hiệu != 65522) { trả về -1; };
+        nếu (loại ký hiệu == 5 && phân đoạn ký hiệu != 65522) { trả về -1; };
         biến giá trị ký hiệu = thực thi các byte nạp i32(kho lưu trữ, mục ký hiệu + 8);
         nếu (giá trị ký hiệu < 0) { trả về -1; };
         nếu (thực thi các byte nạp i32(kho lưu trữ, mục ký hiệu + 12) != 0) { trả về -1; };
-        nếu (phân đoạn ký hiệu == 0) { nếu (giá trị ký hiệu != 0) { trả về -1; }; }
-        hoặc { nếu (giá trị ký hiệu >= mã máy kích cỡ) { trả về -1; }; };
-        nếu (thực thi các byte nạp i32(kho lưu trữ, mục ký hiệu + 16) != 0) { trả về -1; };
+        biến dài ký hiệu = thực thi các byte nạp i32(kho lưu trữ, mục ký hiệu + 16);
+        nếu (dài ký hiệu < 0) { trả về -1; };
+        nếu (loại ký hiệu == 3 && (ràng buộc != 0 || phân đoạn ký hiệu != 1 || hiển thị != 0 || dài ký hiệu != 0)) { trả về -1; };
+        nếu (loại ký hiệu == 4 && (ràng buộc != 0 || phân đoạn ký hiệu != 65521 || hiển thị != 0 || giá trị ký hiệu != 0 || dài ký hiệu != 0)) { trả về -1; };
+        nếu (phân đoạn ký hiệu == 0) {
+            nếu (giá trị ký hiệu != 0 || dài ký hiệu != 0 || ràng buộc == 0) { trả về -1; };
+        } hoặc nếu (phân đoạn ký hiệu == 1) {
+            nếu (giá trị ký hiệu >= mã máy kích cỡ || dài ký hiệu > mã máy kích cỡ - giá trị ký hiệu) { trả về -1; };
+        } hoặc nếu (phân đoạn ký hiệu == 65522) {
+            nếu (ràng buộc != 1 || loại ký hiệu == 2 || dài ký hiệu > 2097152 || thực thi elf common căn(giá trị ký hiệu) != 1) { trả về -1; };
+        };
         nếu (thực thi các byte nạp i32(kho lưu trữ, mục ký hiệu + 20) != 0) { trả về -1; };
         biến khả dụng = chuỗi kích cỡ - tên định danh độ lệch;
         biến terminated = 0;
@@ -715,6 +736,16 @@ hàm thực thi elf các dịch vụ(kho lưu trữ, điểm bắt đầu, chi�
         nếu (terminated == 0) { trả về -1; };
     };
     trả về 0;
+};
+
+// SHN_COMMON stores the alignment in st_value, not a section offset.
+hàm thực thi elf common căn(căn) {
+    nếu (căn < 1 || căn > 4096) { trả về 0; };
+    khi (căn > 1) {
+        nếu (căn - máy chia số nguyên ba mươi hai bit(căn, 2) * 2 != 0) { trả về 0; };
+        căn = máy chia số nguyên ba mươi hai bit(căn, 2);
+    };
+    trả về 1;
 };
 
 // 1: references compiler services, 0: assembly/OS only, -1: corrupt Mach-O.

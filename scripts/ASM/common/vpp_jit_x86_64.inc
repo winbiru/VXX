@@ -1188,8 +1188,9 @@ vpp_native_jit_service:
     popq %rbx
     popq %rbp
     ret
-// Host-only segmented table: 64 stable 48-byte slots and a next pointer.
-// Offset 32 holds the owning arena, offset 40 links the free FIFO.
+// Host-only segmented table: 64 stable 48-byte slots, a next pointer and
+// reserved-slot count. Offset 28 stores the slot index, offset 32 holds the
+// owning arena, and offset 40 links the free FIFO.
 .Ljit_lock:
     movl $1, %r10d
 1:  xchgl %r10d, vpp_jit_lock(%rip)
@@ -1220,7 +1221,7 @@ vpp_native_jit_service:
     jnz .Ljit_reserve_pop
 #ifdef _WIN32
     xorl %ecx, %ecx
-    movl $3080, %edx
+    movl $3088, %edx
     movl $0x3000, %r8d
     movl $4, %r9d
     call VirtualAlloc
@@ -1228,7 +1229,7 @@ vpp_native_jit_service:
     jz .Ljit_reserve_unlock_failed
 #else
     xorl %edi, %edi
-    movl $3080, %esi
+    movl $3088, %esi
     movl $3, %edx
     movl $0x22, %r10d
     movq $-1, %r8
@@ -1244,11 +1245,15 @@ vpp_native_jit_service:
     movq %rax, (%r13)
     movq %rax, %r10
     movl $63, %r11d
-1:  leaq 48(%r10), %rbx
+    xorl %edx, %edx
+1:  movl %edx, 28(%r10)
+    incl %edx
+    leaq 48(%r10), %rbx
     movq %rbx, 40(%r10)
     movq %rbx, %r10
     decl %r11d
     jnz 1b
+    movl %edx, 28(%r10)
     movq %r10, 8(%r13)
 .Ljit_reserve_pop:
     movq 40(%rax), %r10
@@ -1261,6 +1266,11 @@ vpp_native_jit_service:
     movl vpp_jit_next(%rip), %r10d
     movl %r10d, 16(%rax)
     movq %r12, 32(%rax)
+    movl 28(%rax), %r10d
+    imulq $48, %r10, %r10
+    movq %rax, %r11
+    subq %r10, %r11
+    incl 3080(%r11)
     call .Ljit_unlock
     jmp .Ljit_reserve_done
 .Ljit_reserve_unlock_failed:
@@ -1277,10 +1287,15 @@ vpp_native_jit_service:
 // Private convention: RAX holds the slot. Only the owner may release it.
 .Ljit_free_slot:
     call .Ljit_lock
+    movl 28(%rax), %r10d
+    imulq $48, %r10, %r10
+    movq %rax, %r11
+    subq %r10, %r11
+    decl 3080(%r11)
     movq $0, (%rax)
     movq $0, 8(%rax)
     movq $0, 16(%rax)
-    movq $0, 24(%rax)
+    movl $0, 24(%rax)
     movq $0, 32(%rax)
     movq $0, 40(%rax)
     leaq vpp_jit_free_head(%rip), %r10
@@ -1309,6 +1324,8 @@ vpp_native_jit_service:
 .Ljit_find_segment:
     testq %r13, %r13
     jz .Ljit_find_unlock_missing
+    cmpl $0, 3080(%r13)
+    je .Ljit_find_next_segment
     movq %r13, %rax
     movl $64, %r11d
 .Ljit_find_record:
@@ -1321,6 +1338,7 @@ vpp_native_jit_service:
 1:  addq $48, %rax
     decl %r11d
     jnz .Ljit_find_record
+.Ljit_find_next_segment:
     movq 3072(%r13), %r13
     jmp .Ljit_find_segment
 .Ljit_find_unlock_missing:

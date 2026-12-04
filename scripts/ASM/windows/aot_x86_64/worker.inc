@@ -278,10 +278,18 @@ Lworker_compact_release:
     movl $0x8000, %r8d
     call VirtualFree
     testl %eax, %eax
-    jz Lworker_compact_fallback
+    jz Lworker_compact_restore_arena
     movq %r14, 24(%rbx)
     movl %edi, 60(%rbx)
     jmp Lworker_compact_return
+Lworker_compact_restore_arena:
+    // VirtualFree failed: the record still owns the original arena.
+    movl vpp_native_arena_tls_key(%rip), %ecx
+    movq %r13, %rdx
+    call TlsSetValue
+    testl %eax, %eax
+    jnz Lworker_compact_fallback
+    movl $-1, %r12d
 Lworker_compact_fallback:
     testq %r14, %r14
     jz Lworker_compact_return

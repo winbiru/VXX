@@ -296,10 +296,19 @@ Lworker_compact_release:
     mov x1, #0x1400
     movk x1, #0x1010, lsl #16
     bl Llinux_arena_munmap
-    cbnz w0, Lworker_compact_fallback
+    cbnz w0, Lworker_compact_restore_arena
     str x22, [x19, #24]
     str w23, [x19, #60]
     b Lworker_compact_return
+Lworker_compact_restore_arena:
+    // Unmap failed: the record still owns the original arena.
+    adrp x9, :got:vpp_native_arena_tls_key
+    ldr x9, [x9, :got_lo12:vpp_native_arena_tls_key]
+    ldr x0, [x9]
+    mov x1, x21
+    bl pthread_setspecific
+    cbz w0, Lworker_compact_fallback
+    mov w20, #-1
 Lworker_compact_fallback:
     cbz x22, Lworker_compact_return
     mov x0, x22
