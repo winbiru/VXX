@@ -82,6 +82,18 @@ Chi tiết, SHA-256 và lệnh kiểm chứng: [compiler self-hosting](compiler-
 
 ## Phần còn lại trước self-host 100%
 
+### Resource Manager (28/11/2026)
+
+VM và AOT chia sẻ registry tài nguyên theo arena và dispatcher vòng đời
+trong V++. Handle managed 64 bit dùng loại 4 bit, slot 28 bit và generation
+32 bit; segment 64 slot cấp phát động, FIFO tái sử dụng slot và loại bỏ
+slot khi hết generation. Dispatcher thu hồi tài nguyên của từng state
+trên đường thoát thường hoặc lỗi. Socket/TLS chia sẻ một token, mapping
+RX của JIT, mapping ẩn danh RW và file RO/shared RW do Memory Mapping Manager quản lý;
+worker dùng registry native đồng bộ cấp root, FIFO slot có generation,
+pin kết quả khi chờ và API giải phóng worker đã kết thúc.
+Chi tiết quyền sở hữu, GC và giới hạn ABI xem [Resource Manager](vm-asm.md#resource-manager-dùng-handle-64-bit-28112026).
+
 Runtime mới chưa cung cấp descriptor foreign tổng quát, dịch vụ compiler-host
 (`--compiler`, thực thi nguồn/biên dịch lồng nhau), worker/thread hoặc chạy
 ảnh DNS provider. Các dịch vụ này chưa dùng được; chương trình có descriptor

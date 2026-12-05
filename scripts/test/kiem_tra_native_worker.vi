@@ -1,4 +1,5 @@
 nhập gói.lõi.đồng thời.*;
+nhập gói.lõi.chuyển kiểu.loại của;
 nhập gói.lõi.số chính xác.f32;
 nhập gói.kiểm thử.chính.*;
 nhập gói.hệ thống.nền tảng.ngủ mili giây;
@@ -20,6 +21,7 @@ hàm chính() {
         trả về x;
     };
     mã = chạy luồng(thay_đổi, [giá_trị]);
+    khẳng định bằng(loại của(mã), "tài nguyên");
     kết_quả = chờ luồng(mã);
     khẳng định bằng(kết_quả[0], 15);
     khẳng định bằng(kết_quả[1], 6);
@@ -27,6 +29,14 @@ hàm chính() {
     khẳng định bằng(chờ luồng(mã)[0], 15);
     khẳng định bằng(trạng thái luồng(mã), "hoàn tất");
     khẳng định sai(hủy luồng(mã));
+    // The same 64-bit worker token can cross both snapshot directions.
+    mã_chuyển = chạy luồng(hàm(h) { trả về h; }, [mã]);
+    khẳng định bằng(chờ luồng(mã_chuyển), mã);
+    khẳng định bằng(chờ luồng(chờ luồng(mã_chuyển))[0], 15);
+    đệm = máy đệm mới(16);
+    khẳng định ném lỗi(hàm() { chạy luồng(hàm(h) { trả về h; }, [đệm]); }, "thread_vm: tài nguyên không thể chuyển giữa các worker");
+    khẳng định bằng(máy đệm hủy(đệm), 0);
+    đệm = rỗng;
 
     // The f32 scalar tag must survive both directions across a worker.
     mã_số_thực = chạy luồng(hàm(a) { trả về a + f32(1); }, [f32(16777216)]);
@@ -176,8 +186,30 @@ hàm chính() {
         trả về 17;
     });
     khẳng định đúng(tài_nguyên_đang_chạy.đóng());
-    khẳng định bằng(trạng thái luồng(tài_nguyên_đang_chạy.mã), "đã hủy");
+    khẳng định bằng(giải phóng luồng(tài_nguyên_đang_chạy.mã), -1);
+    khẳng định ném lỗi(hàm() { trạng thái luồng(tài_nguyên_đang_chạy.mã); }, "thread_vm: mã worker không hợp lệ");
     khẳng định sai(tài_nguyên_đang_chạy.đóng());
+
+    // A managed token remains readable until explicit release, then becomes
+    // stale even after a later worker reuses the same registry slot.
+    mã_cũ = chạy luồng(hàm() { trả về 123; });
+    khẳng định bằng(chờ luồng(mã_cũ), 123);
+    khẳng định bằng(chờ luồng(mã_cũ), 123);
+    khẳng định bằng(giải phóng luồng(mã_cũ), 0);
+    khẳng định bằng(giải phóng luồng(mã_cũ), -1);
+    mã_mới = chạy luồng(hàm() { trả về 456; });
+    khẳng định bằng(chờ luồng(mã_mới), 456);
+    khẳng định ném lỗi(hàm() { chờ luồng(mã_cũ); }, "thread_vm_wait: mã worker không hợp lệ");
+    khẳng định bằng(giải phóng luồng(mã_mới), 0);
+    mã_bận = chạy luồng(hàm() { luồng máy ảo nghỉ(60000); });
+    khẳng định bằng(giải phóng luồng(mã_bận), -2);
+    hủy luồng(mã_bận);
+    luồng máy ảo đợi(mã_bận, -1);
+    khẳng định bằng(giải phóng luồng(mã_bận), 0);
+    mã_thô = luồng máy ảo khởi chạy(hàm() { trả về 789; }, []);
+    khẳng định bằng(chờ luồng(mã_thô), 789);
+    khẳng định bằng(giải phóng luồng(mã_thô), 0);
+    khẳng định bằng(giải phóng luồng(mã_thô), -1);
 
     // Cancellation and normal completion compete for one terminal state:
     // once cancel() returns true, wait() must never report Done.
@@ -213,15 +245,15 @@ hàm chính() {
 
     // Only one side of a wait cycle may enter the wait. Both failures must
     // propagate to their callers without leaving a worker deadlocked.
-    điểm_mốc = chạy luồng(hàm() { trả về 1; });
+    điểm_mốc = luồng máy ảo khởi chạy(hàm() { trả về 1; }, []);
     khẳng định bằng(chờ luồng(điểm_mốc), 1);
     mã_a = điểm_mốc + 1;
     mã_b = điểm_mốc + 2;
-    a = chạy luồng(hàm(đích) {
+    a = luồng máy ảo khởi chạy(hàm(đích) {
         luồng máy ảo nghỉ(20);
         trả về chờ luồng(đích);
     }, [mã_b]);
-    b = chạy luồng(hàm(đích) {
+    b = luồng máy ảo khởi chạy(hàm(đích) {
         luồng máy ảo nghỉ(20);
         trả về chờ luồng(đích);
     }, [mã_a]);
@@ -231,7 +263,7 @@ hàm chính() {
     khẳng định ném lỗi(hàm() { chờ luồng(b); }, "thread_vm_wait: phát hiện vòng đợi giữa các worker");
 
     mã_tự_chờ = b + 1;
-    tự_chờ = chạy luồng(hàm(id) { trả về chờ luồng(id); }, [mã_tự_chờ]);
+    tự_chờ = luồng máy ảo khởi chạy(hàm(id) { trả về chờ luồng(id); }, [mã_tự_chờ]);
     khẳng định bằng(tự_chờ, mã_tự_chờ);
     khẳng định ném lỗi(hàm() { chờ luồng(tự_chờ); }, "thread_vm_wait: worker không thể đợi chính mình");
 

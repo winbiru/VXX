@@ -40,7 +40,7 @@ _vpp_native_tls_socket:
     b.gt L_tls_invalid
     ldr w23, [x20, #16]
     mov w9, #5120
-    movk w9, #2064, lsl #16 // 135271424 bytes total arena
+    movk w9, #4112, lsl #16 // 269489152 bytes total arena
     cmp w23, w9
     b.hs L_tls_invalid
     add w10, w23, w24
@@ -73,7 +73,7 @@ L_tls_upgrade:
     b.gt L_tls_invalid
     ldr w23, [x20, #16]
     mov w9, #5120
-    movk w9, #2064, lsl #16
+    movk w9, #4112, lsl #16
     cmp w23, w9
     b.hs L_tls_invalid
     add w10, w23, w24

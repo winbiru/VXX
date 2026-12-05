@@ -15,13 +15,13 @@ vpp_native_os_read:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 0), %esi
+    cmpl $(269489152 - 0), %esi
     ja Lbo_nho_loi
     cmpl $(0), %edx
     jl Lbo_nho_loi
     movl %esi, %eax
     addq %rdx, %rax
-    cmpq $(135271424), %rax
+    cmpq $(269489152), %rax
     ja Lbo_nho_loi
     leaq (%r11,%rsi), %rsi
     movslq %edx, %rdx
@@ -43,13 +43,13 @@ vpp_native_os_write:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 0), %esi
+    cmpl $(269489152 - 0), %esi
     ja Lbo_nho_loi
     cmpl $(0), %edx
     jl Lbo_nho_loi
     movl %esi, %eax
     addq %rdx, %rax
-    cmpq $(135271424), %rax
+    cmpq $(269489152), %rax
     ja Lbo_nho_loi
     leaq (%r11,%rsi), %rsi
     movslq %edx, %rdx
@@ -71,7 +71,7 @@ vpp_native_os_open:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     cmpl $1537, %esi
@@ -129,7 +129,7 @@ vpp_native_os_mkstemp:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     movq %rdi, -32(%rbp)
@@ -209,9 +209,9 @@ vpp_native_os_rename:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
-    cmpl $(135271424 - 4096), %esi
+    cmpl $(269489152 - 4096), %esi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     leaq (%r11,%rsi), %rsi

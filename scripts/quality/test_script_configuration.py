@@ -2,6 +2,7 @@
 """Regression checks for build-cache invalidation and test-runner configuration."""
 import gzip
 import importlib.util
+import io
 import json
 import os
 import re
@@ -15,6 +16,152 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 QUALITY = ROOT / 'scripts/quality'
+
+
+class ResourceDiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        self.runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.runner)
+
+    def test_process_tree_includes_detached_group_members_and_descendants(self):
+        output = '\n'.join([
+            '10 1 10 100 1000 1.0 S runner',
+            '11 10 11 200 2000 2.0 R child',
+            '12 11 12 300 3000 3.0 R grandchild',
+            '13 1 10 400 4000 4.0 S group member',
+            '14 1 14 500 5000 5.0 S unrelated',
+        ])
+        processes = self.runner.resource_process_tree(output, 10)
+        self.assertEqual([p['pid'] for p in processes], [10, 11, 12, 13])
+        self.assertEqual(sum(p['rss_kib'] for p in processes), 1000)
+        self.assertEqual(processes[-1]['executable'], 'group member')
+
+    @unittest.skipUnless(os.name == 'posix', 'resource monitoring is POSIX only')
+    def test_monitor_writes_case_samples_and_exit_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp)
+            for suffix in ('stdout', 'stderr'):
+                (logs / f'run.{suffix}').touch()
+            process = mock.Mock(pid=12345)
+            snapshot = ('12345 1 12345 2048 4096 25.0 R guest', {'host_load': (1, 2, 3)})
+            with mock.patch.object(self.runner, 'resource_snapshot', return_value=snapshot), \
+                 mock.patch.object(self.runner.threading, 'Thread') as thread:
+                diagnostics = self.runner.ResourceDiagnostics(process, ['guest'], logs, 'run', 900,
+                                                               {'VPP_REGRESSION_CASE_ID': 'fixture'})
+                with mock.patch.object(diagnostics.stop, 'wait', side_effect=lambda _: diagnostics.stop.set()):
+                    diagnostics.monitor()
+                diagnostics.finish(7, None)
+                thread.return_value.join.assert_called_once()
+            events = [json.loads(line) for line in (logs / 'run.resources.jsonl').read_text().splitlines()]
+            self.assertEqual([e['event'] for e in events], ['start', 'sample', 'finish'])
+            self.assertTrue(all(e['case'] == 'fixture' for e in events))
+            self.assertEqual(events[1]['rss_kib'], 2048)
+            self.assertEqual(events[1]['active_stages'][0]['pid'], 12345)
+            self.assertEqual(events[2]['exit_code'], 7)
+            self.assertEqual(events[2]['peak_rss_kib'], 2048)
+            self.assertEqual(self.runner.RESOURCE_ACTIVE, {})
+
+    @unittest.skipUnless(os.name == 'posix', 'resource monitoring is POSIX only')
+    def test_sampling_failure_does_not_report_zero_memory(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(self.runner.threading, 'Thread'), \
+             mock.patch.object(self.runner, 'resource_snapshot', side_effect=OSError('ps unavailable')):
+            logs = Path(tmp)
+            diagnostics = self.runner.ResourceDiagnostics(mock.Mock(pid=12345), ['guest'], logs, 'run', 900, {})
+            with mock.patch.object(diagnostics.stop, 'wait', side_effect=lambda _: diagnostics.stop.set()):
+                diagnostics.monitor()
+            diagnostics.finish(-9, 'TimeoutExpired')
+            events = [json.loads(line) for line in (logs / 'run.resources.jsonl').read_text().splitlines()]
+            self.assertEqual([e['event'] for e in events], ['start', 'sampling_error', 'finish'])
+            self.assertEqual(events[-1]['samples'], 0)
+            self.assertIsNone(events[-1]['peak_rss_kib'])
+            self.assertEqual(events[-1]['exit_code'], -9)
+
+
+class DNSMockOutputTests(unittest.TestCase):
+    def test_resource_diagnostics_do_not_corrupt_dns_mock_stdout(self):
+        with mock.patch.object(sys, 'path', [str(QUALITY), *sys.path]):
+            spec = importlib.util.spec_from_file_location('run_vm_dns_mock', QUALITY / 'run_vm_dns_mock.py')
+            dns_mock = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(dns_mock)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            def run_with_diagnostics(server, vm, directory, env, work, mode, queries, image):
+                print('RESOURCE diagnostic')
+                (work / 'client.stdout').write_bytes(b'203.0.113.47\nDNS VM VI OK\n')
+
+            for mode, expected in ((0, b'203.0.113.47\nDNS VM VI OK\n'),
+                                   (10, b'VPP DNS VM REJECTED\n')):
+                with self.subTest(mode=mode):
+                    output_bytes = io.BytesIO()
+                    stdout = io.TextIOWrapper(output_bytes, encoding='utf-8', write_through=True)
+                    stderr = io.StringIO()
+                    argv = ['run_vm_dns_mock.py', 'server', 'vm', 'image', str(mode), '1', temporary]
+                    with mock.patch.object(sys, 'argv', argv), \
+                         mock.patch.object(sys, 'stdout', stdout), \
+                         mock.patch.object(sys, 'stderr', stderr), \
+                         mock.patch.object(dns_mock, 'run_dns_mode', side_effect=run_with_diagnostics):
+                        dns_mock.main()
+                    self.assertEqual(output_bytes.getvalue(), expected)
+                    self.assertIn('RESOURCE diagnostic', stderr.getvalue())
+
+
+class VMLogRetentionTests(unittest.TestCase):
+    def test_keep_only_registered_vm_test_directories(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        cases = [
+            {'id': 'ordinary', 'source': 'scripts/test/ordinary.vi'},
+            {'id': 'vm-source', 'source': 'scripts/test/kiem_tra_vm_ieee754.vi'},
+            {'id': 'vm-harness', 'source': 'scripts/test/fixtures/vm_asm.vi', 'vm_phase': 'core'},
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            logs = Path(temporary)
+            for name in ('ordinary', 'vm-source', 'vm-harness', 'shared-vm', 'http-fixture'):
+                directory = logs / name
+                directory.mkdir()
+                (directory / 'run.stdout').write_text(name)
+            (logs / 'results.json').write_text('[]')
+            runner.keep_vm_test_logs(logs, cases)
+            self.assertEqual({p.name for p in logs.iterdir()}, {'vm-source', 'vm-harness'})
+            self.assertEqual((logs / 'vm-source/run.stdout').read_text(), 'vm-source')
+
+    def test_runner_prunes_non_vm_logs_on_success_and_exception(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        cases = [
+            {'id': 'ordinary', 'suite': 'full', 'source': 'scripts/test/ordinary.vi'},
+            {'id': 'vm-harness', 'suite': 'full', 'source': 'scripts/test/fixtures/vm_asm.vi',
+             'vm_phase': 'core'},
+        ]
+        for crash in (False, True):
+            with self.subTest(crash=crash), tempfile.TemporaryDirectory() as temporary:
+                def direct(selected, compiler, jit, logs, env, timeout, jobs, record, **kwargs):
+                    for case in selected:
+                        directory = logs / case['id']
+                        directory.mkdir()
+                        (directory / 'run.stdout').write_text(case['id'])
+                        if not crash:
+                            record(case, 'PASS', '', 0)
+                    if crash:
+                        raise RuntimeError('runner aborted')
+
+                argv = ['runner', '--backend', 'jit', '--jit', sys.executable,
+                        '--vm-logs-only', '--logs', temporary]
+                with mock.patch.object(sys, 'argv', argv), \
+                     mock.patch.object(runner, 'load_manifest', return_value={'cases': cases}), \
+                     mock.patch.object(runner, 'direct_regression', side_effect=direct):
+                    if crash:
+                        with self.assertRaisesRegex(RuntimeError, 'runner aborted'):
+                            runner.main()
+                    else:
+                        self.assertEqual(runner.main(), 0)
+                logs, = Path(temporary).glob('run-*')
+                self.assertEqual({p.name for p in logs.iterdir()}, {'vm-harness'})
+                self.assertEqual((logs / 'vm-harness/run.stdout').read_text(), 'vm-harness')
 
 
 class MachoProbeTimeoutTests(unittest.TestCase):
@@ -166,7 +313,8 @@ class OpcodeAbiTests(unittest.TestCase):
             shutil.copyfile(ROOT / relative, target)
 
     def check_abi(self):
-        return subprocess.run(['cmake', '-DVPP_ROOT=' + str(self.root), '-P',
+        cmake = shutil.which('cmake') or str(ROOT / '.tools/bin/cmake')
+        return subprocess.run([cmake, '-DVPP_ROOT=' + str(self.root), '-P',
                                str(QUALITY / 'check_vpp_opcodes.cmake')],
                               capture_output=True, encoding='utf-8', timeout=30)
 
@@ -457,7 +605,7 @@ class RegressionShardTests(unittest.TestCase):
         paths = [ROOT / 'gói/biên dịch/bản địa/môi trường thực thi.vi',
                  ROOT / 'gói/biên dịch/bản địa/trình liên kết elf.vi']
         paths += [ROOT / 'gói/máy ảo' / (part + '.vi') for part in raw.VM_PARTS]
-        stems = ('native_heap_allocator', 'native_directory_decode',
+        stems = ('native_heap_allocator', 'native_directory_decode', 'native_socket_cleanup',
                  'native_elf_partial_linker_archive', 'native_elf_linker_archive')
         paths += [ROOT / 'scripts/test/fixtures' / (stem + '.vi') for stem in stems]
         for path in paths:
@@ -468,7 +616,7 @@ class RegressionShardTests(unittest.TestCase):
             for stem in stems:
                 source = ROOT / 'scripts/test/fixtures' / (stem + '.vi')
                 destination = raw.prepare(source, Path(directory) / (stem + '.vi'),
-                                          vm_core=stem in stems[:2])
+                                          vm_core=stem in stems[:3])
                 selected = dict(raw.functions(destination.read_text(encoding='utf-8'), destination))
                 self.assertIn('chính', selected)
                 for name, definition in selected.items():

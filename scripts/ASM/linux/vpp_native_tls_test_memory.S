@@ -20,6 +20,6 @@ vpp_native_memory_base:
 .bss
 .p2align 4
 .Ltest_memory:
-    .skip 135271424
+    .skip 269489152
 
 .section .note.GNU-stack,"",@progbits

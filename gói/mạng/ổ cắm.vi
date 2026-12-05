@@ -1,6 +1,6 @@
 // vi.net.sockets — TCP/UDP cơ bản dựa trên socket của hệ điều hành.
 // Các thao tác socket là primitive OS; wrapper công khai nằm ở V++.
-// Handle socket là số nguyên do runtime quản lý; luôn đóng khi dùng xong.
+// Handle socket do runtime quản lý; luôn đóng khi dùng xong.
 
 nhập gói.lõi.chuyển kiểu.thành chuỗi;
 nhập gói.lõi.chuyển kiểu.thành số nguyên;
@@ -22,6 +22,7 @@ lớp công khai Bộ Điều Khiển Ổ Cắm {
     // Token FFI nằm trong miền dành riêng, bao gồm phiên TLS POSIX.
     // Runtime xác nhận sở hữu token thật sự trước mọi lời gọi.
     hàm riêng tư đầu nối dùng ffi(mã) {
+        nếu (loại của(mã) == "tài nguyên") { trả về đúng; };
         trả về mã >= 536870912;
     };
 
@@ -138,6 +139,7 @@ lớp công khai Bộ Điều Khiển Ổ Cắm {
     };
 
     hàm riêng tư đầu nối yêu cầu mã(giá trị, tên hàm, nhãn) {
+        nếu (loại của(giá trị) == "tài nguyên") { trả về giá trị; };
         mã = mình.đầu nối yêu cầu số nguyên(giá trị, tên hàm, nhãn);
         nếu (mã <= 0) {
             ném tên hàm + ": " + nhãn + " không hợp lệ";

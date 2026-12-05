@@ -1,9 +1,9 @@
 hàm chính() {
     nếu (máy đọc byte(-1) != -1) { trả về 1; };
-    nếu (máy đọc byte(135271424) != -1) { trả về 2; };
-    nếu (máy đọc số nguyên ba mươi hai bit(135271421) != -1) { trả về 3; };
-    nếu (máy ghi số nguyên ba mươi hai bit(135271420, -2147483648) != 0) { trả về 4; };
-    nếu (máy đọc số nguyên ba mươi hai bit(135271420) != -2147483648) { trả về 5; };
+    nếu (máy đọc byte(269489152) != -1) { trả về 2; };
+    nếu (máy đọc số nguyên ba mươi hai bit(269489149) != -1) { trả về 3; };
+    nếu (máy ghi số nguyên ba mươi hai bit(269489148, -2147483648) != 0) { trả về 4; };
+    nếu (máy đọc số nguyên ba mươi hai bit(269489148) != -2147483648) { trả về 5; };
     nếu (máy gắn địa chỉ(3, 4096) != -1) { trả về 6; };
     nếu (máy gắn địa chỉ(4000, -1) != -1) { trả về 7; };
     nếu (máy gắn địa chỉ(4000, 4096) != 0) { trả về 8; };
@@ -41,9 +41,16 @@ hàm chính() {
 
     biến handles = byte mới();
     biến count = 0;
+    // FIFO visits every slot, including the former ELF metadata overlap.
+    máy ghi số nguyên ba mươi hai bit(67200000, 123456789);
     lặp (j = 0; j < 64; j++) {
         biến h = byte mới();
         nếu (h < 0) { thoát; };
+        nếu ((h & 127) == 32) {
+            byte thêm(h, 65);
+            lặp (i = 0; i < 17; i++) { nếu (byte nối(h, h) != 0) { trả về 70; }; };
+            nếu (máy đọc số nguyên ba mươi hai bit(67200000) != 123456789) { trả về 71; };
+        };
         byte đẩy số nguyên ba mươi hai bit(handles, h);
         count = count + 1;
     };
@@ -53,8 +60,9 @@ hàm chính() {
     };
     byte hủy(part);
     biến replacement = byte mới();
-    nếu (replacement <= part) { trả về 25; };
+    nếu (replacement <= 0 || replacement == part) { trả về 25; };
     nếu (byte dài(part) != -1) { trả về 26; };
+    nếu ((replacement & 127) != (byte đọc số nguyên ba mươi hai bit(handles, 0) & 127)) { trả về 57; };
     byte hủy(replacement);
 
     byte làm rỗng(các byte);
@@ -94,6 +102,41 @@ hàm chính() {
     nếu (máy đối số byte(1, 0) != -1) { trả về 44; };
     nếu (máy đối số byte(2, 14) != -1) { trả về 45; };
     byte hủy(empty); byte hủy(utf8);
+
+    // Exhaust exactly one slot. The last positive i32 generation must be
+    // usable, and retirement must not exhaust the process or revive a token.
+    biến retired_slot = (máy đọc số nguyên ba mươi hai bit(0) & 255) - 1;
+    nếu (retired_slot < 0 || retired_slot >= 64) { trả về 58; };
+    máy ghi số nguyên ba mươi hai bit(20 + retired_slot * 32, 16777214);
+    biến last_handle = byte mới();
+    nếu (last_handle != 2147483520 + retired_slot) { trả về 59; };
+    nếu (byte hủy(last_handle) != 0 || byte hủy(last_handle) != -1) { trả về 60; };
+    lặp (reuse_index = 0; reuse_index < 128; reuse_index++) {
+        biến healthy = byte mới();
+        nếu (healthy <= 0 || (healthy & 127) == retired_slot || byte dài(last_handle) != -1) { trả về 61; };
+        nếu (byte hủy(healthy) != 0) { trả về 62; };
+    };
+
+    // Failed file opens return their slot to the FIFO without consuming its
+    // generation. A saturated file slot does not affect other file slots.
+    biến file_slot = (máy đọc số nguyên ba mươi hai bit(4) & 255) - 65;
+    nếu (file_slot < 0 || file_slot >= 64) { trả về 63; };
+    biến file_generation = 2076 + file_slot * 16;
+    máy ghi số nguyên ba mươi hai bit(file_generation, 16777214);
+    biến missing = "runtime-missing-directory/file.bin";
+    nếu (tệp mở đọc(missing) != -1) { trả về 64; };
+    nếu (máy đọc số nguyên ba mươi hai bit(file_generation) != 16777214) { trả về 65; };
+    byte hủy(missing);
+    biến existing = "runtime-owned.bin";
+    lặp (open_index = 0; open_index < 64; open_index++) {
+        biến opened_again = tệp mở đọc(existing);
+        nếu (opened_again <= 0 || tệp đóng(opened_again) != 0) { trả về 66; };
+        nếu (open_index == 63 && opened_again != 2147483584 + file_slot) { trả về 67; };
+    };
+    biến live_file = tệp mở đọc(existing);
+    nếu (live_file <= 0 || (live_file & 127) == file_slot + 64) { trả về 68; };
+    nếu (tệp đóng(2147483584 + file_slot) != -1 || tệp đóng(live_file) != 0) { trả về 69; };
+    byte hủy(existing);
     in -2147483648; in (2147483647); in 0;
     trả về 52;
 };

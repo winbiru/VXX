@@ -6,7 +6,8 @@ nhập gói.lõi.chuyển kiểu.thành số nguyên;
 nhập gói.lõi.chuyển kiểu.loại của;
 nhập gói.lõi.giao diện tài nguyên.*;
 
-// Các hàm quản lý task/worker dùng chung registry VM; Luồng Công Việc giữ worker ID.
+// Tuple argument snapshots request a managed worker token. The legacy
+// list-based intrinsic retains its numeric ABI for existing bytecode.
 hàm riêng tư đồng thời yêu cầu số nguyên(giá trị, tên hàm, nhãn) {
     thử {
         trả về thành số nguyên(giá trị);
@@ -16,6 +17,7 @@ hàm riêng tư đồng thời yêu cầu số nguyên(giá trị, tên hàm, nh
 };
 
 hàm riêng tư đồng thời yêu cầu mã tác vụ(giá trị, tên hàm) {
+    nếu (loại của(giá trị) == "tài nguyên") { trả về giá trị; };
     mã = đồng thời yêu cầu số nguyên(giá trị, tên hàm, "mã tác vụ");
     nếu (mã <= 0) {
         ném tên hàm + ": mã tác vụ phải dương";
@@ -37,7 +39,7 @@ hàm công khai tác vụ sau(độ trễ mili giây, kết quả) {
         luồng máy ảo nghỉ(độ trễ mili giây);
         trả về kết quả;
     };
-    trả về luồng máy ảo khởi chạy(công việc, []);
+    trả về luồng máy ảo khởi chạy(công việc, bộ([]));
 };
 
 hàm công khai chờ tác vụ(mã tác vụ, thời gian chờ mili giây) {
@@ -89,13 +91,12 @@ hàm công khai chạy luồng(công việc, đối số = rỗng) {
     nếu (loại của(đối số) != "danh sách") {
         ném "chạy luồng: đối số phải là danh sách";
     };
-    trả về luồng máy ảo khởi chạy(công việc, đối số);
+    trả về luồng máy ảo khởi chạy(công việc, bộ(đối số));
 };
 
 // timeout = -1 nghĩa là chờ vô hạn; 0 chỉ chụp trạng thái hiện tại.
 hàm công khai chờ luồng(mã luồng, thời gian chờ mili giây = rỗng) {
-    mã luồng = đồng thời yêu cầu số nguyên(mã luồng, "cho_luong", "mã luồng");
-    nếu (mã luồng <= 0) { ném "chờ luồng: mã luồng phải dương"; };
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "cho_luong");
     nếu (thời gian chờ mili giây == rỗng) { thời gian chờ mili giây = -1; };
     thời gian chờ mili giây = đồng thời yêu cầu số nguyên(
         thời gian chờ mili giây,
@@ -114,14 +115,12 @@ hàm công khai chờ luồng(mã luồng, thời gian chờ mili giây = rỗng
 };
 
 hàm công khai hủy luồng(mã luồng) {
-    mã luồng = đồng thời yêu cầu số nguyên(mã luồng, "huy_luong", "mã luồng");
-    nếu (mã luồng <= 0) { ném "hủy luồng: mã luồng phải dương"; };
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "huy_luong");
     trả về luồng máy ảo hủy(mã luồng);
 };
 
 hàm công khai trạng thái luồng(mã luồng) {
-    mã luồng = đồng thời yêu cầu số nguyên(mã luồng, "trang_thai_luong", "mã luồng");
-    nếu (mã luồng <= 0) { ném "trạng thái luồng: mã luồng phải dương"; };
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "trang_thai_luong");
     trạng thái = luồng máy ảo trạng thái(mã luồng);
     nếu (trạng thái == 0) { trả về "đang chạy"; };
     nếu (trạng thái == 1) { trả về "hoàn tất"; };
@@ -129,7 +128,14 @@ hàm công khai trạng thái luồng(mã luồng) {
     trả về "lỗi";
 };
 
-// Đối tượng sở hữu worker ID; đóng hủy và join để worker không sống quá chủ.
+// Thu hồi worker đã kết thúc. 0: thành công; -1: mã không còn hợp lệ;
+// -2: worker còn chạy hoặc đang được chờ; -3: lỗi thu hồi tài nguyên OS.
+hàm công khai giải phóng luồng(mã luồng) {
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "giai_phong_luong");
+    trả về luồng máy ảo giải phóng(mã luồng);
+};
+
+// Đối tượng sở hữu worker ID; đóng hủy, join và thu hồi worker.
 lớp công khai Luồng Công Việc triển khai Đóng Được {
     hàm công khai khởi tạo(công việc, đối số = rỗng) {
         mình.mã = chạy luồng(công việc, đối số);
@@ -148,6 +154,9 @@ lớp công khai Luồng Công Việc triển khai Đóng Được {
         nếu (mình.đã đóng) { trả về sai; };
         hủy luồng(mình.mã);
         luồng máy ảo đợi(mình.mã, -1);
+        nếu (giải phóng luồng(mình.mã) != 0) {
+            ném "luồng công việc: không thể giải phóng worker";
+        };
         mình.đã đóng = đúng;
         trả về đúng;
     };

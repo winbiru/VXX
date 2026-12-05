@@ -20,7 +20,7 @@
 .macro VM_KIEM_TRA_SO_THUC offset
     tbnz \offset, #31, Lvm_so_thuc_sai_bat
     mov w10, #0x1200
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp \offset, w10
     b.hi Lvm_so_thuc_sai_bat
 .endm
@@ -169,7 +169,7 @@ Lvm_so_thuc_sai_bat:
 .macro VM_KIEM_TRA_SO_THUC offset
     testl \offset, \offset
     js Lvm_so_thuc_sai_x86
-    cmpl $(135271424-512), \offset
+    cmpl $(269489152-512), \offset
     ja Lvm_so_thuc_sai_x86
 .endm
 .macro VM_TRA_SO_THUC

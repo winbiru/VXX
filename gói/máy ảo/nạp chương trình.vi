@@ -232,12 +232,11 @@ hàm vm_embedded_run(parent, args) {
     nếu (root == 0) { trả về 0; };
     vm_set(root, 0, previous); vm_set(root, 1, parent); vm_set(root, 2, child);
     vm_set(root, 3, args); vm_set(root, 4, vm_vector(4));
-    vm_set(root, 6, vm_vector(4)); vm_set(root, 7, depth);
+    vm_set(root, 7, depth);
     nếu (vm_get(4198464, 1) != 0) { trả về 0; };
     vm_set(4198720, 0, root);
     vm_run(child);
-    vm_socket_close_all(child); vm_process_close_all(child); vm_dir_close_all(child);
-    vm_embedded_file_close_all(root);
+    vm_resource_close_all(child);
     biến result = 0;
     nếu (vm_get(4198464, 1) == 0) {
         result = vm_string(vm_get(root, 5));

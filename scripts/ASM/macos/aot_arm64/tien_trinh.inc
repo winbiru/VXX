@@ -48,7 +48,7 @@ _vpp_native_os_waitpid:
     cmp w1, #0
     b.lt Ldoi_loi
     mov w10, #(0x1400 - 4)
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w1, w10
     b.hi Ldoi_loi
     add x1, x9, w1, uxtw

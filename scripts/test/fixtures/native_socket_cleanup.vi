@@ -1,0 +1,22 @@
+// POSIX owner cleanup must revoke a live socket and close its descriptor,
+// even when the guest is already unwinding an error.
+hàm chính() {
+    vm_init();
+    biến owner = vm_alloc(64, 1);
+    biến other = vm_alloc(64, 1);
+    biến address = vm_vector(4);
+    vm_append(address, vm_int(127)); vm_append(address, vm_int(0));
+    vm_append(address, vm_int(0)); vm_append(address, vm_int(1));
+    biến token = vm_socket_open(owner, 192, address, vm_int(9), vm_int(1), vm_int(100));
+    biến resource = vm_socket_lookup(owner, token);
+    nếu (resource == 0) { trả về 1; };
+    biến control = vm_get(resource, 4); biến fd = vm_get(resource, 1);
+    nếu (fd < 0 || vm_get(control, 0) != fd) { trả về 2; };
+    nếu (vm_socket_find(other, token) != 0 || vm_get(4198464, 1) != 2) { trả về 3; };
+    vm_resource_close_all(other);
+    nếu (vm_socket_lookup(owner, token) != resource || vm_get(control, 0) != fd) { trả về 4; };
+    vm_resource_close_all(owner);
+    nếu (vm_socket_lookup(owner, token) != 0 || vm_get(control, 0) != -1) { trả về 5; };
+    nếu (máy đóng(fd) == 0 || vm_get(4198464, 1) != 2) { trả về 6; };
+    trả về 0;
+};

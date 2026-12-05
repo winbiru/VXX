@@ -35,6 +35,25 @@ hàm macho exe vá nhánh(mã, nguồn, đích) {
     trả về byte ghi số nguyên ba mươi hai bit(mã, nguồn, -1811939328 + nhánh);
 };
 
+hàm macho exe giải ký hiệu(kho, sym, số, str, mục) {
+    lặp (i = 0; i < số; i++) {
+        biến tại = sym + mục * 16;
+        biến loại = byte lấy(kho, tại + 4);
+        biến hạng = macho hạng ký hiệu(kho, tại);
+        nếu (hạng == 1 || hạng == 2 || (loại == 1 && hạng == 0)) {
+            biến thắng = macho chọn ký hiệu(kho, sym, số, kho, str, str + byte đọc số nguyên ba mươi hai bit(kho, tại));
+            nếu (thắng < 0) { trả về -1; };
+            tại = sym + thắng * 16;
+            mục = thắng;
+            loại = byte lấy(kho, tại + 4);
+        };
+        nếu (loại != 10 && loại != 11 && loại != 27) { trả về mục; };
+        mục = macho chọn ký hiệu(kho, sym, số, kho, str, str + byte đọc số nguyên ba mươi hai bit(kho, tại + 8));
+        nếu (mục < 0) { trả về -1; };
+    };
+    trả về -1;
+};
+
 hàm macho tạo executable(đối tượng, kết quả) {
     nếu (đối tượng == kết quả || byte làm rỗng(kết quả) != 0) { trả về -1; };
     biến dài = byte dài(đối tượng);
@@ -53,25 +72,57 @@ hàm macho tạo executable(đối tượng, kết quả) {
     nếu (nrel > 0 && (rel < 232 + n || nrel > máy chia số nguyên ba mươi hai bit(dài - rel, 8))) { trả về -1; };
     nếu (nsym > máy chia số nguyên ba mươi hai bit(dài - sym, 16)) { trả về -1; };
     nếu (str != sym + nsym * 16) { trả về -1; };
+    nếu (n > 1900000 - 1024) { trả về -1; };
+    biến độ dài text = macho rt căn(1024 + n, 16384);
+    biến cuối common = độ dài text;
     biến mã = byte cắt(đối tượng, 232, n);
-    nếu (mã <= 0) { trả về -1; };
+    biến common = byte mới();
+    nếu (mã <= 0 || common <= 0) {
+        nếu (mã > 0) { byte hủy(mã); };
+        nếu (common > 0) { byte hủy(common); };
+        trả về -1;
+    };
     biến trạng thái = 0;
     biến main = -1;
     biến tên main = "_main";
     // Tên ký hiệu Mach-O kết thúc bằng NUL; chuỗi ký tự V++ thì không.
-    nếu (byte thêm(tên main, 0) != 0) { byte hủy(mã); byte hủy(tên main); trả về -1; };
+    nếu (byte thêm(tên main, 0) != 0) { byte hủy(mã); byte hủy(common); byte hủy(tên main); trả về -1; };
     lặp (i = 0; i < nsym; i++) {
         biến tại = sym + i * 16;
         biến tên = byte đọc số nguyên ba mươi hai bit(đối tượng, tại);
         biến loại = byte lấy(đối tượng, tại + 4);
-        biến phần = byte lấy(đối tượng, tại + 5);
-        biến giá trị ký hiệu = byte đọc số nguyên ba mươi hai bit(đối tượng, tại + 8);
-        nếu (tên <= 0 || tên >= nstr || loại != 15 || phần != 1) { trạng thái = -1; thoát; };
-        nếu (byte đọc số nguyên ba mươi hai bit(đối tượng, tại + 12) != 0 || giá trị ký hiệu < 0 || giá trị ký hiệu >= n) { trạng thái = -1; thoát; };
-        nếu (macho tên bằng(đối tượng, str + tên, tên main, 0) == 1) {
-            nếu (main >= 0) { trạng thái = -1; thoát; };
-            main = giá trị ký hiệu;
+        nếu (macho tên trong bảng(đối tượng, str, nstr, tên) == 0 || macho loại ký hiệu hợp nhất(đối tượng, tại, str, nstr, n) < 0) { trạng thái = -1; thoát; };
+        biến hạng = macho hạng ký hiệu(đối tượng, tại);
+        biến dành common = 0;
+        nếu (hạng == 2 && macho chọn ký hiệu(đối tượng, sym, nsym, đối tượng, str, str + tên) == i) {
+            biến dài common = byte đọc số nguyên ba mươi hai bit(đối tượng, tại + 8);
+            biến bậc căn = macho common bậc căn(dài common, byte lấy(đối tượng, tại + 7));
+            lặp (j = i + 1; j < nsym; j++) {
+                biến q = sym + j * 16;
+                nếu (macho hạng ký hiệu(đối tượng, q) != 2 || macho tên bằng(đối tượng, str + tên, đối tượng, str + byte đọc số nguyên ba mươi hai bit(đối tượng, q)) == 0) { bỏ qua; };
+                biến dài khác = byte đọc số nguyên ba mươi hai bit(đối tượng, q + 8);
+                biến bậc khác = macho common bậc căn(dài khác, byte lấy(đối tượng, q + 7));
+                nếu (dài khác > dài common) { dài common = dài khác; };
+                nếu (bậc khác > bậc căn) { bậc căn = bậc khác; };
+            };
+            biến căn = 1;
+            lặp (j = 0; j < bậc căn; j++) { căn = căn * 2; };
+            dành common = macho rt căn(cuối common, căn);
+            nếu (dài common > 2000000 - dành common) { trạng thái = -1; thoát; };
+            cuối common = dành common + dài common;
         };
+        nếu (đối tượng i32(common, dành common) != 0) { trạng thái = -1; thoát; };
+        nếu (hạng == 3) {
+            biến trước = macho chọn ký hiệu(đối tượng, sym, i, đối tượng, str, str + tên);
+            nếu (trước >= 0 && macho hạng ký hiệu(đối tượng, sym + trước * 16) == 3) { trạng thái = -1; thoát; };
+        };
+        nếu (loại == 1 && byte đọc số nguyên ba mươi hai bit(đối tượng, tại + 8) == 0 && macho chọn ký hiệu(đối tượng, sym, nsym, đối tượng, str, str + tên) < 0) { trạng thái = -1; thoát; };
+        nếu (macho hạng ký hiệu(đối tượng, tại) > 0 && macho tên bằng(đối tượng, str + tên, tên main, 0) == 1) {
+            biến đích main = macho exe giải ký hiệu(đối tượng, sym, nsym, str, i);
+            nếu (đích main < 0 || !macho ký hiệu định nghĩa(byte lấy(đối tượng, sym + đích main * 16 + 4))) { trạng thái = -1; thoát; };
+            main = byte đọc số nguyên ba mươi hai bit(đối tượng, sym + đích main * 16 + 8);
+        };
+        nếu ((loại == 10 || loại == 11 || loại == 27) && macho exe giải ký hiệu(đối tượng, sym, nsym, str, i) < 0) { trạng thái = -1; thoát; };
     };
     byte hủy(tên main);
     nếu (main < 0) { trạng thái = -1; thực thi liên kết báo lỗi("V++ Mach-O: missing _main symbol\n"); };
@@ -79,25 +130,37 @@ hàm macho tạo executable(đối tượng, kết quả) {
         lặp (i = 0; i < nrel; i++) {
             biến nguồn = byte đọc số nguyên ba mươi hai bit(đối tượng, rel + i * 8);
             biến kiểu = byte đọc số nguyên ba mươi hai bit(đối tượng, rel + i * 8 + 4);
-            biến chỉ mục = kiểu - 754974720;
-            nếu (chỉ mục < 0 || chỉ mục >= nsym) { trạng thái = -1; thoát; };
-            biến đích = byte đọc số nguyên ba mươi hai bit(đối tượng, sym + chỉ mục * 16 + 8);
-            nếu (macho exe vá nhánh(mã, nguồn, đích) != 0) { trạng thái = -1; thoát; };
+            biến nền = macho nền tái định vị(kiểu);
+            biến chỉ mục = kiểu - nền;
+            nếu (nền < 0 || chỉ mục < 0 || chỉ mục >= nsym) { trạng thái = -1; thoát; };
+            chỉ mục = macho exe giải ký hiệu(đối tượng, sym, nsym, str, chỉ mục);
+            nếu (chỉ mục < 0) { trạng thái = -1; thoát; };
+            biến tại = sym + chỉ mục * 16;
+            biến loại = byte lấy(đối tượng, tại + 4);
+            biến đích = byte đọc số nguyên ba mươi hai bit(đối tượng, tại + 8);
+            nếu (nền == 754974720) {
+                nếu (!macho ký hiệu định nghĩa(loại) || macho exe vá nhánh(mã, nguồn, đích) != 0) { trạng thái = -1; thoát; };
+            } hoặc nếu (nền == 1023410176 || nền == 1275068416) {
+                nếu (macho ký hiệu định nghĩa(loại)) { đích = 1024 + đích; }
+                hoặc nếu (macho hạng ký hiệu(đối tượng, tại) == 2) { đích = byte đọc số nguyên ba mươi hai bit(common, chỉ mục * 4); }
+                hoặc { trạng thái = -1; thoát; };
+                biến phép = 3;
+                nếu (nền == 1275068416) { phép = 4; };
+                nếu (đích < 1024 || macho vá lệnh(mã, nguồn, 1024 + nguồn, đích, phép) != 0) { trạng thái = -1; thoát; };
+            } hoặc {
+                nếu ((loại != 2 && loại != 3 && loại != 18 && loại != 19) || nguồn < 0 || nguồn % 8 != 0 || nguồn > n - 8 || byte đọc số nguyên ba mươi hai bit(mã, nguồn) != 0 || byte đọc số nguyên ba mươi hai bit(mã, nguồn + 4) != 0) { trạng thái = -1; thoát; };
+                nếu (byte ghi số nguyên ba mươi hai bit(mã, nguồn, đích) != 0 || byte ghi số nguyên ba mươi hai bit(mã, nguồn + 4, byte đọc số nguyên ba mươi hai bit(đối tượng, tại + 12)) != 0) { trạng thái = -1; thoát; };
+            };
         };
     };
-    // Trang arm64 là 16 KiB. Chừa 1 KiB cho lệnh và căn __TEXT lên biên trang.
-    biến trang = 16384;
-    biến độ dài text = 1024 + n;
-    nếu (độ dài text < 1024 || độ dài text > 1900000) { trạng thái = -1; };
-    nếu (trạng thái == 0) {
-        biến dư = độ dài text - máy chia số nguyên ba mươi hai bit(độ dài text, trang) * trang;
-        nếu (dư != 0) { độ dài text = độ dài text + trang - dư; };
-        nếu (độ dài text > 2000000) { trạng thái = -1; };
-    };
+    biến linkedit = macho rt căn(cuối common, 16384);
+    biến có common = 0;
+    nếu (cuối common > độ dài text) { có common = 1; };
+    nếu (linkedit > 2000000) { trạng thái = -1; };
     nếu (trạng thái != 0) { thực thi liên kết báo lỗi("V++ Mach-O: symbol or branch relocation failure\n"); };
     nếu (trạng thái == 0) {
-        // mach_header_64, MH_EXECUTE, 10 lệnh nạp, sizeofcmds=584.
-        nếu (đối tượng i32(kết quả, -17958193) != 0 || đối tượng i32(kết quả, 16777228) != 0 || đối tượng i32(kết quả, 0) != 0 || đối tượng i32(kết quả, 2) != 0 || đối tượng i32(kết quả, 10) != 0 || đối tượng i32(kết quả, 584) != 0 || đối tượng i32(kết quả, 2097285) != 0 || đối tượng i32(kết quả, 0) != 0) { trạng thái = -1; };
+        // A writable segment is needed only when Common storage survives.
+        nếu (đối tượng i32(kết quả, -17958193) != 0 || đối tượng i32(kết quả, 16777228) != 0 || đối tượng i32(kết quả, 0) != 0 || đối tượng i32(kết quả, 2) != 0 || đối tượng i32(kết quả, 10 + có common) != 0 || đối tượng i32(kết quả, 584 + 152 * có common) != 0 || đối tượng i32(kết quả, 2097285) != 0 || đối tượng i32(kết quả, 0) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && macho exe segment(kết quả, "__PAGEZERO", 0, 0, 0, 0, 0, 0, 0) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && macho exe segment(kết quả, "__TEXT", 0, độ dài text, 0, độ dài text, 7, 5, 1) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && đối tượng tên định danh(kết quả, "__text", 16) != 0) { trạng thái = -1; };
@@ -113,12 +176,16 @@ hàm macho tạo executable(đối tượng, kết quả) {
                 nếu (đối tượng i32(kết quả, giá trị mô tả text) != 0) { trạng thái = -1; thoát; };
             };
         };
-        nếu (trạng thái == 0 && macho exe segment(kết quả, "__LINKEDIT", độ dài text, 16384, độ dài text, 512, 1, 1, 0) != 0) { trạng thái = -1; };
+        nếu (trạng thái == 0 && có common == 1) {
+            nếu (macho exe segment(kết quả, "__DATA", độ dài text, linkedit - độ dài text, độ dài text, linkedit - độ dài text, 3, 3, 1) != 0 ||
+                macho rt section(kết quả, "__data", "__DATA", độ dài text, cuối common - độ dài text, độ dài text, 0) != 0) { trạng thái = -1; };
+        };
+        nếu (trạng thái == 0 && macho exe segment(kết quả, "__LINKEDIT", linkedit, 16384, linkedit, 512, 1, 1, 0) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && đối tượng i32(kết quả, -2147483614) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && đối tượng i32(kết quả, 48) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0) { lặp (i = 0; i < 10; i++) { nếu (đối tượng i32(kết quả, 0) != 0) { trạng thái = -1; thoát; }; }; };
         nếu (trạng thái == 0) {
-            nếu (đối tượng i32(kết quả, 2) != 0 || đối tượng i32(kết quả, 24) != 0 || đối tượng i32(kết quả, độ dài text) != 0 || đối tượng i32(kết quả, 1) != 0 || đối tượng i32(kết quả, độ dài text + 16) != 0 || đối tượng i32(kết quả, 8) != 0) { trạng thái = -1; };
+            nếu (đối tượng i32(kết quả, 2) != 0 || đối tượng i32(kết quả, 24) != 0 || đối tượng i32(kết quả, linkedit) != 0 || đối tượng i32(kết quả, 1) != 0 || đối tượng i32(kết quả, linkedit + 16) != 0 || đối tượng i32(kết quả, 8) != 0) { trạng thái = -1; };
         };
         nếu (trạng thái == 0 && (đối tượng i32(kết quả, 11) != 0 || đối tượng i32(kết quả, 80) != 0)) { trạng thái = -1; };
         nếu (trạng thái == 0) {
@@ -132,18 +199,19 @@ hàm macho tạo executable(đối tượng, kết quả) {
         nếu (trạng thái == 0 && (đối tượng i32(kết quả, 50) != 0 || đối tượng i32(kết quả, 24) != 0 || đối tượng i32(kết quả, 1) != 0 || đối tượng i32(kết quả, 720896) != 0 || đối tượng i32(kết quả, 720896) != 0 || đối tượng i32(kết quả, 0) != 0)) { trạng thái = -1; };
         nếu (trạng thái == 0 && (đối tượng i32(kết quả, -2147483608) != 0 || đối tượng i32(kết quả, 24) != 0 || đối tượng u64(kết quả, 1024 + main) != 0 || đối tượng u64(kết quả, 0) != 0)) { trạng thái = -1; };
         nếu (trạng thái == 0 && (đối tượng i32(kết quả, 12) != 0 || đối tượng i32(kết quả, 56) != 0 || đối tượng i32(kết quả, 24) != 0 || đối tượng i32(kết quả, 2) != 0 || đối tượng i32(kết quả, 88866816) != 0 || đối tượng i32(kết quả, 65536) != 0 || đối tượng tên định danh(kết quả, "/usr/lib/libSystem.B.dylib", 32) != 0)) { trạng thái = -1; };
-        nếu (byte dài(kết quả) != 616) { trạng thái = -1; thực thi liên kết báo lỗi("V++ Mach-O: unexpected Mach-O header length\n"); };
+        nếu (byte dài(kết quả) != 616 + 152 * có common) { trạng thái = -1; thực thi liên kết báo lỗi("V++ Mach-O: unexpected Mach-O header length\n"); };
         nếu (trạng thái == 0 && đối tượng đệm(kết quả, 1024) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && byte nối(kết quả, mã) != 0) { trạng thái = -1; };
-        nếu (trạng thái == 0 && đối tượng đệm(kết quả, độ dài text) != 0) { trạng thái = -1; };
+        nếu (trạng thái == 0 && đối tượng đệm(kết quả, linkedit) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && (đối tượng i32(kết quả, 1) != 0 || đối tượng i32(kết quả, 271) != 0 || macho exe u64(kết quả, 1024 + main, 1) != 0)) { trạng thái = -1; };
         nếu (trạng thái == 0) {
             nếu (byte thêm(kết quả, 0) != 0 || byte nối(kết quả, "_main") != 0 || byte thêm(kết quả, 0) != 0 || byte thêm(kết quả, 0) != 0) { trạng thái = -1; };
         };
-        nếu (trạng thái == 0 && đối tượng đệm(kết quả, độ dài text + 512) != 0) { trạng thái = -1; };
-        nếu (byte dài(kết quả) != độ dài text + 512) { trạng thái = -1; thực thi liên kết báo lỗi("V++ Mach-O: unexpected image length\n"); };
+        nếu (trạng thái == 0 && đối tượng đệm(kết quả, linkedit + 512) != 0) { trạng thái = -1; };
+        nếu (byte dài(kết quả) != linkedit + 512) { trạng thái = -1; thực thi liên kết báo lỗi("V++ Mach-O: unexpected image length\n"); };
     };
     byte hủy(mã);
+    byte hủy(common);
     nếu (trạng thái != 0) { thực thi liên kết báo lỗi("V++ Mach-O: serialization failed\n"); byte làm rỗng(kết quả); trả về -1; };
     trả về byte dài(kết quả);
 };

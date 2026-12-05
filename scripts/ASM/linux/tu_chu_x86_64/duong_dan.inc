@@ -15,7 +15,7 @@ vpp_native_os_executable_path:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     movq %rdi, %rsi
@@ -46,7 +46,7 @@ vpp_native_os_home:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rax
     movq %rax, -32(%rbp)
@@ -74,7 +74,7 @@ vpp_native_os_cwd:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     movq %rdi, -32(%rbp)

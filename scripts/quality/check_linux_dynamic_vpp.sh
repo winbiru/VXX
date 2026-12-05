@@ -89,7 +89,7 @@ EOF
 
 check_fixture() {
     local name="$1" source="$2"
-    local expected_status="${3:-0}" status=0
+    local expected_status="${3:-0}" run_dir="${4:-$PWD}" status=0
     local executable="$OUTPUT_DIR/$name"
     echo "Compile & run V++ dynamic fixture: $name"
     if ! timeout "$BUILD_TIMEOUT_SECONDS" "$NATIVE" build "$source" -o "$executable" \
@@ -103,7 +103,7 @@ check_fixture() {
             cat "$OUTPUT_DIR/$name.audit.log" >&2
             return 1
         }
-    timeout 120 "$executable" \
+    (cd "$run_dir" && timeout 120 "$executable") \
         > "$OUTPUT_DIR/$name.stdout" 2> "$OUTPUT_DIR/$name.stderr" || status=$?
     if [[ "$status" != "$expected_status" ]]; then
         echo "Linux dynamic fixture $name: exit $status, expected $expected_status." >&2
@@ -136,4 +136,17 @@ cp "$ROOT_DIR/scripts/test/expected/native_frame_pool_gc.expected" "$OUTPUT_DIR/
 check_fixture frame-pool-gc "$ROOT_DIR/scripts/test/fixtures/native_frame_pool_gc.vi"
 cp "$ROOT_DIR/scripts/test/expected/native_linux_heap_capacity.expected" "$OUTPUT_DIR/heap-capacity.expected"
 check_fixture heap-capacity "$ROOT_DIR/scripts/test/fixtures/native_linux_heap_capacity.vi"
+for name in native_managed_buffer native_managed_mapping native_managed_file_mapping; do
+    cp "$ROOT_DIR/scripts/test/expected/$name.expected" "$OUTPUT_DIR/$name.expected"
+    mkdir -p "$OUTPUT_DIR/$name-run"
+    check_fixture "$name" "$ROOT_DIR/scripts/test/fixtures/$name.vi" 0 "$OUTPUT_DIR/$name-run"
+done
+if [[ -e "$OUTPUT_DIR/native_managed_file_mapping-run/mapping-ệ.bin" ]]; then
+    echo 'File mapping fixture left its backing file.' >&2
+    exit 1
+fi
+for name in kiem_tra_native_worker kiem_tra_vong_doi; do
+    cp "$ROOT_DIR/scripts/test/expected/$name.expected" "$OUTPUT_DIR/$name.expected"
+    check_fixture "$name" "$ROOT_DIR/scripts/test/$name.vi"
+done
 echo 'Linux freestanding V++ dynamic AOT: all tested fixtures PASS.'

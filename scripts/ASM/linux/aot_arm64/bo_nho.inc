@@ -68,7 +68,7 @@ Llinux_memory_tls:
 Llinux_memory_allocate:
     mov x0, #0
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16  // 135271424 byte, 64 byte buffers at 2 MiB each
+    movk x1, #0x1010, lsl #16  // 269489152 byte, legacy and VM byte payload regions
     mov x2, #3               // PROT_READ | PROT_WRITE
     mov x3, #0x22            // Linux MAP_PRIVATE | MAP_ANONYMOUS
     mov x4, #-1
@@ -100,7 +100,7 @@ Llinux_memory_set_tls:
 Llinux_memory_release_failed:
     mov x0, x19
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16
+    movk x1, #0x1010, lsl #16
     bl Llinux_arena_munmap
 Llinux_memory_failed:
     mov x0, #0
@@ -245,7 +245,7 @@ Llinux_arena_enable_unlock:
     cmp w0, #0
     b.lt Lbo_nho_loi
     mov w10, #(0x1400 - \do_rong)
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w0, w10
     b.hi Lbo_nho_loi
 .endm
@@ -289,7 +289,7 @@ vpp_native_memory_zero:
     cmp w1, #0
     b.lt Lbo_nho_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     subs w10, w10, w1
     b.lo Lbo_nho_loi
     cmp w0, w10
@@ -316,7 +316,7 @@ vpp_native_memory_bind:
     cmp w1, #0
     b.lt Lbo_nho_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w1, w10
     b.hs Lbo_nho_loi
     add x1, x9, w1, uxtw
@@ -336,7 +336,7 @@ vpp_native_memory_copy:
     cmp w2, #0
     b.lt Lbo_nho_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     subs w10, w10, w2
     b.lo Lbo_nho_loi
     cmp w0, w10
@@ -390,7 +390,7 @@ vpp_native_memory_ascii_prefix:
     cmp w1, #0
     b.lt Lbo_nho_loi
     mov w10, #0x1400
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     subs w10, w10, w1
     b.lo Lbo_nho_loi
     cmp w0, w10

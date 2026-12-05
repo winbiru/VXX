@@ -856,7 +856,7 @@ Ljit_dynamic_run_restore:
     bl _vpp_native_jit_swap_arena
     cbz x0, Ljit_dynamic_run_restored
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16
+    movk x1, #0x1010, lsl #16
     mov x16, #73
     svc #0x80
 Ljit_dynamic_run_restored:

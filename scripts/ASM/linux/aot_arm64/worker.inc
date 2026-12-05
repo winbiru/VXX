@@ -86,6 +86,7 @@ vpp_worker_entry_callback:
     mov x0, x19
     blr x9
     str w0, [x19, #40]
+    bl vpp_native_jit_guest_end
     mov w10, #1
     b Lworker_entry_publish
 Lworker_entry_failed:
@@ -162,7 +163,7 @@ vpp_native_worker_read_i32:
     cmp w10, #1
     b.ne Lworker_read_failed
     mov w10, #0x13fc
-    movk w10, #0x810, lsl #16
+    movk w10, #0x1010, lsl #16
     cmp w1, w10
     b.hi Lworker_read_failed
     cbz x2, Lworker_read_failed
@@ -209,7 +210,7 @@ vpp_native_worker_dispose:
     ldr w1, [x19, #60]
     cbnz w1, 1f
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16
+    movk x1, #0x1010, lsl #16
 1:  bl Llinux_arena_munmap
     cbnz w0, Lworker_dispose_return
     str xzr, [x19, #24]
@@ -284,6 +285,7 @@ vpp_native_worker_compact_result:
     mov w2, w23
     bl Llinux_worker_memcpy
 Lworker_compact_release:
+    bl vpp_native_jit_guest_end
     adrp x9, :got:vpp_native_arena_tls_key
     ldr x9, [x9, :got_lo12:vpp_native_arena_tls_key]
     ldr x0, [x9]
@@ -292,12 +294,21 @@ Lworker_compact_release:
     cbnz w0, Lworker_compact_fallback
     mov x0, x21
     mov x1, #0x1400
-    movk x1, #0x810, lsl #16
+    movk x1, #0x1010, lsl #16
     bl Llinux_arena_munmap
-    cbnz w0, Lworker_compact_fallback
+    cbnz w0, Lworker_compact_restore_arena
     str x22, [x19, #24]
     str w23, [x19, #60]
     b Lworker_compact_return
+Lworker_compact_restore_arena:
+    // Unmap failed: the record still owns the original arena.
+    adrp x9, :got:vpp_native_arena_tls_key
+    ldr x9, [x9, :got_lo12:vpp_native_arena_tls_key]
+    ldr x0, [x9]
+    mov x1, x21
+    bl pthread_setspecific
+    cbz w0, Lworker_compact_fallback
+    mov w20, #-1
 Lworker_compact_fallback:
     cbz x22, Lworker_compact_return
     mov x0, x22
@@ -311,8 +322,8 @@ Lworker_compact_return:
     ldp x19, x20, [sp], #64
     ret
 
-// Root-owned registry. Handles are one-based indices, never host pointers.
-// Slots remain live until the root closes the registry and joins every thread.
+// Root-owned registry. Handle bits 0..19 are a one-based slot, 20..27 generation.
+// Released slots enter a FIFO; generation 255 retires the slot.
 // record+48 = handle, record+52 = dependency handle (both under registry lock).
 // Shutdown joins active workers outside the lock. Terminal reaping joins
 // under the lock only after the callback has returned and published its state.
@@ -323,6 +334,9 @@ vpp_worker_registry_lock: .skip 4
 .bss
 .p2align 2
 vpp_worker_registry_count: .skip 4
+vpp_worker_registry_root_wait: .skip 4
+vpp_worker_registry_free_head: .skip 4
+vpp_worker_registry_free_tail: .skip 4
 .text
 .bss
 .p2align 2
@@ -330,7 +344,7 @@ vpp_worker_registry_closing: .skip 4
 .text
 .bss
 .p2align 3
-vpp_worker_registry_slots: .skip 32768
+vpp_worker_registry_slots: .skip 8
 .text
 .text
 .p2align 2
@@ -351,29 +365,119 @@ Lworker_registry_unlock:
     stlr wzr, [x9]
     ret
 
-// Locked lookup. w0 = positive handle. x0 = record or null.
-Lworker_registry_find:
-    cmp w0, #1
-    b.lt 1f
-    adrp x9, :got:vpp_worker_registry_count
-    ldr x9, [x9, :got_lo12:vpp_worker_registry_count]
-    ldr w10, [x9]
-    cmp w0, w10
-    b.gt 1f
-    sub w0, w0, #1
+// Segments contain a next pointer and 64 32-byte slots.
+// Slot: record pointer 0, generation 8, FIFO next index 12, waiter count 16.
+// w0 = zero-based index, w1 = allow growth (only while locked).
+// Returns the address of the slot, or null. Only the next segment can grow.
+Lworker_registry_slot:
     adrp x9, :got:vpp_worker_registry_slots
     ldr x9, [x9, :got_lo12:vpp_worker_registry_slots]
-    // GOT address already resolved in x9
-    ldr x0, [x9, w0, uxtw #3]
+1:  ldr x10, [x9]
+    cbz x10, 2f
+    cmp w0, #64
+    b.lo 3f
+    sub w0, w0, #64
+    mov x9, x10
+    b 1b
+2:  cbz w1, 4f
+    cmp w0, #64
+    b.hs 4f
+    stp x19, x20, [sp, #-32]!
+    str x30, [sp, #16]
+    mov w19, w0
+    mov x20, x9
+    mov x0, #0
+    mov x1, #2056
+    mov x2, #3
+    mov x3, #0x22
+    mov x4, #-1
+    mov x5, #0
+    bl Llinux_arena_mmap
+    cmn x0, #1
+    b.eq 5f
+    str x0, [x20]
+    mov x10, x0
+    mov w0, w19
+    ldr x30, [sp, #16]
+    ldp x19, x20, [sp], #32
+3:  add x10, x10, #8
+    lsl w0, w0, #5
+    add x0, x10, w0, uxtw
+    ret
+5:  ldr x30, [sp, #16]
+    ldp x19, x20, [sp], #32
+4:  mov x0, #0
+    ret
+
+// Called with the registry lock after every record has been disposed.
+Lworker_registry_free_segments:
+    stp x19, x20, [sp, #-32]!
+    str x30, [sp, #16]
+    adrp x9, :got:vpp_worker_registry_slots
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_slots]
+    ldr x19, [x9]
+    str xzr, [x9]
+1:  cbz x19, 2f
+    ldr x20, [x19]
+    mov x0, x19
+    mov x1, #2056
+    bl Llinux_arena_munmap
+    mov x19, x20
+    b 1b
+2:  ldr x30, [sp, #16]
+    ldp x19, x20, [sp], #32
+    ret
+
+// Locked lookup of a live generation. Returns a slot or null.
+Lworker_registry_handle_slot:
+    cmp w0, #1
+    b.lt 1f
+    tst w0, #0xf0000000
+    b.ne 1f
+    and w10, w0, #0xfffff
+    cbz w10, 1f
+    adrp x9, :got:vpp_worker_registry_count
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_count]
+    ldr w9, [x9]
+    cmp w10, w9
+    b.hi 1f
+    stp x19, x30, [sp, #-16]!
+    mov w19, w0
+    sub w0, w10, #1
+    mov w1, #0
+    bl Lworker_registry_slot
+    cbz x0, 2f
+    ldr w9, [x0, #8]
+    cmp w9, w19, lsr #20
+    b.ne 3f
+    ldr x9, [x0]
+    cbnz x9, 2f
+3:  mov x0, #0
+2:  ldp x19, x30, [sp], #16
     ret
 1:  mov x0, #0
     ret
 
+Lworker_registry_find:
+    stp x29, x30, [sp, #-16]!
+    bl Lworker_registry_handle_slot
+    cbz x0, 1f
+    ldr x0, [x0]
+1:  ldp x29, x30, [sp], #16
+    ret
+
 .globl vpp_native_worker_registry_start
 vpp_native_worker_registry_start:
-    stp x19, x20, [sp, #-48]!
+    mov w2, #0
+    b Lworker_registry_start_enter
+// Internal snapshot spawn retains the registry lock until readiness.
+Lworker_registry_start_copy_locked:
+    mov w2, #1
+Lworker_registry_start_enter:
+    stp x19, x20, [sp, #-64]!
     stp x21, x22, [sp, #16]
     str x30, [sp, #32]
+    str w2, [sp, #48]
     mov x19, x0
     mov x20, x1
     bl Lworker_registry_lock
@@ -384,29 +488,64 @@ vpp_native_worker_registry_start:
     adrp x21, :got:vpp_worker_registry_count
     ldr x21, [x21, :got_lo12:vpp_worker_registry_count]
     // GOT address already resolved in x21
+    adrp x9, :got:vpp_worker_registry_free_head
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_head]
+    ldr w22, [x9]
+    cbnz w22, Lworker_registry_start_reuse
     ldr w22, [x21]
-    cmp w22, #4096
-    b.ge Lworker_registry_start_fail
+    mov w9, #0xfffff
+    cmp w22, w9
+    b.hs Lworker_registry_start_fail
+    add w22, w22, #1
+    sub w0, w22, #1
+    mov w1, #1
+    b Lworker_registry_start_slot
+Lworker_registry_start_reuse:
+    sub w0, w22, #1
+    mov w1, #0
+Lworker_registry_start_slot:
+    bl Lworker_registry_slot
+    cbz x0, Lworker_registry_start_fail
+    str x0, [sp, #40]
     mov x0, x19
     mov x1, x20
     bl vpp_native_worker_start
     cbz x0, Lworker_registry_start_fail
-    adrp x9, :got:vpp_worker_registry_slots
-    ldr x9, [x9, :got_lo12:vpp_worker_registry_slots]
-    // GOT address already resolved in x9
-    str x0, [x9, w22, uxtw #3]
-    add w22, w22, #1
-    str w22, [x0, #48]
+    ldr x10, [sp, #40]
+    str x0, [x10]
+    adrp x9, :got:vpp_worker_registry_free_head
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_head]
+    ldr w11, [x9]
+    cbz w11, Lworker_registry_start_fresh
+    ldr w11, [x10, #12]
+    str w11, [x9]
+    str wzr, [x10, #12]
+    cbnz w11, Lworker_registry_start_publish
+    adrp x9, :got:vpp_worker_registry_free_tail
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_tail]
+    str wzr, [x9]
+    b Lworker_registry_start_publish
+Lworker_registry_start_fresh:
     str w22, [x21]
+Lworker_registry_start_publish:
+    ldr w9, [x10, #8]
+    orr w22, w22, w9, lsl #20
+    str w22, [x0, #48]
     b Lworker_registry_start_done
 Lworker_registry_start_fail:
     mov w22, #-1
 Lworker_registry_start_done:
+    cmp w22, #0
+    b.le Lworker_registry_start_unlock
+    ldr w9, [sp, #48]
+    cbnz w9, Lworker_registry_start_return
+Lworker_registry_start_unlock:
     bl Lworker_registry_unlock
+Lworker_registry_start_return:
     mov w0, w22
     ldr x30, [sp, #32]
     ldp x21, x22, [sp, #16]
-    ldp x19, x20, [sp], #48
+    ldp x19, x20, [sp], #64
     ret
 
 .globl vpp_native_worker_registry_record
@@ -433,7 +572,7 @@ vpp_native_worker_registry_self:
     ret
 
 // Returns 0 on success, -1 invalid handle, -2 self/cyclic/already waiting.
-// Root (self=0) has no dependency edge: no worker can wait on it.
+// Root tracks its wait target too, but cannot be part of a dependency cycle.
 .globl vpp_native_worker_registry_wait_begin
 vpp_native_worker_registry_wait_begin:
     stp x19, x20, [sp, #-48]!
@@ -446,7 +585,14 @@ vpp_native_worker_registry_wait_begin:
     bl Lworker_registry_find
     cbz x0, Lworker_registry_wait_invalid
     mov x21, x0
-    cbz w19, Lworker_registry_wait_ok
+    cbnz w19, Lworker_registry_wait_check_self
+    adrp x9, :got:vpp_worker_registry_root_wait
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_root_wait]
+    ldr w10, [x9]
+    cbnz w10, Lworker_registry_wait_cycle
+    str w20, [x9]
+    b Lworker_registry_wait_ok
+Lworker_registry_wait_check_self:
     cmp w19, w20
     b.eq Lworker_registry_wait_cycle
     mov w0, w19
@@ -467,6 +613,11 @@ Lworker_registry_wait_walk:
 Lworker_registry_wait_commit:
     str w20, [x22, #52]
 Lworker_registry_wait_ok:
+    mov w0, w20
+    bl Lworker_registry_handle_slot
+    ldr w9, [x0, #16]
+    add w9, w9, #1
+    str w9, [x0, #16]
     mov w19, #0
     b Lworker_registry_wait_return
 Lworker_registry_wait_invalid:
@@ -484,15 +635,120 @@ Lworker_registry_wait_return:
 
 .globl vpp_native_worker_registry_wait_end
 vpp_native_worker_registry_wait_end:
-    cbz w0, 1f
     stp x19, x30, [sp, #-16]!
     bl Lworker_registry_lock
-    bl Lworker_registry_find
+    cbnz w0, 1f
+    adrp x9, :got:vpp_worker_registry_root_wait
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_root_wait]
+    ldr w0, [x9]
+    str wzr, [x9]
+    b Lworker_registry_wait_unpin
+1:  bl Lworker_registry_find
     cbz x0, 2f
+    ldr w9, [x0, #52]
     str wzr, [x0, #52]
+    mov w0, w9
+Lworker_registry_wait_unpin:
+    bl Lworker_registry_handle_slot
+    cbz x0, 2f
+    ldr w9, [x0, #16]
+    sub w9, w9, #1
+    str w9, [x0, #16]
 2:  bl Lworker_registry_unlock
     ldp x19, x30, [sp], #16
-1:  ret
+    ret
+
+// Release a terminal worker only when no registered waiter owns its snapshot.
+// 0 released, -1 stale/invalid, -2 busy, -3 OS cleanup failed.
+.globl vpp_native_worker_registry_release
+vpp_native_worker_registry_release:
+    stp x19, x30, [sp, #-16]!
+    mov w19, w0
+    bl Lworker_registry_lock
+    mov w0, w19
+    bl Lworker_registry_release_locked
+    mov w19, w0
+    bl Lworker_registry_unlock
+    mov w0, w19
+    ldp x19, x30, [sp], #16
+    ret
+
+// Caller holds the registry lock, including failed snapshot startup.
+Lworker_registry_release_locked:
+    stp x19, x20, [sp, #-48]!
+    stp x21, x22, [sp, #16]
+    str x30, [sp, #32]
+    mov w21, w0
+    adrp x9, :got:vpp_worker_registry_closing
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_closing]
+    ldr w9, [x9]
+    cbnz w9, Lworker_registry_release_busy
+    mov w0, w21
+    bl Lworker_registry_handle_slot
+    cbz x0, Lworker_registry_release_invalid
+    mov x19, x0
+    ldr w9, [x19, #16]
+    cbnz w9, Lworker_registry_release_busy
+    ldr x20, [x19]
+    mov x0, x20
+    bl vpp_native_worker_state
+    cbz w0, Lworker_registry_release_busy
+    mov x0, x20
+    bl vpp_native_worker_join
+    cbnz w0, Lworker_registry_release_failed
+    // A terminal worker cannot finish an abandoned outgoing wait.
+    ldr w0, [x20, #52]
+    str wzr, [x20, #52]
+    bl Lworker_registry_handle_slot
+    cbz x0, 1f
+    ldr w9, [x0, #16]
+    sub w9, w9, #1
+    str w9, [x0, #16]
+1:  mov x0, x20
+    bl vpp_native_worker_dispose
+    cbnz w0, Lworker_registry_release_failed
+    str xzr, [x19]
+    ldr w9, [x19, #8]
+    cmp w9, #255
+    b.eq Lworker_registry_release_ok
+    add w9, w9, #1
+    str w9, [x19, #8]
+    str wzr, [x19, #12]
+    and w21, w21, #0xfffff
+    adrp x9, :got:vpp_worker_registry_free_tail
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_tail]
+    ldr w0, [x9]
+    cbz w0, Lworker_registry_release_first
+    sub w0, w0, #1
+    mov w1, #0
+    bl Lworker_registry_slot
+    str w21, [x0, #12]
+    b Lworker_registry_release_tail
+Lworker_registry_release_first:
+    adrp x9, :got:vpp_worker_registry_free_head
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_head]
+    str w21, [x9]
+Lworker_registry_release_tail:
+    adrp x9, :got:vpp_worker_registry_free_tail
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_tail]
+    str w21, [x9]
+Lworker_registry_release_ok:
+    mov w22, #0
+    b Lworker_registry_release_return
+Lworker_registry_release_invalid:
+    mov w22, #-1
+    b Lworker_registry_release_return
+Lworker_registry_release_busy:
+    mov w22, #-2
+    b Lworker_registry_release_return
+Lworker_registry_release_failed:
+    mov w22, #-3
+Lworker_registry_release_return:
+    mov w0, w22
+    ldr x30, [sp, #32]
+    ldp x21, x22, [sp, #16]
+    ldp x19, x20, [sp], #48
+    ret
 
 // Only the root calls shutdown. Closing prevents nested spawns from racing
 // with teardown. If join fails, retain all records for a possible retry.
@@ -509,14 +765,16 @@ vpp_native_worker_registry_shutdown:
     adrp x9, :got:vpp_worker_registry_count
     ldr x9, [x9, :got_lo12:vpp_worker_registry_count]
     ldr w19, [x9]
-    adrp x20, :got:vpp_worker_registry_slots
-    ldr x20, [x20, :got_lo12:vpp_worker_registry_slots]
-    // GOT address already resolved in x20
     mov w21, #0
 Lworker_registry_shutdown_cancel:
     cmp w21, w19
     b.ge Lworker_registry_shutdown_unlock
-    ldr x0, [x20, w21, uxtw #3]
+    mov w0, w21
+    mov w1, #0
+    bl Lworker_registry_slot
+    cbz x0, 1f
+    mov x20, x0
+    ldr x0, [x20]
     cbz x0, 1f
     bl vpp_native_worker_request_cancel
 1:  add w21, w21, #1
@@ -527,26 +785,46 @@ Lworker_registry_shutdown_unlock:
 Lworker_registry_shutdown_join:
     cmp w21, w19
     b.ge Lworker_registry_shutdown_dispose_begin
-    ldr x0, [x20, w21, uxtw #3]
+    mov w0, w21
+    mov w1, #0
+    bl Lworker_registry_slot
+    cbz x0, 1f
+    mov x20, x0
+    ldr x0, [x20]
     cbz x0, 1f
     bl vpp_native_worker_join
     cbnz w0, Lworker_registry_shutdown_fail
 1:  add w21, w21, #1
     b Lworker_registry_shutdown_join
 Lworker_registry_shutdown_dispose_begin:
+    bl Lworker_registry_lock
     mov w21, #0
 Lworker_registry_shutdown_dispose:
     cmp w21, w19
     b.ge Lworker_registry_shutdown_done
-    ldr x0, [x20, w21, uxtw #3]
+    mov w0, w21
+    mov w1, #0
+    bl Lworker_registry_slot
+    cbz x0, 1f
+    mov x20, x0
+    ldr x0, [x20]
     cbz x0, 1f
     bl vpp_native_worker_dispose
-    cbnz w0, Lworker_registry_shutdown_fail
-    str xzr, [x20, w21, uxtw #3]
+    cbnz w0, Lworker_registry_shutdown_dispose_fail
+    str xzr, [x20]
 1:  add w21, w21, #1
     b Lworker_registry_shutdown_dispose
 Lworker_registry_shutdown_done:
-    bl Lworker_registry_lock
+    adrp x9, :got:vpp_worker_registry_root_wait
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_root_wait]
+    str wzr, [x9]
+    adrp x9, :got:vpp_worker_registry_free_head
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_head]
+    str wzr, [x9]
+    adrp x9, :got:vpp_worker_registry_free_tail
+    ldr x9, [x9, :got_lo12:vpp_worker_registry_free_tail]
+    str wzr, [x9]
+    bl Lworker_registry_free_segments
     adrp x9, :got:vpp_worker_registry_count
     ldr x9, [x9, :got_lo12:vpp_worker_registry_count]
     str wzr, [x9]
@@ -556,6 +834,8 @@ Lworker_registry_shutdown_done:
     bl Lworker_registry_unlock
     mov w0, #0
     b Lworker_registry_shutdown_return
+Lworker_registry_shutdown_dispose_fail:
+    bl Lworker_registry_unlock
 Lworker_registry_shutdown_fail:
     mov w0, #-1
 Lworker_registry_shutdown_return:
@@ -592,7 +872,7 @@ vpp_native_worker_registry_open:
 vpp_native_worker_registry_start_copy:
     cbz x0, Lworker_copy_invalid
     mov w9, #0x1400
-    movk w9, #0x810, lsl #16
+    movk w9, #0x1010, lsl #16
     cmp w2, w9
     b.hi Lworker_copy_invalid
     sub w9, w9, w2
@@ -616,11 +896,13 @@ vpp_native_worker_registry_start_copy:
     ldr x0, [x0, :got_lo12:vpp_worker_copy_entry_callback]
     // GOT address already resolved in x0
     add x1, sp, #48
-    bl vpp_native_worker_registry_start
+    bl Lworker_registry_start_copy_locked
     cmp w0, #0
     b.le Lworker_start_copy_fail
     mov w19, w0
-    bl vpp_native_worker_registry_record
+    mov w0, w19
+    bl Lworker_registry_find
+    cbz x0, Lworker_start_copy_locked_fail
     mov x20, x0
     add x21, x20, #56
     add x22, x20, #32
@@ -633,12 +915,17 @@ Lworker_start_copy_wait:
     ldar w9, [x21]
     cbnz w9, Lworker_start_copy_done
     str xzr, [x20, #8]
-    b Lworker_start_copy_fail
+    mov w0, w19
+    bl Lworker_registry_release_locked
+    b Lworker_start_copy_locked_fail
 1:  yield
     b Lworker_start_copy_wait
 Lworker_start_copy_done:
+    bl Lworker_registry_unlock
     mov w0, w19
     b Lworker_start_copy_return
+Lworker_start_copy_locked_fail:
+    bl Lworker_registry_unlock
 Lworker_start_copy_fail:
     mov w0, #-1
 Lworker_start_copy_return:
@@ -678,7 +965,7 @@ vpp_worker_copy_entry_callback:
 .globl vpp_native_worker_registry_copy_result
 vpp_native_worker_registry_copy_result:
     mov w9, #0x1400
-    movk w9, #0x810, lsl #16
+    movk w9, #0x1010, lsl #16
     cmp w2, w9
     b.hi Lworker_copy_invalid
     sub w9, w9, w2
@@ -692,7 +979,8 @@ vpp_native_worker_registry_copy_result:
     mov w19, w1
     mov w20, w2
     mov w21, w3
-    bl vpp_native_worker_registry_record
+    bl Lworker_registry_lock
+    bl Lworker_registry_find
     cbz x0, Lworker_copy_result_fail
     add x9, x0, #32
     ldar w10, [x9]
@@ -722,6 +1010,7 @@ vpp_native_worker_registry_copy_result:
 Lworker_copy_result_fail:
     mov w0, #-1
 Lworker_copy_result_return:
+    bl Lworker_registry_unlock
     ldr x30, [sp, #32]
     ldp x21, x22, [sp, #16]
     ldp x19, x20, [sp], #48
@@ -747,14 +1036,13 @@ vpp_native_worker_current:
 Lworker_registry_reap_terminal:
     stp x19, x30, [sp, #-16]!
     mov x19, x0
-    bl Lworker_registry_lock
     adrp x9, :got:vpp_worker_registry_closing
     ldr x9, [x9, :got_lo12:vpp_worker_registry_closing]
     ldr w9, [x9]
     cbnz w9, 1f
     mov x0, x19
     bl vpp_native_worker_join
-1:  bl Lworker_registry_unlock
+1:
     ldp x19, x30, [sp], #16
     ret
 
@@ -763,6 +1051,7 @@ Lworker_registry_reap_terminal:
 .bss
 .p2align 3
 vpp_worker_service_entry: .skip 8
+vpp_worker_epoch: .skip 4
 .text
 .text
 .globl vpp_native_worker_set_entry
@@ -776,6 +1065,13 @@ vpp_native_worker_set_entry:
     ldr x9, [x9, :got_lo12:vpp_worker_registry_count]
     ldr w9, [x9]
     cbnz w9, 2f
+    adrp x9, :got:vpp_worker_epoch
+    ldr x9, [x9, :got_lo12:vpp_worker_epoch]
+    ldr w10, [x9]
+    add w10, w10, #1
+    cmn w10, #1
+    b.eq 2f
+    str w10, [x9]
     adrp x9, :got:vpp_worker_service_entry
     ldr x9, [x9, :got_lo12:vpp_worker_service_entry]
     str x19, [x9]
@@ -791,7 +1087,8 @@ vpp_native_worker_set_entry:
 // 0 available; 1 spawn(snapshot offset,length); 2 status(handle);
 // 3 cancel(handle); 4 self; 5 current cancellation; 6 wait_begin(target);
 // 7 wait_end; 8 callback result(handle); 9 copy_result(handle, descriptor);
-// 10 shutdown; 11 open; 12 register fixed standalone VM callback (VM-only). Descriptor contains source,length,destination.
+// 10 shutdown; 11 open; 12 register VM callback; 13 root epoch; 14 release.
+// Descriptor contains source,length,destination.
 // Callback receives packet at 89000000 (maximum 31000000 bytes). Its VM
 // must reserve that staging region until decoding completes.
 // Callback result: nonnegative success, negative failure. Cancellation wins
@@ -807,6 +1104,10 @@ vpp_native_worker_service:
     cmp w19, #12
     b.eq Lworker_service_vm_register
 #endif
+    cmp w19, #14
+    b.eq Lworker_service_release
+    cmp w19, #13
+    b.eq Lworker_service_epoch
     cmp w19, #11
     b.hi Lworker_service_invalid
     cbz w19, Lworker_service_available
@@ -821,6 +1122,15 @@ vpp_native_worker_service:
     cmp w19, #11
     b.le Lworker_service_root
     b Lworker_service_invalid
+Lworker_service_release:
+    mov w0, w20
+    bl vpp_native_worker_registry_release
+    b Lworker_service_return
+Lworker_service_epoch:
+    adrp x9, :got:vpp_worker_epoch
+    ldr x9, [x9, :got_lo12:vpp_worker_epoch]
+    ldr w0, [x9]
+    b Lworker_service_return
 Lworker_service_available:
     adrp x9, :got:vpp_worker_service_entry
     ldr x9, [x9, :got_lo12:vpp_worker_service_entry]
@@ -845,13 +1155,14 @@ Lworker_service_spawn:
     b Lworker_service_return
 Lworker_service_lookup:
     mov w0, w20
-    bl vpp_native_worker_registry_record
-    cbz x0, Lworker_service_invalid
+    bl Lworker_registry_lock
+    bl Lworker_registry_find
+    cbz x0, Lworker_service_locked_invalid
     cmp w19, #3
     b.eq Lworker_service_cancel
     mov x20, x0
     bl vpp_native_worker_state
-    cbz w0, Lworker_service_return
+    cbz w0, Lworker_service_locked_return
     mov w21, w0
     mov x0, x20
     bl Lworker_registry_reap_terminal
@@ -863,16 +1174,16 @@ Lworker_service_lookup:
     ldr w9, [x20, #40]
     tbnz w9, #31, Lworker_service_failed
     mov w0, #1
-    b Lworker_service_return
+    b Lworker_service_locked_return
 Lworker_service_cancel:
     bl vpp_native_worker_request_cancel
-    b Lworker_service_return
+    b Lworker_service_locked_return
 Lworker_service_cancelled:
     mov w0, #2
-    b Lworker_service_return
+    b Lworker_service_locked_return
 Lworker_service_failed:
     mov w0, #3
-    b Lworker_service_return
+    b Lworker_service_locked_return
 Lworker_service_self:
     bl vpp_native_worker_current
     cbz x0, Lworker_service_self_root
@@ -903,16 +1214,17 @@ Lworker_service_output:
     cmp w19, #9
     b.eq Lworker_service_copy
     mov w0, w20
-    bl vpp_native_worker_registry_record
-    cbz x0, Lworker_service_invalid
+    bl Lworker_registry_lock
+    bl Lworker_registry_find
+    cbz x0, Lworker_service_locked_invalid
     add x1, sp, #32
     bl vpp_native_worker_result
-    cbnz w0, Lworker_service_invalid
+    cbnz w0, Lworker_service_locked_invalid
     ldr w0, [sp, #32]
-    b Lworker_service_return
+    b Lworker_service_locked_return
 Lworker_service_copy:
     mov w9, #0x13f4
-    movk w9, #0x810, lsl #16
+    movk w9, #0x1010, lsl #16
     cmp w21, w9
     b.hi Lworker_service_invalid
     bl vpp_native_memory_base
@@ -958,6 +1270,11 @@ vpp_worker_vm_entry_callback:
     add sp, sp, #48
     b vpp_native_worker_compact_result
 #endif
+Lworker_service_locked_invalid:
+    mov w0, #-1
+Lworker_service_locked_return:
+    bl Lworker_registry_unlock
+    b Lworker_service_return
 Lworker_service_invalid:
     mov w0, #-1
 Lworker_service_return:

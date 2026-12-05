@@ -2,6 +2,7 @@
 // output path; signing is internal and publication is separate. No assembler or
 // linker process is used here. File-backed sections stream in 4 KiB chunks.
 nhập gói.biên dịch.bố trí macho.macho lập kế hoạch;
+nhập gói.biên dịch.bố trí macho.macho kế hoạch đích tên;
 nhập gói.biên dịch.vá macho.macho bản vá phần;
 nhập gói.nhập xuất.bộ đệm tệp.Bộ Đệm Tệp;
 nhập gói.lõi.toán học.làm tròn xuống;
@@ -96,7 +97,9 @@ hàm riêng tư macho xuất stubs(k, bind) {
         nếu (trang < 0) { trang += 2097152; };
         bỏ kết quả = macho xuất words(b, [-1879048176 + trang % 4 * 536870912 + làm tròn xuống(trang / 4) * 32,
             -113245680 + làm tròn xuống(đích % 4096 / 8) * 1024, -702610944]);
-        bỏ kết quả = macho xuất byte(bind, 64);
+        cờ = 64;
+        nếu (k["weakImports"][i]) { cờ = 65; };
+        bỏ kết quả = macho xuất byte(bind, cờ);
         bỏ kết quả = macho xuất nối(bind, chuỗi thành byte máy ảo(names[i]));
         bỏ kết quả = macho xuất byte(bind, 0);
         bỏ kết quả = macho xuất byte(bind, 114);
@@ -148,7 +151,8 @@ hàm riêng tư macho xuất đầu(k, linkedit, link dài, rebase dài, bind d�
     trả về đầu;
 };
 
-// Retain every external definition. The merged executable sections have
+// Retain public external definitions, excluding N_PEXT private externs.
+// The merged executable sections have
 // their own ordinals, independent of the original object section indices.
 hàm riêng tư macho xuất ký hiệu(đối tượng, k, sym, strings) {
     có chuỗi = sai;
@@ -161,8 +165,16 @@ hàm riêng tư macho xuất ký hiệu(đối tượng, k, sym, strings) {
         o = đối tượng[i];
         lặp(j = 0; j < o.số ký hiệu(); j += 1) {
             s = o.lấy ký hiệu(j);
-            nếu (s["type"] != 15) { bỏ qua; };
-            nhóm = k["positions"][i][s["section"] - 1][0];
+            nếu (s["type"] != 15 && s["type"] != 3 && s["type"] != 11 && !(s["type"] == 1 && s["valueLow"] > 0)) { bỏ qua; };
+            tên = o.tên ký hiệu(s["nameOffset"]);
+            thắng = k["definitions"][tên];
+            nếu (thắng[0] != i || thắng[4] != j) { bỏ qua; };
+            giá trị = k["symbols"][i][j];
+            nếu (giá trị[1] == 1) { bỏ qua; };
+            đích = thắng;
+            nếu (thắng[1] == -4) { đích = k["definitions"][macho kế hoạch đích tên(k["definitions"], tên)]; };
+            nhóm = 3;
+            nếu (đích[1] >= 0) { nhóm = k["positions"][đích[0]][đích[1]][0]; };
             ordinal = 1;
             nếu (nhóm == 1) {
                 bỏ kết quả = macho xuất cần(có chuỗi, "ký hiệu cstring rỗng");
@@ -172,8 +184,13 @@ hàm riêng tư macho xuất ký hiệu(đối tượng, k, sym, strings) {
                 nếu (có chuỗi) { ordinal = 3; };
             };
             bỏ kết quả = macho xuất word(sym, máy ảo lấy độ dài(strings));
-            bỏ kết quả = macho xuất words(sym, [15 + ordinal * 256]);
-            bỏ kết quả = macho xuất dài(sym, k["symbols"][i][j][0], 1);
+            nếu (giá trị[1] == 2) {
+                bỏ kết quả = macho xuất word(sym, 3);
+                bỏ kết quả = macho xuất dài(sym, giá trị[0], giá trị[2]);
+            } hoặc {
+                bỏ kết quả = macho xuất word(sym, 15 + ordinal * 256);
+                bỏ kết quả = macho xuất dài(sym, giá trị[0], 1);
+            };
             bỏ kết quả = macho xuất nối(strings, chuỗi thành byte máy ảo(o.tên ký hiệu(s["nameOffset"])));
             bỏ kết quả = macho xuất byte(strings, 0);
         };
@@ -201,7 +218,8 @@ hàm riêng tư macho ký trang(đường, giới hạn, b) {
     thử {
         slot = h % 128;
         bỏ kết quả = macho xuất cần(slot < 64 && máy đọc số nguyên ba mươi hai bit(16 + slot * 32) == h, "ABI vùng băm không hợp lệ");
-        địa chỉ = 4096 + slot * 2097168;
+        địa chỉ = máy đọc số nguyên ba mươi hai bit(16 + slot * 32 + 28);
+        nếu (địa chỉ == 0) { địa chỉ = 4096 + slot * 2097168; };
         path = chuỗi thành byte máy ảo(đường);
         n = máy ảo lấy độ dài(path);
         bỏ kết quả = macho xuất cần(n > 0 && n < 4096, "đường ký quá dài");
@@ -287,7 +305,7 @@ hàm công khai macho xuất executable(đối tượng, cho phép, đường t�
             buckets = {};
             lặp(j = 0; j < máy ảo lấy độ dài(patches); j += 1) {
                 patch = patches[j];
-                nếu (patch[2] != 0) {
+                nếu (máy ảo lấy độ dài(patch) == 3 && patch[2] != 0) {
                     bỏ kết quả = macho xuất byte(rebase, 34);
                     bỏ kết quả = macho xuất uleb(rebase, patch[0] - k["data"]);
                     bỏ kết quả = macho xuất byte(rebase, 81);
@@ -313,7 +331,7 @@ hàm công khai macho xuất executable(đối tượng, cho phép, đường t�
                         record = batch[j];
                         lệch = record[0] - tại;
                         rộng = 4;
-                        nếu (record[2] != 0) { rộng = 8; };
+                        nếu (máy ảo lấy độ dài(record) == 4 || record[2] != 0) { rộng = 8; };
                         bỏ kết quả = macho xuất cần(lệch >= 0 && rộng <= n - lệch, "bản vá ngoài khối");
                         bỏ kết quả = macho xuất word tại(block, lệch, record[1]);
                         nếu (rộng == 8) { bỏ kết quả = macho xuất word tại(block, lệch + 4, record[2]); };

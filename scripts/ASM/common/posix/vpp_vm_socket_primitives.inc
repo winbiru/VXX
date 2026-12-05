@@ -47,9 +47,9 @@ VMSOCK_SYM(vpp_native_os_socket):
     cbz x0, Lo_cam_sai_a
     cmp w19, #14
     b.hi Lo_cam_sai_a
-// Vùng nhớ 135271424 byte; khối điều khiển 128 byte, căn theo 16 byte.
+// Vùng nhớ 269489152 byte; khối điều khiển 128 byte, căn theo 16 byte.
     mov w9, #4992
-    movk w9, #2064, lsl #16
+    movk w9, #4112, lsl #16
     cmp w21, w9
     b.hi Lo_cam_sai_a
     tst w21, #15
@@ -60,7 +60,7 @@ VMSOCK_SYM(vpp_native_os_socket):
     b.lo Lo_cam_dispatch_a
     // TLS control blocks require 160 bytes, rather than the socket ABI's 128.
     mov w9, #4960
-    movk w9, #2064, lsl #16
+    movk w9, #4112, lsl #16
     cmp w21, w9
     b.hi Lo_cam_sai_a
 #ifdef __APPLE__
@@ -429,7 +429,7 @@ Lo_cam_nhap_xuat_a:
     ldr w21, [x20, #16]
 // Yêu cầu độ lệch + độ dài không vượt kích thước vùng nhớ.
     mov w10, #5120
-    movk w10, #2064, lsl #16
+    movk w10, #4112, lsl #16
     cmp w21, w10
     b.hs Lo_cam_sai_a
     add w11, w21, w9

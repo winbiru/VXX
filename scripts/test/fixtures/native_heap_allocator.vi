@@ -23,7 +23,51 @@ hàm kiểm tra bộ cấp phát() {
     nếu (máy đọc byte(120000000 + máy chia số nguyên ba mươi hai bit(dead - 8388608, 16)) != 0) { trả về 8; };
     trả về 0;
 };
+hàm kiểm tra tái sử dụng vùng đệm() {
+    biến giữ = thực thi các byte mới();
+    biến trước = thực thi các byte mới();
+    nếu (giữ <= 0 || trước <= 0) { trả về 19; };
+    nếu (thực thi các byte thêm cuối(giữ, 42) != 0) { trả về 20; };
+    biến địa chỉ giữ = thực thi nội dung đệm(thực thi các byte ô nhớ(giữ));
+    biến địa chỉ dùng lại = thực thi nội dung đệm(thực thi các byte ô nhớ(trước));
+    nếu (địa chỉ giữ == địa chỉ dùng lại) { trả về 21; };
+    lặp (i = 0; i < 128; i++) {
+        nếu (thực thi các byte giải phóng(trước) != 0) { trả về 22; };
+        biến sau = thực thi các byte mới();
+        nếu (sau <= 0 || (sau & 127) == (trước & 127) || thực thi các byte chiều dài(trước) != -1) { trả về 23; };
+        nếu (thực thi nội dung đệm(thực thi các byte ô nhớ(sau)) != địa chỉ dùng lại) { trả về 24; };
+        nếu (thực thi các byte thêm cuối(sau, i) != 0 || thực thi các byte lấy(giữ, 0) != 42) { trả về 25; };
+        trước = sau;
+    };
+    nếu (thực thi các byte giải phóng(trước) != 0 || thực thi các byte giải phóng(giữ) != 0) { trả về 26; };
+    trả về 0;
+};
 hàm chính() {
+    // Populate the FIFO before VM initialization and check every raw slot.
+    biến before = byte mới();
+    nếu (before <= 0 || byte hủy(before) != 0) { trả về 9; };
     vm_init();
-    trả về kiểm tra bộ cấp phát();
+    biến handles = byte mới();
+    nếu (handles <= 0) { trả về 10; };
+    lặp(i = 0; i < 63; i++) {
+        biến h = byte mới();
+        nếu (h <= 0) { trả về 11; };
+        nếu (byte thêm(h, i) != 0 || byte đẩy số nguyên ba mươi hai bit(handles, h) != 0) { trả về 12; };
+    };
+    nếu (byte mới() != -1) { trả về 13; };
+    biến large = byte đọc số nguyên ba mươi hai bit(handles, 0);
+    lặp(i = 0; i < 21; i++) { nếu (byte nối(large, large) != 0) { trả về 16; }; };
+    nếu (byte dài(large) != 2097152 || byte lấy(large, 2097151) != 0) { trả về 17; };
+    biến result = kiểm tra bộ cấp phát();
+    nếu (result != 0) { trả về result; };
+    nếu (byte dài(large) != 2097152 || byte lấy(large, 2097151) != 0) { trả về 18; };
+    lặp(i = 0; i < 63; i++) {
+        biến h = byte đọc số nguyên ba mươi hai bit(handles, i * 4);
+        nếu (byte lấy(h, 0) != i || byte hủy(h) != 0) { trả về 14; };
+    };
+    biến old = byte đọc số nguyên ba mươi hai bit(handles, 0);
+    biến again = byte mới();
+    nếu (again <= 0 || (again & 127) != (old & 127) || again == old || byte dài(old) != -1) { trả về 15; };
+    byte hủy(again); byte hủy(handles);
+    trả về kiểm tra tái sử dụng vùng đệm();
 };

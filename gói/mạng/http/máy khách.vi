@@ -906,8 +906,15 @@ lớp công khai Bộ Giao Thức HTTP {
             ném "mạng http server: request handle không hợp lệ";
         };
         mã đầu nối = lấy từ điển(mã yêu cầu, "socket", 0);
-        nếu (mã đầu nối <= 0) {
-            ném "mạng http server: request socket đã đóng hoặc không hợp lệ";
+        kiểu đầu nối = loại của(mã đầu nối);
+        // && và || đánh giá cả hai vế; chỉ so sánh số sau khi kiểm tra kiểu.
+        nếu (kiểu đầu nối != "tài nguyên") {
+            nếu (kiểu đầu nối != "số nguyên") {
+                ném "mạng http server: request socket đã đóng hoặc không hợp lệ";
+            };
+            nếu (mã đầu nối <= 0) {
+                ném "mạng http server: request socket đã đóng hoặc không hợp lệ";
+            };
         };
         thử {
             phản hồi = mình.mạng http dựng phản hồi(mã trạng thái, thân khối, kiểu nội dung);

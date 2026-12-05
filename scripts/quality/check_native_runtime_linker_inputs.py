@@ -59,7 +59,7 @@ def mutations(kind, original):
             raise AssertionError("boundary has no PAGEOFF12 ADD relocation")
     else:
         yield "optional-header", changed(16, "<H", 240)
-        yield "too-many-sections", changed(2, "<H", 17)
+        yield "too-many-sections", changed(2, "<H", 65)
         yield "symbol-table-past-end", changed(8, "<I", len(original))
         yield "unknown-section", changed(20, "<B", ord("X"))
         yield "section-data-past-end", changed(40, "<I", len(original))
@@ -71,7 +71,7 @@ def mutations(kind, original):
         relocation = struct.unpack_from("<I", original, 44)[0]
         assert struct.unpack_from("<H", original, 52)[0] > 0
         yield "relocation-past-section", changed(relocation, "<I", 0x7fffffff)
-        yield "unsupported-absolute-relocation", changed(relocation + 8, "<H", 1)
+        yield "addr32-imagebase-overflow", changed(relocation + 8, "<H", 2)
         yield "relocation-symbol-past-end", changed(relocation + 4, "<I", 0x7fffffff)
         name = original.index(b"VirtualAlloc\0")
         yield "unknown-library-import", changed(name, "<B", ord("X"))

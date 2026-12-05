@@ -589,7 +589,7 @@ Ltien_trinh_khong_hop_le_bat:
 #if defined(__x86_64__)
 #if defined(__linux__)
 // Bộ biên dịch tự chủ dùng chung vùng nhớ và mã tiến trình độc lập.
-#define PR_ARENA 135271424
+#define PR_ARENA 269489152
 #if !defined(VPP_PROCESS_HOST_INITIAL_ENVP)
 #define VPP_PROCESS_HOST_ENVIRON 1
 #endif

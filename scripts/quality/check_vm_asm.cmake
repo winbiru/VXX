@@ -46,6 +46,9 @@ else()
     elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND vpp_host_arch MATCHES "^(arm64|aarch64)$")
         execute_process(COMMAND /bin/bash "${VPP_ROOT}/scripts/macos/build-vpp-vm.sh" "${VPP_STAGE1}" "${vm}"
             RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 900)
+    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND vpp_host_arch STREQUAL "x86_64")
+        execute_process(COMMAND /bin/bash "${VPP_ROOT}/scripts/linux/build-vpp-vm.sh" "${VPP_STAGE1}" "${vm}"
+            RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 900)
     else()
         execute_process(COMMAND "${VPP_STAGE1}" build "${VPP_ROOT}/gói/máy ảo/chính.vi" -o "${vm}"
             RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 900)
@@ -58,6 +61,9 @@ set(VPP_VM "${vm}")
 function(vpp_raw_build source binary)
     if(WIN32)
         execute_process(COMMAND ${VPP_RAW_BUILD} "${source}" "${binary}" ${ARGN}
+            RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 600)
+    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND vpp_host_arch STREQUAL "x86_64" AND "--vm-core" IN_LIST ARGN)
+        execute_process(COMMAND /bin/bash "${VPP_ROOT}/scripts/linux/build-vpp-vm.sh" "${VPP_STAGE1}" "${binary}" "${source}"
             RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 600)
     else()
         execute_process(COMMAND "${VPP_STAGE1}" build "${source}" -o "${binary}"
@@ -82,6 +88,17 @@ function(vpp_raw_probe source binary command_variable)
         vpp_raw_build("${source}" "${binary}" ${ARGN})
         set(${command_variable} "${binary}" PARENT_SCOPE)
     endif()
+endfunction()
+
+function(vpp_vm_core_probe_source output fixture)
+    file(WRITE "${output}" "")
+    foreach(part IN ITEMS "bộ nhớ" "giá trị" "máy hệ thống" "thư mục máy" "tiến trình máy" "ổ cắm máy"
+            "phân giải máy" "host ABI" "truyền worker" "worker" "nạp chương trình" "runtime" "thực thi" "số thực tự chủ")
+        file(READ "${VPP_ROOT}/gói/máy ảo/${part}.vi" contents)
+        file(APPEND "${output}" "${contents}\n")
+    endforeach()
+    file(READ "${VPP_ROOT}/scripts/test/fixtures/${fixture}.vi" contents)
+    file(APPEND "${output}" "${contents}\n")
 endfunction()
 
 if(DEFINED VPP_VM_PHASE AND NOT VPP_VM_PHASE STREQUAL "core")
@@ -109,6 +126,26 @@ set(expected "-2147483648\n-2147483648\n-1\n3.75\n3.0\ni\n[1, 9, 3]\n16\n41\n42\
 if (NOT status STREQUAL "0" OR NOT output STREQUAL expected)
     message(FATAL_ERROR "VM runtime mismatch (${status}):\n${output}\n${errors}")
 endif()
+foreach(resource_case IN ITEMS native_managed_buffer native_managed_mapping native_managed_file_mapping)
+    set(resource_dir "${VPP_OUTPUT_DIR}/${resource_case}")
+    file(MAKE_DIRECTORY "${resource_dir}")
+    execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
+        "${VPP_ROOT}/scripts/test/fixtures/${resource_case}.vi" -o "${resource_dir}/test.vmb"
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "Resource image ${resource_case}: ${status}\n${output}\n${errors}")
+    endif()
+    file(READ "${VPP_ROOT}/scripts/test/expected/${resource_case}.expected" expected)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" "${vm}" "${resource_dir}/test.vmb"
+        WORKING_DIRECTORY "${resource_dir}"
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
+    if(NOT status STREQUAL "0" OR NOT output STREQUAL expected)
+        message(FATAL_ERROR "Resource VM ${resource_case}: ${status}\n${output}\n${errors}")
+    endif()
+    if(resource_case STREQUAL "native_managed_file_mapping" AND EXISTS "${resource_dir}/mapping-ệ.bin")
+        message(FATAL_ERROR "Resource VM file mapping left its backing file")
+    endif()
+endforeach()
 if(NOT DEFINED VPP_VM_NM)
     find_program(VPP_VM_NM NAMES llvm-nm nm
         PATHS /usr/bin /bin "$ENV{ProgramFiles}/LLVM/bin" "C:/msys64/clang64/bin" REQUIRED)
@@ -358,19 +395,25 @@ set(heap_binary "${VPP_OUTPUT_DIR}/native-heap-allocator")
 if(WIN32)
     string(APPEND heap_binary ".exe")
 endif()
-file(WRITE "${heap_source}" "")
-foreach(part IN ITEMS "bộ nhớ" "giá trị" "máy hệ thống" "thư mục máy" "tiến trình máy" "ổ cắm máy"
-        "phân giải máy" "host ABI" "truyền worker" "worker" "nạp chương trình" "runtime" "thực thi" "số thực tự chủ")
-    file(READ "${VPP_ROOT}/gói/máy ảo/${part}.vi" contents)
-    file(APPEND "${heap_source}" "${contents}\n")
-endforeach()
-file(READ "${VPP_ROOT}/scripts/test/fixtures/native_heap_allocator.vi" contents)
-file(APPEND "${heap_source}" "${contents}\n")
+vpp_vm_core_probe_source("${heap_source}" native_heap_allocator)
 vpp_raw_probe("${heap_source}" "${heap_binary}" VPP_HEAP_COMMAND --vm-core)
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_HEAP_COMMAND}
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 30)
 if (NOT status STREQUAL "0")
     message(FATAL_ERROR "VM heap allocator regression: ${status}\n${output}\n${errors}")
+endif()
+# Check segment growth, FIFO reuse, generation boundaries, GC and allocation rollback.
+set(registry_source "${VPP_OUTPUT_DIR}/native-resource-registry.vi")
+set(registry_binary "${VPP_OUTPUT_DIR}/native-resource-registry")
+if(WIN32)
+    string(APPEND registry_binary ".exe")
+endif()
+vpp_vm_core_probe_source("${registry_source}" native_resource_registry)
+vpp_raw_probe("${registry_source}" "${registry_binary}" VPP_REGISTRY_COMMAND --vm-core)
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_REGISTRY_COMMAND}
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 30)
+if(NOT status STREQUAL "0")
+    message(FATAL_ERROR "VM resource registry regression: ${status}\n${output}\n${errors}")
 endif()
 function(vpp_check_exception_opcode name expected_error expected_opcode expected_name expected_description expected_hint expected_message)
     set(probe "${VPP_OUTPUT_DIR}/${name}.vmb")

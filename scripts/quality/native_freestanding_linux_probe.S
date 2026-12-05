@@ -5,7 +5,7 @@
 #endif
 
 // Vùng nhớ của bộ máy Linux x86-64 hiện tại, gồm cả vùng riêng của trình liên kết.
-#define PROBE_ARENA_SIZE 135271424
+#define PROBE_ARENA_SIZE 269489152
 
 .macro COPY_TO_ARENA offset, start, end
     movq vpp_native_arena_base(%rip), %rdi

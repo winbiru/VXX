@@ -1,5 +1,5 @@
 // Test production SysV memory/worker code without linking the guest runtime.
-#define VPP_ARENA_SIZE 135271424
+#define VPP_ARENA_SIZE 269489152
 #define VPP_PATH_MAX 4096
 #ifdef __APPLE__
 #define PUBLIC(x) _##x

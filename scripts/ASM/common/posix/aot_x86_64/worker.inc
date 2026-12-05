@@ -4,17 +4,21 @@
 #include "worker_transport.inc"
 
 // Root-owned worker registry, same protocol as the ARM64 implementation.
-// All pointers remain in native storage, and all records outlive waiters.
+// Handle bits 0..19 identify the slot; bits 20..27 are its generation.
+// Release queues the slot in FIFO order; generation 255 retires it.
 #ifdef __APPLE__
 .section __DATA,__bss
 #else
 .bss
 #endif
 .p2align 3
-Lworker_registry_slots: .zero 32768
+Lworker_registry_slots: .zero 8
 .p2align 2
 Lworker_registry_lock_word: .zero 4
 Lworker_registry_count: .zero 4
+Lworker_registry_root_wait: .zero 4
+Lworker_registry_free_head: .zero 4
+Lworker_registry_free_tail: .zero 4
 Lworker_registry_closing: .zero 4
 .text
 .p2align 4
@@ -29,48 +33,171 @@ Lworker_registry_lock:
 Lworker_registry_unlock:
     movl $0, Lworker_registry_lock_word(%rip)
     ret
-// Internal leaf: ecx = handle, rax = record. Lock is held.
-Lworker_registry_find:
+// Each segment contains a next pointer and 64 32-byte slots.
+// Slot: record pointer 0, generation 8, FIFO next index 12, waiter count 16.
+// edi = zero-based index, esi = allow growth (only while locked).
+Lworker_registry_slot:
+    leaq Lworker_registry_slots(%rip), %r10
+1:  movq (%r10), %r11
+    testq %r11, %r11
+    jz 2f
+    cmpl $64, %edi
+    jb 3f
+    subl $64, %edi
+    movq %r11, %r10
+    jmp 1b
+2:  testl %esi, %esi
+    jz 4f
+    cmpl $64, %edi
+    jae 4f
+    subq $24, %rsp
+    movl %edi, 0(%rsp)
+    movq %r10, 8(%rsp)
+    movl $2056, %edi
+    call Lworker_os_map
+    movl 0(%rsp), %edi
+    movq 8(%rsp), %r10
+    addq $24, %rsp
+    testq %rax, %rax
+    jz 4f
+    movq %rax, (%r10)
+    movq %rax, %r11
+3:  shll $5, %edi
+    leaq 8(%r11,%rdi), %rax
+    ret
+4:  xorl %eax, %eax
+    ret
+
+// Called under the lock after every record has been disposed.
+Lworker_registry_free_segments:
+    pushq %rbx
+    pushq %r12
+    subq $8, %rsp
+    movq Lworker_registry_slots(%rip), %rbx
+    movq $0, Lworker_registry_slots(%rip)
+1:  testq %rbx, %rbx
+    jz 2f
+    movq (%rbx), %r12
+    movq %rbx, %rdi
+    movl $2056, %esi
+    call Lworker_os_unmap
+    movq %r12, %rbx
+    jmp 1b
+2:  addq $8, %rsp
+    popq %r12
+    popq %rbx
+    ret
+
+// Locked lookup of a live slot and generation.
+Lworker_registry_handle_slot:
     cmpl $1, %edi
     jl 1f
+    testl $0xf0000000, %edi
+    jnz 1f
+    movl %edi, %eax
+    andl $0xfffff, %edi
+    jz 1f
     cmpl Lworker_registry_count(%rip), %edi
-    jg 1f
+    ja 1f
+    subq $40, %rsp
+    movl %eax, 0(%rsp)
     decl %edi
-    leaq Lworker_registry_slots(%rip), %rax
-    movq (%rax,%rdi,8), %rax
+    xorl %esi, %esi
+    call Lworker_registry_slot
+    movl 0(%rsp), %r10d
+    addq $40, %rsp
+    testq %rax, %rax
+    jz 1f
+    shrl $20, %r10d
+    cmpl 8(%rax), %r10d
+    jne 1f
+    cmpq $0, (%rax)
+    je 1f
     ret
 1:  xorl %eax, %eax
     ret
 
+Lworker_registry_find:
+    subq $40, %rsp
+    call Lworker_registry_handle_slot
+    addq $40, %rsp
+    testq %rax, %rax
+    jz 1f
+    movq (%rax), %rax
+1:  ret
+
 .globl PUBLIC(vpp_native_worker_registry_start)
 PUBLIC(vpp_native_worker_registry_start):
+    xorl %edx, %edx
+    jmp Lworker_registry_start_enter
+// Internal snapshot spawn retains the registry lock until readiness.
+Lworker_registry_start_copy_locked:
+    movl $1, %edx
+Lworker_registry_start_enter:
     pushq %rbx
     pushq %r12
     pushq %r13
     subq $32, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
+    movl %edx, 8(%rsp)
     call Lworker_registry_lock
     cmpl $0, Lworker_registry_closing(%rip)
     jne Lworker_registry_start_fail
+    movl Lworker_registry_free_head(%rip), %ebx
+    testl %ebx, %ebx
+    jnz Lworker_registry_start_reuse
     movl Lworker_registry_count(%rip), %ebx
-    cmpl $4096, %ebx
-    jge Lworker_registry_start_fail
+    cmpl $0xfffff, %ebx
+    jae Lworker_registry_start_fail
+    incl %ebx
+    movl %ebx, %edi
+    decl %edi
+    movl $1, %esi
+    jmp Lworker_registry_start_slot
+Lworker_registry_start_reuse:
+    movl %ebx, %edi
+    decl %edi
+    xorl %esi, %esi
+Lworker_registry_start_slot:
+    call Lworker_registry_slot
+    testq %rax, %rax
+    jz Lworker_registry_start_fail
+    movq %rax, 0(%rsp)
     movq %r12, %rdi
     movq %r13, %rsi
     call PUBLIC(vpp_native_worker_start)
     testq %rax, %rax
     jz Lworker_registry_start_fail
-    leaq Lworker_registry_slots(%rip), %r10
-    movq %rax, (%r10,%rbx,8)
-    incl %ebx
-    movl %ebx, 48(%rax)
+    movq 0(%rsp), %r10
+    movq %rax, (%r10)
+    cmpl $0, Lworker_registry_free_head(%rip)
+    je Lworker_registry_start_fresh
+    movl 12(%r10), %r11d
+    movl %r11d, Lworker_registry_free_head(%rip)
+    movl $0, 12(%r10)
+    testl %r11d, %r11d
+    jnz Lworker_registry_start_publish
+    movl $0, Lworker_registry_free_tail(%rip)
+    jmp Lworker_registry_start_publish
+Lworker_registry_start_fresh:
     movl %ebx, Lworker_registry_count(%rip)
+Lworker_registry_start_publish:
+    movl 8(%r10), %r11d
+    shll $20, %r11d
+    orl %r11d, %ebx
+    movl %ebx, 48(%rax)
     jmp Lworker_registry_start_done
 Lworker_registry_start_fail:
     movl $-1, %ebx
 Lworker_registry_start_done:
+    testl %ebx, %ebx
+    jle Lworker_registry_start_unlock
+    cmpl $0, 8(%rsp)
+    jne Lworker_registry_start_return
+Lworker_registry_start_unlock:
     call Lworker_registry_unlock
+Lworker_registry_start_return:
     movl %ebx, %eax
     addq $32, %rsp
     popq %r13
@@ -114,7 +241,12 @@ PUBLIC(vpp_native_worker_registry_wait_begin):
     jz Lworker_registry_wait_invalid
     movq %rax, %r13
     testl %ebx, %ebx
-    jz Lworker_registry_wait_ok
+    jnz Lworker_registry_wait_check_self
+    cmpl $0, Lworker_registry_root_wait(%rip)
+    jne Lworker_registry_wait_cycle
+    movl %r12d, Lworker_registry_root_wait(%rip)
+    jmp Lworker_registry_wait_ok
+Lworker_registry_wait_check_self:
     cmpl %r12d, %ebx
     je Lworker_registry_wait_cycle
     movl %ebx, %edi
@@ -139,6 +271,9 @@ Lworker_registry_wait_commit:
     movq 32(%rsp), %rax
     movl %r12d, 52(%rax)
 Lworker_registry_wait_ok:
+    movl %r12d, %edi
+    call Lworker_registry_handle_slot
+    incl 16(%rax)
     xorl %ebx, %ebx
     jmp Lworker_registry_wait_return
 Lworker_registry_wait_invalid:
@@ -157,17 +292,114 @@ Lworker_registry_wait_return:
 
 .globl PUBLIC(vpp_native_worker_registry_wait_end)
 PUBLIC(vpp_native_worker_registry_wait_end):
-    testl %edi, %edi
-    jz 1f
     subq $40, %rsp
     call Lworker_registry_lock
-    call Lworker_registry_find
+    testl %edi, %edi
+    jnz 1f
+    movl Lworker_registry_root_wait(%rip), %edi
+    movl $0, Lworker_registry_root_wait(%rip)
+    jmp Lworker_registry_wait_unpin
+1:  call Lworker_registry_find
     testq %rax, %rax
     jz 2f
+    movl 52(%rax), %edi
     movl $0, 52(%rax)
+Lworker_registry_wait_unpin:
+    call Lworker_registry_handle_slot
+    testq %rax, %rax
+    jz 2f
+    decl 16(%rax)
 2:  call Lworker_registry_unlock
     addq $40, %rsp
-1:  ret
+    ret
+
+// Release a terminal worker only when no waiter holds its snapshot.
+// 0 released, -1 stale/invalid, -2 busy, -3 OS cleanup failed.
+.globl PUBLIC(vpp_native_worker_registry_release)
+PUBLIC(vpp_native_worker_registry_release):
+    pushq %rbx
+    movl %edi, %ebx
+    call Lworker_registry_lock
+    movl %ebx, %edi
+    call Lworker_registry_release_locked
+    movl %eax, %ebx
+    call Lworker_registry_unlock
+    movl %ebx, %eax
+    popq %rbx
+    ret
+
+// Caller holds the registry lock, including failed snapshot startup.
+Lworker_registry_release_locked:
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    subq $48, %rsp
+    movl %edi, %ebx
+    cmpl $0, Lworker_registry_closing(%rip)
+    jne Lworker_registry_release_busy
+    movl %ebx, %edi
+    call Lworker_registry_handle_slot
+    testq %rax, %rax
+    jz Lworker_registry_release_invalid
+    movq %rax, %r12
+    cmpl $0, 16(%r12)
+    jne Lworker_registry_release_busy
+    movq (%r12), %r13
+    movq %r13, %rdi
+    call PUBLIC(vpp_native_worker_state)
+    testl %eax, %eax
+    jz Lworker_registry_release_busy
+    movq %r13, %rdi
+    call PUBLIC(vpp_native_worker_join)
+    testl %eax, %eax
+    jnz Lworker_registry_release_failed
+    // A terminal worker cannot finish an abandoned outgoing wait.
+    movl 52(%r13), %edi
+    movl $0, 52(%r13)
+    call Lworker_registry_handle_slot
+    testq %rax, %rax
+    jz 1f
+    decl 16(%rax)
+1:  movq %r13, %rdi
+    call PUBLIC(vpp_native_worker_dispose)
+    testl %eax, %eax
+    jnz Lworker_registry_release_failed
+    movq $0, (%r12)
+    cmpl $255, 8(%r12)
+    je Lworker_registry_release_ok
+    incl 8(%r12)
+    movl $0, 12(%r12)
+    andl $0xfffff, %ebx
+    movl Lworker_registry_free_tail(%rip), %edi
+    testl %edi, %edi
+    jz Lworker_registry_release_first
+    decl %edi
+    xorl %esi, %esi
+    call Lworker_registry_slot
+    movl %ebx, 12(%rax)
+    jmp Lworker_registry_release_tail
+Lworker_registry_release_first:
+    movl %ebx, Lworker_registry_free_head(%rip)
+Lworker_registry_release_tail:
+    movl %ebx, Lworker_registry_free_tail(%rip)
+Lworker_registry_release_ok:
+    xorl %ebx, %ebx
+    jmp Lworker_registry_release_return
+Lworker_registry_release_invalid:
+    movl $-1, %ebx
+    jmp Lworker_registry_release_return
+Lworker_registry_release_busy:
+    movl $-2, %ebx
+    jmp Lworker_registry_release_return
+Lworker_registry_release_failed:
+    movl $-3, %ebx
+Lworker_registry_release_return:
+    movl %ebx, %eax
+    addq $48, %rsp
+    popq %r13
+    popq %r12
+    popq %rbx
+    ret
 
 .globl PUBLIC(vpp_native_worker_registry_shutdown)
 PUBLIC(vpp_native_worker_registry_shutdown):
@@ -178,12 +410,17 @@ PUBLIC(vpp_native_worker_registry_shutdown):
     call Lworker_registry_lock
     movl $1, Lworker_registry_closing(%rip)
     movl Lworker_registry_count(%rip), %ebx
-    leaq Lworker_registry_slots(%rip), %r13
     xorl %r12d, %r12d
 Lworker_registry_shutdown_cancel:
     cmpl %ebx, %r12d
     jge Lworker_registry_shutdown_unlock
-    movq (%r13,%r12,8), %rdi
+    movl %r12d, %edi
+    xorl %esi, %esi
+    call Lworker_registry_slot
+    testq %rax, %rax
+    jz 1f
+    movq %rax, %r13
+    movq (%r13), %rdi
     testq %rdi, %rdi
     jz 1f
     call PUBLIC(vpp_native_worker_request_cancel)
@@ -195,7 +432,13 @@ Lworker_registry_shutdown_unlock:
 Lworker_registry_shutdown_join:
     cmpl %ebx, %r12d
     jge Lworker_registry_shutdown_dispose_begin
-    movq (%r13,%r12,8), %rdi
+    movl %r12d, %edi
+    xorl %esi, %esi
+    call Lworker_registry_slot
+    testq %rax, %rax
+    jz 1f
+    movq %rax, %r13
+    movq (%r13), %rdi
     testq %rdi, %rdi
     jz 1f
     call PUBLIC(vpp_native_worker_join)
@@ -204,26 +447,38 @@ Lworker_registry_shutdown_join:
 1:  incl %r12d
     jmp Lworker_registry_shutdown_join
 Lworker_registry_shutdown_dispose_begin:
+    call Lworker_registry_lock
     xorl %r12d, %r12d
 Lworker_registry_shutdown_dispose:
     cmpl %ebx, %r12d
     jge Lworker_registry_shutdown_done
-    movq (%r13,%r12,8), %rdi
+    movl %r12d, %edi
+    xorl %esi, %esi
+    call Lworker_registry_slot
+    testq %rax, %rax
+    jz 1f
+    movq %rax, %r13
+    movq (%r13), %rdi
     testq %rdi, %rdi
     jz 1f
     call PUBLIC(vpp_native_worker_dispose)
     testl %eax, %eax
-    jnz Lworker_registry_shutdown_fail
-    movq $0, (%r13,%r12,8)
+    jnz Lworker_registry_shutdown_dispose_fail
+    movq $0, (%r13)
 1:  incl %r12d
     jmp Lworker_registry_shutdown_dispose
 Lworker_registry_shutdown_done:
-    call Lworker_registry_lock
+    movl $0, Lworker_registry_root_wait(%rip)
+    movl $0, Lworker_registry_free_head(%rip)
+    movl $0, Lworker_registry_free_tail(%rip)
+    call Lworker_registry_free_segments
     movl $0, Lworker_registry_count(%rip)
     movq $0, Lworker_service_entry(%rip)
     call Lworker_registry_unlock
     xorl %eax, %eax
     jmp Lworker_registry_shutdown_return
+Lworker_registry_shutdown_dispose_fail:
+    call Lworker_registry_unlock
 Lworker_registry_shutdown_fail:
     movl $-1, %eax
 Lworker_registry_shutdown_return:
@@ -275,12 +530,14 @@ PUBLIC(vpp_native_worker_registry_start_copy):
     movq %rax, 40(%rsp)
     leaq Lworker_copy_entry(%rip), %rdi
     leaq 32(%rsp), %rsi
-    call PUBLIC(vpp_native_worker_registry_start)
+    call Lworker_registry_start_copy_locked
     testl %eax, %eax
     jle Lworker_start_copy_fail
     movl %eax, %ebx
-    movl %eax, %edi
-    call PUBLIC(vpp_native_worker_registry_record)
+    movl %ebx, %edi
+    call Lworker_registry_find
+    testq %rax, %rax
+    jz Lworker_start_copy_locked_fail
 Lworker_start_copy_wait:
     cmpl $0, 56(%rax)
     jne Lworker_start_copy_done
@@ -289,12 +546,17 @@ Lworker_start_copy_wait:
     cmpl $0, 56(%rax)
     jne Lworker_start_copy_done
     movq $0, 8(%rax)
-    jmp Lworker_start_copy_fail
+    movl %ebx, %edi
+    call Lworker_registry_release_locked
+    jmp Lworker_start_copy_locked_fail
 1:  pause
     jmp Lworker_start_copy_wait
 Lworker_start_copy_done:
+    call Lworker_registry_unlock
     movl %ebx, %eax
     jmp Lworker_start_copy_return
+Lworker_start_copy_locked_fail:
+    call Lworker_registry_unlock
 Lworker_start_copy_fail:
     movl $-1, %eax
 Lworker_start_copy_return:
@@ -352,7 +614,8 @@ PUBLIC(vpp_native_worker_registry_copy_result):
     movl %esi, %r12d
     movl %edx, %ebx
     movl %ecx, %r13d
-    call PUBLIC(vpp_native_worker_registry_record)
+    call Lworker_registry_lock
+    call Lworker_registry_find
     testq %rax, %rax
     jz Lworker_copy_result_fail
     cmpl $1, 32(%rax)
@@ -389,6 +652,7 @@ PUBLIC(vpp_native_worker_registry_copy_result):
 Lworker_copy_result_fail:
     movl $-1, %eax
 Lworker_copy_result_return:
+    call Lworker_registry_unlock
     addq $48, %rsp
     popq %r13
     popq %r12
@@ -407,12 +671,11 @@ PUBLIC(vpp_native_worker_current):
 Lworker_registry_reap_terminal:
     subq $56, %rsp
     movq %rdi, 32(%rsp)
-    call Lworker_registry_lock
     cmpl $0, Lworker_registry_closing(%rip)
     jne 1f
     movq 32(%rsp), %rdi
     call PUBLIC(vpp_native_worker_join)
-1:  call Lworker_registry_unlock
+1:
     addq $56, %rsp
     ret
 
@@ -425,6 +688,7 @@ Lworker_registry_reap_terminal:
 #endif
 .p2align 3
 Lworker_service_entry: .quad 0
+Lworker_epoch: .long 0
 .text
 .globl PUBLIC(vpp_native_worker_set_entry)
 PUBLIC(vpp_native_worker_set_entry):
@@ -436,6 +700,11 @@ PUBLIC(vpp_native_worker_set_entry):
     call Lworker_registry_lock
     cmpl $0, Lworker_registry_count(%rip)
     jne Lworker_set_entry_locked
+    movl Lworker_epoch(%rip), %eax
+    addl $1, %eax
+    cmpl $-1, %eax
+    je Lworker_set_entry_locked
+    movl %eax, Lworker_epoch(%rip)
     movq 32(%rsp), %rax
     movq %rax, Lworker_service_entry(%rip)
     call Lworker_registry_unlock
@@ -463,6 +732,10 @@ PUBLIC(vpp_native_worker_service):
     cmpl $12, %ebx
     je Lworker_service_vm_register
 #endif
+    cmpl $14, %ebx
+    je Lworker_service_release
+    cmpl $13, %ebx
+    je Lworker_service_epoch
     cmpl $11, %ebx
     ja Lworker_service_invalid
     testl %ebx, %ebx
@@ -476,6 +749,13 @@ PUBLIC(vpp_native_worker_service):
     cmpl $9, %ebx
     jbe Lworker_service_output
     jmp Lworker_service_root
+Lworker_service_release:
+    movl %r12d, %edi
+    call PUBLIC(vpp_native_worker_registry_release)
+    jmp Lworker_service_return
+Lworker_service_epoch:
+    movl Lworker_epoch(%rip), %eax
+    jmp Lworker_service_return
 Lworker_service_available:
     xorl %eax, %eax
     cmpq $0, Lworker_service_entry(%rip)
@@ -494,16 +774,17 @@ Lworker_service_spawn:
     jmp Lworker_service_return
 Lworker_service_lookup:
     movl %r12d, %edi
-    call PUBLIC(vpp_native_worker_registry_record)
+    call Lworker_registry_lock
+    call Lworker_registry_find
     testq %rax, %rax
-    jz Lworker_service_invalid
+    jz Lworker_service_locked_invalid
     movq %rax, %rdi
     cmpl $3, %ebx
     je Lworker_service_cancel
     movq %rax, %r12
     call PUBLIC(vpp_native_worker_state)
     testl %eax, %eax
-    jz Lworker_service_return
+    jz Lworker_service_locked_return
     movl %eax, %r13d
     movq %r12, %rdi
     call Lworker_registry_reap_terminal
@@ -516,16 +797,16 @@ Lworker_service_lookup:
     cmpl $0, 40(%r12)
     jl Lworker_service_failed
     movl $1, %eax
-    jmp Lworker_service_return
+    jmp Lworker_service_locked_return
 Lworker_service_cancel:
     call PUBLIC(vpp_native_worker_request_cancel)
-    jmp Lworker_service_return
+    jmp Lworker_service_locked_return
 Lworker_service_cancelled:
     movl $2, %eax
-    jmp Lworker_service_return
+    jmp Lworker_service_locked_return
 Lworker_service_failed:
     movl $3, %eax
-    jmp Lworker_service_return
+    jmp Lworker_service_locked_return
 Lworker_service_self:
     call PUBLIC(vpp_native_worker_current)
     testq %rax, %rax
@@ -560,16 +841,17 @@ Lworker_service_output:
     cmpl $9, %ebx
     je Lworker_service_copy
     movl %r12d, %edi
-    call PUBLIC(vpp_native_worker_registry_record)
+    call Lworker_registry_lock
+    call Lworker_registry_find
     testq %rax, %rax
-    jz Lworker_service_invalid
+    jz Lworker_service_locked_invalid
     movq %rax, %rdi
     leaq 32(%rsp), %rsi
     call PUBLIC(vpp_native_worker_result)
     testl %eax, %eax
-    jnz Lworker_service_invalid
+    jnz Lworker_service_locked_invalid
     movl 32(%rsp), %eax
-    jmp Lworker_service_return
+    jmp Lworker_service_locked_return
 Lworker_service_copy:
     cmpl $(VPP_ARENA_SIZE - 12), %r13d
     ja Lworker_service_invalid
@@ -618,6 +900,11 @@ Lworker_vm_entry_callback:
     addq $56, %rsp
     jmp PUBLIC(vpp_native_worker_compact_result)
 #endif
+Lworker_service_locked_invalid:
+    movl $-1, %eax
+Lworker_service_locked_return:
+    call Lworker_registry_unlock
+    jmp Lworker_service_return
 Lworker_service_invalid:
     movl $-1, %eax
 Lworker_service_return:

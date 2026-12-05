@@ -34,7 +34,7 @@ hàm aot_host_call(state, op, args) {
     biến invalid_token = 0;
     nếu ((op >= 185 && op <= 190 || op >= 206 && op <= 208) && vm_get(4198464, 1) == 2) {
         biến token = vm_at(args, 0);
-        invalid_token = vm_tag(token) == 1 && vm_socket_lookup(state, token) == 0;
+        invalid_token = (vm_tag(token) == 1 || vm_tag(token) == 22) && vm_socket_lookup(state, token) == 0;
     };
     nếu (transport_error || invalid_token) {
         vm_set(4198464, 1, 0);
@@ -396,7 +396,8 @@ hàm aot_compare_type_slot(frame, slot, kind, op) {
     nếu (tag == 11) { tag = 1; };
     nếu (tag == 21) { tag = 2; };
     nếu (tag == 13) { tag = 6; };
-    nếu (tag < 0 || tag > 8) { tag = 9; };
+    nếu (tag == 22) { tag = 10; }
+    hoặc nếu (tag < 0 || tag > 8) { tag = 9; };
     nếu (op == 8) { trả về tag != kind; };
     trả về tag == kind;
 };
@@ -1584,8 +1585,8 @@ hàm aot_set_index(frame) {
 // Profile header: report flag, left/right/result i32 scratch words.
 // The ABI scratch lives in the guest arena, not a public byte-resource slot.
 // Each record contains
-// calls, eligible i32 calls, RX handle (-1=failed), fast hits.
-hàm aot_jit_emit(op) {
+// calls, eligible i32 calls, RX resource token (-1=failed), fast hits.
+hàm aot_jit_emit(state, op) {
     biến host = máy JIT thô(0, 0, 0);
     nếu (op < 1 || op > 6 || host < 1 || host > 3) { trả về -1; };
     biến code = byte mới();
@@ -1623,8 +1624,9 @@ hàm aot_jit_emit(op) {
     biến handle = -1;
     nếu (status == 0) { handle = máy JIT thô(1, code, 0); };
     byte hủy(code);
-    nếu (handle <= 0) { trả về -1; };
-    trả về handle;
+    biến token = vm_mapping_adopt(state, handle, 0, 0);
+    nếu (token == 0) { trả về -1; };
+    trả về token;
 };
 hàm aot_jit_try(state, id, args, receiver, owner, closure, frame) {
     biến profile = vm_get(state, 20);
@@ -1651,8 +1653,10 @@ hàm aot_jit_try(state, id, args, receiver, owner, closure, frame) {
     biến eligible = vm_get(record, 1);
     nếu (eligible < 2147483647) { eligible += 1; vm_set(record, 1, eligible); };
     nếu (eligible < 32) { trả về 0; };
-    biến handle = vm_get(record, 2);
-    nếu (handle == 0) { handle = aot_jit_emit(op); vm_set(record, 2, handle); };
+    biến token = vm_get(record, 2);
+    nếu (token == 0) { token = aot_jit_emit(state, op); vm_set(record, 2, token); };
+    nếu (token <= 0) { trả về 0; };
+    biến handle = vm_mapping_rx_handle(state, token);
     nếu (handle <= 0) { trả về 0; };
     // A pure leaf cannot recurse or allocate. Marshal its two raw arguments
     // through private arena scratch rather than eight public byte reads.
@@ -1670,8 +1674,13 @@ hàm aot_jit_finish(state, functions) {
     // Always release RX mappings, including exception and failed-program paths.
     lặp(i = 0; i < functions; i++) {
         biến record = profile + 16 + i * 16;
-        biến handle = vm_get(record, 2);
-        nếu (handle > 0) { máy JIT thô(3, handle, 0); };
+        biến token = vm_get(record, 2);
+        biến compiled = 0;
+        nếu (token > 0) {
+            nếu (vm_mapping_rx_handle(state, token) > 0) { compiled = 1; };
+            vm_mapping_close(state, token);
+            vm_set(record, 2, -1);
+        };
         nếu (vm_get(profile, 0) == 1 && vm_get(record, 0) > 0 && !aot_status()) {
             biến line = vm_concat(vm_literal("VPP_JIT_PROFILE fn="), vm_integer_text(i));
             biến name = máy aot thông tin(20, i, 0);
@@ -1680,7 +1689,6 @@ hàm aot_jit_finish(state, functions) {
             };
             line = vm_concat(line, vm_concat(vm_literal(" calls="), vm_integer_text(vm_get(record, 0))));
             line = vm_concat(line, vm_concat(vm_literal(" i32="), vm_integer_text(vm_get(record, 1))));
-            biến compiled = 0; nếu (handle > 0) { compiled = 1; };
             line = vm_concat(line, vm_concat(vm_literal(" compiled="), vm_integer_text(compiled)));
             line = vm_concat(line, vm_concat(vm_literal(" hits="), vm_integer_text(vm_get(record, 3))));
             vm_write(2, vm_concat(line, vm_literal("\n")));
@@ -2651,7 +2659,8 @@ hàm chính() {
     nếu (aot_status() == 0) { exit_code = aot_region(2, 0); };
     nếu (worker_ready && máy worker thô(10, 0, 0) != 0) { vm_error(22); };
     aot_jit_finish(state, functions);
-    vm_socket_close_all(state); vm_process_close_all(state); vm_dir_close_all(state);
+    vm_resource_close_all(state);
+    vm_resource_close_all(vm_get(4198464, 4));
     vm_profile_report();
     nếu (aot_status()) {
         nếu (aot_arithmetic_diagnostic(state)) { trả về 1; };

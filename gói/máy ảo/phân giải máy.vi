@@ -60,15 +60,9 @@ hàm vm_resolver_ipv6(host) {
     trả về groups == 8;
 };
 hàm vm_resolver_find(state, token) {
-    nếu (vm_tag(token) != 1 || vm_number(token) < 1342177281) { vm_error(2); trả về 0; };
-    biến table = vm_get(state, 14);
-    nếu (table != 0) {
-        lặp(i = 0; i < vm_get(table, 1); i++) {
-            biến resource = vm_at(table, i);
-            nếu (resource != 0 && vm_get(resource, 0) == vm_number(token)) { trả về resource; };
-        };
-    };
-    vm_error(2); trả về 0;
+    biến resource = vm_resource_lookup(state, 5, token);
+    nếu (resource == 0) { vm_error(2); };
+    trả về resource;
 };
 hàm vm_resolver_hostname(host) {
     biến n = vm_get(host, 1); biến p = vm_get(host, 2);
@@ -202,26 +196,12 @@ hàm vm_resolver_open(state, host, service, datagram) {
 
 hàm vm_resolver_register(state, addresses) {
     nếu (addresses == 0 || vm_get(4198464, 1) != 0) { trả về 0; };
-    biến table = vm_get(state, 14);
-    nếu (table == 0) {
-        table = vm_vector(4); nếu (table == 0) { trả về 0; };
-        vm_set(state, 14, table);
-    };
-    biến token = vm_get(state, 15);
-    nếu (token == 0) { token = 1342177280; };
-    nếu (token >= 2147483000) { trả về vm_error(3); };
-    token = token + 1;
-    biến guest_token = vm_int(token); nếu (guest_token == 0) { trả về 0; };
     biến resource = vm_alloc(16, 1); nếu (resource == 0) { trả về 0; };
-    vm_set(resource, 0, token); vm_set(resource, 1, addresses);
-    biến reused = 0;
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        nếu (vm_at(table, i) == 0) { vm_put(table, i, resource); reused = 1; thoát; };
-    };
-    nếu (reused == 0) { vm_append(table, resource); };
-    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
-    vm_set(state, 15, token);
-    trả về guest_token;
+    vm_set(resource, 1, addresses);
+    trả về vm_resource_register(state, 5, resource);
+};
+hàm vm_resolver_close_all(state) {
+    trả về vm_resource_close_owned(state, 5);
 };
 hàm vm_resolver_host(state, op, a, b, c) {
     nếu (op == 203) { trả về vm_resolver_open(state, a, b, c); };
@@ -233,10 +213,7 @@ hàm vm_resolver_host(state, op, a, b, c) {
         trả về vm_at(addresses, index);
     };
     nếu (op == 205) {
-        biến table = vm_get(state, 14);
-        lặp(i = 0; i < vm_get(table, 1); i++) {
-            nếu (vm_at(table, i) == resource) { vm_put(table, i, 0); thoát; };
-        };
+        vm_resource_release(state, 5, vm_get(resource, 0));
         trả về vm_int(1);
     };
     trả về vm_error(22);

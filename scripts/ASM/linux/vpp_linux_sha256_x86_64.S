@@ -49,14 +49,14 @@ vpp_native_sha_update:
     testq %rax, %rax
     jz .Lsha_cap_nhat_sai
     movl -40(%rbp), %edx
-    cmpl $135271424, %edx
+    cmpl $269489152, %edx
     ja .Lsha_cap_nhat_sai
     movl -44(%rbp), %r13d
     testl %r13d, %r13d
     js .Lsha_cap_nhat_sai
     movq %rdx, %rcx
     addq %r13, %rcx
-    cmpq $135271424, %rcx
+    cmpq $269489152, %rcx
     ja .Lsha_cap_nhat_sai
     leaq (%rax,%rdx), %rbx
     leaq 3904(%rax), %r12
@@ -108,7 +108,7 @@ vpp_native_sha_end:
     call vpp_native_memory_base
     testq %rax, %rax
     jz .Lsha_cuoi_sai
-    cmpl $(135271424-32), %r13d // Đích cần 32 byte
+    cmpl $(269489152-32), %r13d // Đích cần 32 byte
     ja .Lsha_cuoi_sai
     leaq 3904(%rax), %r12
     leaq (%rax,%r13), %rbx

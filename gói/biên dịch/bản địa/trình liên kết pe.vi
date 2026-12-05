@@ -20,6 +20,8 @@ hàm pe cùng tên(kho, ký hiệu, bảng chuỗi, trái, phải) {
     lặp (i = 0; i < 4096; i++) {
         nếu (aa + i >= giới hạn a || bb + i >= giới hạn b) {
             nếu (aa + i == giới hạn a && bb + i == giới hạn b) { trả về 1; };
+            nếu (aa + i == giới hạn a && bb + i < giới hạn b && byte lấy(kho, bb + i) == 0) { trả về 1; };
+            nếu (bb + i == giới hạn b && aa + i < giới hạn a && byte lấy(kho, aa + i) == 0) { trả về 1; };
             trả về 0;
         };
         biến x = byte lấy(kho, aa + i);
@@ -44,9 +46,74 @@ hàm pe tên main(kho, ký hiệu, bảng chuỗi, mục) {
     trả về 1;
 };
 
+// Prefer a regular external definition over the largest tentative definition.
+hàm pe chọn external(coff, sym, str, số, mục) {
+    biến chung = -1;
+    biến dài = 0;
+    lặp (i = 0; i < số; i++) {
+        biến q = sym + i * 18;
+        biến phần = coff phần ký hiệu(coff, q);
+        biến kích cỡ = byte đọc số nguyên ba mươi hai bit(coff, q + 8);
+        nếu (byte lấy(coff, q + 16) == 2 && (phần != 0 || kích cỡ > dài) && pe cùng tên(coff, sym, str, mục, i) == 1) {
+            nếu (phần != 0) { trả về i; };
+            chung = i;
+            dài = kích cỡ;
+        };
+        i = i + byte lấy(coff, q + 17);
+    };
+    trả về chung;
+};
+
+hàm pe giải alias(coff, sym, str, số, mục) {
+    lặp (bước = 0; bước < số; bước++) {
+        biến q = sym + mục * 18;
+        nếu (coff phần ký hiệu(coff, q) != 0) { trả về mục; };
+        biến thắng = pe chọn external(coff, sym, str, số, mục);
+        nếu (thắng >= 0) { trả về thắng; };
+        nếu (byte lấy(coff, q + 16) != 105) { trả về -1; };
+        mục = byte đọc số nguyên ba mươi hai bit(coff, q + 18);
+    };
+    trả về -1;
+};
+
+hàm pe căn common(dài) {
+    biến căn = 1;
+    khi (căn < dài && căn < 32) { căn = căn * 2; };
+    trả về căn;
+};
+
+// Addresses are RVAs except IMAGE_SYM_ABSOLUTE, which is an unsigned
+// 32-bit literal. The fixed base is 0x140000000.
+hàm pe vá tái định vị(bộ đệm, tại, rva nguồn, loại, đích, nền phần, tuyệt đối) {
+    biến bù = byte đọc số nguyên ba mươi hai bit(bộ đệm, tại);
+    nếu (loại == 1) {
+        biến thấp = đích;
+        biến cao = 0;
+        nếu (tuyệt đối == 0) { thấp = 1073741824 + đích; cao = 1; };
+        biến tổng = thấp + bù;
+        // Compare as unsigned by ordering the sign halves explicitly.
+        biến nhớ = 0;
+        nếu ((thấp < 0 && tổng >= 0) || ((thấp < 0) == (tổng < 0) && tổng < thấp)) { nhớ = 1; };
+        cao = cao + byte đọc số nguyên ba mươi hai bit(bộ đệm, tại + 4) + nhớ;
+        nếu (byte ghi số nguyên ba mươi hai bit(bộ đệm, tại, tổng) != 0) { trả về -1; };
+        trả về byte ghi số nguyên ba mươi hai bit(bộ đệm, tại + 4, cao);
+    };
+    nếu (tuyệt đối == 1) {
+        nếu (loại != 2 && loại != 3) { trả về -1; };
+        trả về byte ghi số nguyên ba mươi hai bit(bộ đệm, tại, đích + bù);
+    };
+    biến giá trị = đích;
+    nếu (loại >= 4 && loại <= 9) { giá trị = đích - rva nguồn - 4 - (loại - 4); }
+    hoặc nếu (loại == 11 && nền phần >= 0) { giá trị = đích - nền phần; }
+    hoặc nếu (loại != 3) { trả về -1; };
+    nếu ((giá trị > 0 && bù > 2147483647 - giá trị) || (giá trị < 0 && bù < -2147483647 - 1 - giá trị)) { trả về -1; };
+    trả về byte ghi số nguyên ba mươi hai bit(bộ đệm, tại, giá trị + bù);
+};
+
 // Expects one validated COFF record, without the archive length prefix.
 hàm pe tạo executable(coff, kết quả) {
     nếu (coff == kết quả || byte dài(coff) < 83) { thực thi liên kết báo lỗi("PE bad length/alias\n"); trả về -1; };
+    nếu (coff cần phần mở rộng(coff, 0) == 1) { trả về pe rt tạo(coff, 0, kết quả); };
     biến n = byte đọc số nguyên ba mươi hai bit(coff, 36);
     biến r = byte lấy(coff, 52) + byte lấy(coff, 53) * 256;
     biến số ký hiệu = byte đọc số nguyên ba mươi hai bit(coff, 12);
@@ -57,56 +124,55 @@ hàm pe tạo executable(coff, kết quả) {
     nếu (vị trí chuỗi > byte dài(coff) - 4) { thực thi liên kết báo lỗi("PE bad strptr\n"); trả về -1; };
     biến dài chuỗi = byte đọc số nguyên ba mươi hai bit(coff, vị trí chuỗi);
     nếu (dài chuỗi < 4 || dài chuỗi != byte dài(coff) - vị trí chuỗi) { thực thi liên kết báo lỗi("PE bad strlen\n"); trả về -1; };
+    biến có phụ = coff kiểm tra bảng(coff, vị trí ký hiệu, số ký hiệu, n, dài chuỗi);
+    nếu (có phụ < 0) { trả về -1; };
     biến địa chỉ = byte mới();
+    biến ánh xạ ký hiệu = byte mới();
     biến mã = byte cắt(coff, 60, n);
     biến trạng thái = 0;
     biến điểm vào = -1;
-    nếu (địa chỉ <= 0 || mã <= 0) { trạng thái = -1; };
+    biến bss = (n + 4095) / 4096 * 4096 + 4096;
+    biến cuối bss = bss;
+    nếu (địa chỉ <= 0 || ánh xạ ký hiệu <= 0 || mã <= 0) { trạng thái = -1; };
     nếu (trạng thái == 0) {
         lặp (i = 0; i < số ký hiệu; i++) {
             biến vị trí ký hiệu kiểm tra = vị trí ký hiệu + i * 18;
-            biến đoạn = byte lấy(coff, vị trí ký hiệu kiểm tra + 12);
+            biến đoạn = coff phần ký hiệu(coff, vị trí ký hiệu kiểm tra);
             biến giá trị kiểm tra = byte đọc số nguyên ba mươi hai bit(coff, vị trí ký hiệu kiểm tra + 8);
-            nếu (byte lấy(coff, vị trí ký hiệu kiểm tra + 13) != 0 || byte lấy(coff, vị trí ký hiệu kiểm tra + 14) != 32 || byte lấy(coff, vị trí ký hiệu kiểm tra + 15) != 0 || byte lấy(coff, vị trí ký hiệu kiểm tra + 16) != 2 || byte lấy(coff, vị trí ký hiệu kiểm tra + 17) != 0) { trạng thái = -1; thoát; };
-            nếu (đoạn > 1 || giá trị kiểm tra < 0) { trạng thái = -1; thoát; };
-            nếu (đoạn == 1 && giá trị kiểm tra >= n) { trạng thái = -1; thoát; };
-            nếu (đoạn == 0 && giá trị kiểm tra != 0) { trạng thái = -1; thoát; };
-            nếu (byte đọc số nguyên ba mươi hai bit(coff, vị trí ký hiệu kiểm tra) == 0) {
-                biến tên tại = byte đọc số nguyên ba mươi hai bit(coff, vị trí ký hiệu kiểm tra + 4);
-                nếu (tên tại < 4 || tên tại >= dài chuỗi) { trạng thái = -1; thoát; };
-                biến cuối = vị trí chuỗi + tên tại;
-                khi (cuối < byte dài(coff) && byte lấy(coff, cuối) != 0) { cuối = cuối + 1; };
-                nếu (cuối == byte dài(coff)) { trạng thái = -1; thoát; };
-            };
-            nếu (đoạn == 1) {
+            biến lớp ký hiệu = byte lấy(coff, vị trí ký hiệu kiểm tra + 16);
+            biến phụ = byte lấy(coff, vị trí ký hiệu kiểm tra + 17);
+            biến địa chỉ common = -1;
+            nếu (đoạn != 0 && lớp ký hiệu == 2) {
                 lặp (j = 0; j < i; j++) {
-                    nếu (byte lấy(coff, vị trí ký hiệu + j * 18 + 12) == 1 && pe cùng tên(coff, vị trí ký hiệu, vị trí chuỗi, i, j) == 1) {
-                        trạng thái = -1; thoát;
-                    };
+                    biến q = vị trí ký hiệu + j * 18;
+                    nếu (coff phần ký hiệu(coff, q) != 0 && byte lấy(coff, q + 16) == 2 && pe cùng tên(coff, vị trí ký hiệu, vị trí chuỗi, i, j) == 1) { trạng thái = -1; thoát; };
+                    j = j + byte lấy(coff, q + 17);
                 };
                 nếu (trạng thái != 0) { thoát; };
-                nếu (pe tên main(coff, vị trí ký hiệu, vị trí chuỗi, i) == 1) { điểm vào = giá trị kiểm tra; };
+                nếu (đoạn == 1 && pe tên main(coff, vị trí ký hiệu, vị trí chuỗi, i) == 1) { điểm vào = giá trị kiểm tra; };
+            } hoặc nếu (đoạn == 0 && giá trị kiểm tra > 0 && pe chọn external(coff, vị trí ký hiệu, vị trí chuỗi, số ký hiệu, i) == i) {
+                biến căn = pe căn common(giá trị kiểm tra);
+                địa chỉ common = (cuối bss + căn - 1) / căn * căn;
+                nếu (giá trị kiểm tra > 2097152 - địa chỉ common) { trạng thái = -1; thoát; };
+                cuối bss = địa chỉ common + giá trị kiểm tra;
             };
+            nếu (đối tượng i32(địa chỉ, địa chỉ common) != 0) { trạng thái = -1; thoát; };
+            nếu (phụ == 1 && đối tượng i32(địa chỉ, -1) != 0) { trạng thái = -1; thoát; };
+            i = i + phụ;
         };
     };
     nếu (điểm vào < 0) { trạng thái = -1; };
     nếu (trạng thái != 0) { thực thi liên kết báo lỗi("V++ PE: invalid symbol table or missing main\n"); };
     nếu (trạng thái == 0) {
         lặp (i = 0; i < số ký hiệu; i++) {
-            biến vị trí ký hiệu giải quyết = vị trí ký hiệu + i * 18;
-            biến giá trị giải quyết = byte đọc số nguyên ba mươi hai bit(coff, vị trí ký hiệu giải quyết + 8);
-            nếu (byte lấy(coff, vị trí ký hiệu giải quyết + 12) == 0) {
-                biến đã thấy = 0;
-                lặp (j = 0; j < số ký hiệu; j++) {
-                    nếu (byte lấy(coff, vị trí ký hiệu + j * 18 + 12) == 1 && pe cùng tên(coff, vị trí ký hiệu, vị trí chuỗi, i, j) == 1) {
-                        giá trị giải quyết = byte đọc số nguyên ba mươi hai bit(coff, vị trí ký hiệu + j * 18 + 8);
-                        đã thấy = 1;
-                        thoát;
-                    };
-                };
-                nếu (đã thấy == 0) { trạng thái = -1; thoát; };
+            biến q = vị trí ký hiệu + i * 18;
+            biến giải quyết = pe giải alias(coff, vị trí ký hiệu, vị trí chuỗi, số ký hiệu, i);
+            nếu (giải quyết < 0 && (có phụ == 0 || coff đích alias(coff, vị trí ký hiệu, số ký hiệu, i) == 0)) { trạng thái = -1; thoát; };
+            nếu (đối tượng i32(ánh xạ ký hiệu, giải quyết) != 0) { trạng thái = -1; thoát; };
+            nếu (byte lấy(coff, q + 17) == 1) {
+                nếu (đối tượng i32(ánh xạ ký hiệu, -1) != 0) { trạng thái = -1; thoát; };
+                i = i + 1;
             };
-            nếu (đối tượng i32(địa chỉ, giá trị giải quyết) != 0) { trạng thái = -1; thoát; };
         };
     };
     nếu (trạng thái != 0 && điểm vào >= 0) { thực thi liên kết báo lỗi("V++ PE: unresolved external symbol\n"); };
@@ -115,16 +181,28 @@ hàm pe tạo executable(coff, kết quả) {
             biến vị trí bản ghi tái định vị = 60 + n + i * 10;
             biến vị trí = byte đọc số nguyên ba mươi hai bit(coff, vị trí bản ghi tái định vị);
             biến chỉ mục = byte đọc số nguyên ba mươi hai bit(coff, vị trí bản ghi tái định vị + 4);
-            nếu (vị trí < 0 || vị trí > n - 4 || chỉ mục < 0 || chỉ mục >= số ký hiệu) { trạng thái = -1; thoát; };
-            nếu (byte lấy(coff, vị trí bản ghi tái định vị + 8) != 4 || byte lấy(coff, vị trí bản ghi tái định vị + 9) != 0) { trạng thái = -1; thoát; };
-            biến đích = byte đọc số nguyên ba mươi hai bit(địa chỉ, chỉ mục * 4);
-            biến cộng thêm = byte đọc số nguyên ba mươi hai bit(mã, vị trí);
-            nếu (byte ghi số nguyên ba mươi hai bit(mã, vị trí, đích - vị trí - 4 + cộng thêm) != 0) { trạng thái = -1; thoát; };
+            biến loại = byte lấy(coff, vị trí bản ghi tái định vị + 8) + byte lấy(coff, vị trí bản ghi tái định vị + 9) * 256;
+            biến rộng = coff rộng tái định vị(loại);
+            nếu (rộng == 0 || vị trí < 0 || vị trí > n - rộng || chỉ mục < 0 || chỉ mục >= số ký hiệu) { trạng thái = -1; thoát; };
+            biến thắng = byte đọc số nguyên ba mươi hai bit(ánh xạ ký hiệu, chỉ mục * 4);
+            nếu (thắng < 0) { trạng thái = -1; thoát; };
+            biến q = vị trí ký hiệu + thắng * 18;
+            biến phần = coff phần ký hiệu(coff, q);
+            biến đích = byte đọc số nguyên ba mươi hai bit(coff, q + 8);
+            biến nền phần = 4096;
+            biến tuyệt đối = 0;
+            nếu (phần == 1) { đích = 4096 + đích; }
+            hoặc nếu (phần == 65535) { tuyệt đối = 1; }
+            hoặc { đích = byte đọc số nguyên ba mươi hai bit(địa chỉ, thắng * 4); nền phần = bss; };
+            nếu (pe vá tái định vị(mã, vị trí, 4096 + vị trí, loại, đích, nền phần, tuyệt đối) != 0) { trạng thái = -1; thoát; };
         };
     };
     nếu (trạng thái == 0) {
         biến thô = (n + 511) / 512 * 512;
-        biến ảnh = (n + 4095) / 4096 * 4096 + 4096;
+        biến dài bss = cuối bss - bss;
+        biến ảnh = (cuối bss + 4095) / 4096 * 4096;
+        biến số phần = 1;
+        nếu (dài bss > 0) { số phần = 2; };
         nếu (byte làm rỗng(kết quả) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && đối tượng i32(kết quả, 23117) != 0) { trạng thái = -1; }; // MZ
         nếu (trạng thái == 0 && đối tượng đệm(kết quả, 60) != 0) { trạng thái = -1; };
@@ -133,7 +211,7 @@ hàm pe tạo executable(coff, kết quả) {
         nếu (trạng thái == 0 && đối tượng i32(kết quả, 17744) != 0) { trạng thái = -1; }; // PE\0\0
         nếu (trạng thái == 0 && byte thêm(kết quả, 100) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && byte thêm(kết quả, 134) != 0) { trạng thái = -1; };
-        nếu (trạng thái == 0 && byte thêm(kết quả, 1) != 0) { trạng thái = -1; };
+        nếu (trạng thái == 0 && byte thêm(kết quả, số phần) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && byte thêm(kết quả, 0) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && đối tượng i32(kết quả, 0) != 0) { trạng thái = -1; }; // timestamp
         nếu (trạng thái == 0 && đối tượng i32(kết quả, 0) != 0) { trạng thái = -1; };
@@ -147,7 +225,7 @@ hàm pe tạo executable(coff, kết quả) {
         nếu (trạng thái == 0 && byte thêm(kết quả, 2) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && byte thêm(kết quả, 1) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && byte thêm(kết quả, 0) != 0) { trạng thái = -1; };
-        đối tượng i32(kết quả, thô); đối tượng i32(kết quả, 0); đối tượng i32(kết quả, 0);
+        đối tượng i32(kết quả, thô); đối tượng i32(kết quả, 0); đối tượng i32(kết quả, dài bss);
         đối tượng i32(kết quả, 4096 + điểm vào); đối tượng i32(kết quả, 4096);
         đối tượng i32(kết quả, 1073741824); đối tượng i32(kết quả, 1); // imagebase 0x140000000
         đối tượng i32(kết quả, 4096); đối tượng i32(kết quả, 512);
@@ -172,13 +250,15 @@ hàm pe tạo executable(coff, kết quả) {
             byte thêm(kết quả, 0); byte thêm(kết quả, 0);
             byte thêm(kết quả, 0); byte thêm(kết quả, 0);
             đối tượng i32(kết quả, 1610612768);
-            nếu (byte dài(kết quả) != 432) { thực thi liên kết báo lỗi("PE bad section header length\n"); trạng thái = -1; };
+            nếu (dài bss > 0) { pe rt phần(kết quả, ".bss", dài bss, bss, 0, 0, -1073741696); };
+            nếu (byte dài(kết quả) != 392 + 40 * số phần) { thực thi liên kết báo lỗi("PE bad section header length\n"); trạng thái = -1; };
         };
         nếu (trạng thái == 0 && đối tượng đệm(kết quả, 512) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && byte nối(kết quả, mã) != 0) { trạng thái = -1; };
         nếu (trạng thái == 0 && đối tượng đệm(kết quả, 512 + thô) != 0) { trạng thái = -1; };
     };
     nếu (địa chỉ > 0) { byte hủy(địa chỉ); };
+    nếu (ánh xạ ký hiệu > 0) { byte hủy(ánh xạ ký hiệu); };
     nếu (mã > 0) { byte hủy(mã); };
     nếu (trạng thái != 0) { thực thi liên kết báo lỗi("PE output construction failed\n"); byte làm rỗng(kết quả); trả về -1; };
     trả về byte dài(kết quả);

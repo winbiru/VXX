@@ -19,7 +19,7 @@ vpp_native_os_socket:
     je .Lo_cam_khong_hop_le_truoc_x
     cmpl $14, %ebx
     ja .Lo_cam_khong_hop_le_truoc_x
-    cmpl $(135271424-128), %r13d
+    cmpl $(269489152-128), %r13d
     ja .Lo_cam_khong_hop_le_truoc_x
     testl $15, %r13d
     jnz .Lo_cam_khong_hop_le_truoc_x
@@ -27,7 +27,7 @@ vpp_native_os_socket:
     movl $0, 28(%r12)
     cmpl $11, %ebx
     jb .Lo_cam_dispatch_x
-    cmpl $(135271424-160), %r13d
+    cmpl $(269489152-160), %r13d
     ja .Lo_cam_khong_hop_le_x
 #if defined(VPP_LINUX_OPENSSL_TLS)
     movl %ebx, %edi
@@ -370,11 +370,11 @@ vpp_native_os_socket:
     jle .Lo_cam_khong_hop_le_x
     cmpl $65536, %edx
     jg .Lo_cam_khong_hop_le_x
-    cmpl $135271424, %esi
+    cmpl $269489152, %esi
     jae .Lo_cam_khong_hop_le_x
     movl %esi, %eax
     addq %rax, %rdx
-    cmpq $135271424, %rdx
+    cmpq $269489152, %rdx
     ja .Lo_cam_khong_hop_le_x
     movl %esi, %r13d             // syscall có thể ghi đè thanh ghi tạm rsi
     call vpp_native_memory_base
