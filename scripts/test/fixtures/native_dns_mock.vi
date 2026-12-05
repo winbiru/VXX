@@ -103,7 +103,11 @@ hàm chính() {
             first = u; second = l; first_op = 7; second_op = 1;
             bỏ qua;
         };
-        nếu (opened < 0) { trả về bind_error(first_op, opened); };
+        nếu (opened < 0) {
+            biến raw = máy đọc số nguyên ba mươi hai bit(first + 120);
+            nếu (raw > 0) { write_number(2, raw); };
+            trả về bind_error(first_op, opened);
+        };
         port = máy ổ cắm thô(10, first);
         nếu (port < 1 || port > 65535) { máy ổ cắm thô(5, first); trả về 4; };
         nếu (!tcp) { thoát; };
@@ -112,8 +116,18 @@ hàm chính() {
         nếu (pair >= 0) { thoát; };
         máy ổ cắm thô(5, first);
         port = 0;
+        // A TCP-selected ephemeral port can be excluded from UDP binds on
+        // Windows. Retry using a UDP-selected port, keeping the successful
+        // first socket alive until the second bind completes.
+        nếu (first_op == 1) {
+            first = u; second = l; first_op = 7; second_op = 1;
+        };
     };
-    nếu (port == 0) { trả về bind_error(second_op, pair); };
+    nếu (port == 0) {
+        biến raw = máy đọc số nguyên ba mươi hai bit(second + 120);
+        nếu (raw > 0) { write_number(2, raw); };
+        trả về bind_error(second_op, pair);
+    };
     nếu (write_number(1, port) < 1) {
         máy ổ cắm thô(5, u);
         nếu (tcp) { máy ổ cắm thô(5, l); };

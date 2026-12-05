@@ -78,6 +78,63 @@ class ResourceDiagnosticsTests(unittest.TestCase):
             self.assertEqual(events[-1]['exit_code'], -9)
 
 
+class VMLogRetentionTests(unittest.TestCase):
+    def test_keep_only_registered_vm_test_directories(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        cases = [
+            {'id': 'ordinary', 'source': 'scripts/test/ordinary.vi'},
+            {'id': 'vm-source', 'source': 'scripts/test/kiem_tra_vm_ieee754.vi'},
+            {'id': 'vm-harness', 'source': 'scripts/test/fixtures/vm_asm.vi', 'vm_phase': 'core'},
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            logs = Path(temporary)
+            for name in ('ordinary', 'vm-source', 'vm-harness', 'shared-vm', 'http-fixture'):
+                directory = logs / name
+                directory.mkdir()
+                (directory / 'run.stdout').write_text(name)
+            (logs / 'results.json').write_text('[]')
+            runner.keep_vm_test_logs(logs, cases)
+            self.assertEqual({p.name for p in logs.iterdir()}, {'vm-source', 'vm-harness'})
+            self.assertEqual((logs / 'vm-source/run.stdout').read_text(), 'vm-source')
+
+    def test_runner_prunes_non_vm_logs_on_success_and_exception(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        cases = [
+            {'id': 'ordinary', 'suite': 'full', 'source': 'scripts/test/ordinary.vi'},
+            {'id': 'vm-harness', 'suite': 'full', 'source': 'scripts/test/fixtures/vm_asm.vi',
+             'vm_phase': 'core'},
+        ]
+        for crash in (False, True):
+            with self.subTest(crash=crash), tempfile.TemporaryDirectory() as temporary:
+                def direct(selected, compiler, jit, logs, env, timeout, jobs, record, **kwargs):
+                    for case in selected:
+                        directory = logs / case['id']
+                        directory.mkdir()
+                        (directory / 'run.stdout').write_text(case['id'])
+                        if not crash:
+                            record(case, 'PASS', '', 0)
+                    if crash:
+                        raise RuntimeError('runner aborted')
+
+                argv = ['runner', '--backend', 'jit', '--jit', sys.executable,
+                        '--vm-logs-only', '--logs', temporary]
+                with mock.patch.object(sys, 'argv', argv), \
+                     mock.patch.object(runner, 'load_manifest', return_value={'cases': cases}), \
+                     mock.patch.object(runner, 'direct_regression', side_effect=direct):
+                    if crash:
+                        with self.assertRaisesRegex(RuntimeError, 'runner aborted'):
+                            runner.main()
+                    else:
+                        self.assertEqual(runner.main(), 0)
+                logs, = Path(temporary).glob('run-*')
+                self.assertEqual({p.name for p in logs.iterdir()}, {'vm-harness'})
+                self.assertEqual((logs / 'vm-harness/run.stdout').read_text(), 'vm-harness')
+
+
 class MachoProbeTimeoutTests(unittest.TestCase):
     def test_cold_jit_probes_have_compilation_budget(self):
         spec = importlib.util.spec_from_file_location('macho_layout', QUALITY / 'check_native_macho_layout.py')
@@ -227,7 +284,8 @@ class OpcodeAbiTests(unittest.TestCase):
             shutil.copyfile(ROOT / relative, target)
 
     def check_abi(self):
-        return subprocess.run(['cmake', '-DVPP_ROOT=' + str(self.root), '-P',
+        cmake = shutil.which('cmake') or str(ROOT / '.tools/bin/cmake')
+        return subprocess.run([cmake, '-DVPP_ROOT=' + str(self.root), '-P',
                                str(QUALITY / 'check_vpp_opcodes.cmake')],
                               capture_output=True, encoding='utf-8', timeout=30)
 

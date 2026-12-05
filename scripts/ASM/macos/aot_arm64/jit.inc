@@ -383,8 +383,18 @@ Ljit_image_relocated:
 Ljit_rollback:
     mov x0, x24
     mov w1, w23
-    mov x16, #73                 // Darwin SYS_munmap
-    svc #0x80
+    bl _munmap
+    cbz w0, Ljit_abandon_slot
+    // Keep a failed rollback mapping reachable for a later orphan sweep.
+    str x24, [x22]
+    str w23, [x22, #8]
+    str wzr, [x22, #12]
+    mov w9, #17                 // Blocked mapping: release only.
+    str w9, [x22, #20]
+    str w23, [x22, #24]
+    mov x0, x22
+    bl _vpp_jit_orphan_slot_internal
+    b Ljit_resource
 Ljit_abandon_slot:
     mov x0, x22
     bl _vpp_jit_free_slot_internal
@@ -1043,6 +1053,12 @@ _vpp_jit_reserve_slot_internal:
     bl _vpp_native_memory_base
     cbz x0, Ljit_reserve_failed
     mov x19, x0
+    // A failed guest cleanup must not permanently strand its mapping.
+    adrp x9, _vpp_jit_orphan_count@PAGE
+    ldr w9, [x9, _vpp_jit_orphan_count@PAGEOFF]
+    cbz w9, 1f
+    bl _vpp_jit_reap_orphans_internal
+1:
     bl _vpp_jit_lock_internal
     adrp x20, _vpp_jit_next@PAGE
     add x20, x20, _vpp_jit_next@PAGEOFF
@@ -1114,27 +1130,91 @@ _vpp_jit_free_slot_internal:
     stp x19, x30, [sp, #-16]!
     mov x19, x0
     bl _vpp_jit_lock_internal
-    ldr w11, [x19, #28]
+    mov x0, x19
+    bl _vpp_jit_free_slot_locked_internal
+    bl _vpp_jit_unlock_internal
+    ldp x19, x30, [sp], #16
+    ret
+
+// Caller owns the registry lock and supplies the record in x0.
+_vpp_jit_free_slot_locked_internal:
+    ldr w11, [x0, #28]
     mov w12, #48
     umull x12, w11, w12
-    sub x12, x19, x12
+    sub x12, x0, x12
     ldr w10, [x12, #3080]
     sub w10, w10, #1
     str w10, [x12, #3080]
-    stp xzr, xzr, [x19]
-    stp xzr, xzr, [x19, #16]
-    str w11, [x19, #28]
-    stp xzr, xzr, [x19, #32]
+    stp xzr, xzr, [x0]
+    stp xzr, xzr, [x0, #16]
+    str w11, [x0, #28]
+    stp xzr, xzr, [x0, #32]
     adrp x9, _vpp_jit_free_head@PAGE
     add x9, x9, _vpp_jit_free_head@PAGEOFF
     ldr x10, [x9, #8]
     cbz x10, 1f
-    str x19, [x10, #40]
+    str x0, [x10, #40]
     b 2f
-1:  str x19, [x9]
-2:  str x19, [x9, #8]
+1:  str x0, [x9]
+2:  str x0, [x9, #8]
+    ret
+
+// Detach an unreleased mapping from a departing arena. A later reservation
+// retries munmap before returning its slot to the free list.
+_vpp_jit_orphan_slot_internal:
+    stp x19, x30, [sp, #-16]!
+    mov x19, x0
+    bl _vpp_jit_lock_internal
+    str xzr, [x19, #32]
+    adrp x9, _vpp_jit_orphan_count@PAGE
+    ldr w10, [x9, _vpp_jit_orphan_count@PAGEOFF]
+    add w10, w10, #1
+    str w10, [x9, _vpp_jit_orphan_count@PAGEOFF]
     bl _vpp_jit_unlock_internal
     ldp x19, x30, [sp], #16
+    ret
+
+// Orphans have no guest-visible owner. Sweep them under the registry lock so
+// concurrent reservations cannot reuse a record while munmap is in flight.
+_vpp_jit_reap_orphans_internal:
+    stp x19, x20, [sp, #-48]!
+    stp x21, x22, [sp, #16]
+    stp x23, x30, [sp, #32]
+    bl _vpp_jit_lock_internal
+    adrp x9, _vpp_jit_segments@PAGE
+    ldr x19, [x9, _vpp_jit_segments@PAGEOFF]
+Ljit_reap_segment:
+    cbz x19, Ljit_reap_done
+    mov x20, x19
+    mov w21, #64
+Ljit_reap_slot:
+    ldr x9, [x20, #32]
+    cbnz x9, Ljit_reap_next
+    ldr w9, [x20, #16]
+    cbz w9, Ljit_reap_next
+    ldr x0, [x20]
+    ldr w1, [x20, #24]
+    cbnz w1, 1f
+    ldr w1, [x20, #8]
+1:  bl _munmap
+    cbnz w0, Ljit_reap_next
+    mov x0, x20
+    bl _vpp_jit_free_slot_locked_internal
+    adrp x9, _vpp_jit_orphan_count@PAGE
+    ldr w10, [x9, _vpp_jit_orphan_count@PAGEOFF]
+    sub w10, w10, #1
+    str w10, [x9, _vpp_jit_orphan_count@PAGEOFF]
+Ljit_reap_next:
+    add x20, x20, #48
+    subs w21, w21, #1
+    b.ne Ljit_reap_slot
+    ldr x19, [x19, #3072]
+    b Ljit_reap_segment
+Ljit_reap_done:
+    bl _vpp_jit_unlock_internal
+    ldp x23, x30, [sp, #32]
+    ldp x21, x22, [sp, #16]
+    ldp x19, x20, [sp], #48
     ret
 
 // w0 = ID, or zero to find any mapping of the current arena for cleanup.
@@ -1216,10 +1296,8 @@ Ljit_guest_cleanup:
     mov w2, #0
     bl _vpp_native_jit_service
     cbz w0, Ljit_guest_cleanup
-    // An OS unmap failure must not leave a handle owned by a reused arena.
-    bl _vpp_jit_lock_internal
-    str xzr, [x19, #32]
-    bl _vpp_jit_unlock_internal
+    mov x0, x19
+    bl _vpp_jit_orphan_slot_internal
     b Ljit_guest_cleanup
 Ljit_guest_done:
     ldp x19, x30, [sp], #16
@@ -1228,3 +1306,4 @@ Ljit_guest_done:
 .zerofill __DATA,__bss,_vpp_jit_free_head,16,3
 .zerofill __DATA,__bss,_vpp_jit_next,4,2
 .zerofill __DATA,__bss,_vpp_jit_lock,4,2
+.zerofill __DATA,__bss,_vpp_jit_orphan_count,4,2

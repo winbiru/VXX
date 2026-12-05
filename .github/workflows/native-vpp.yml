@@ -195,7 +195,7 @@ jobs:
           test "$("$RUNNER_TEMP/vpp-extracted/bin/vpp" jit "$RUNNER_TEMP/probe.vi")" = 42
           python3 scripts/quality/check_jit_cli.py "$RUNNER_TEMP/vpp-extracted/bin/vpp-jit"
           python3 scripts/quality/check_jit_dynamic.py "$RUNNER_TEMP/vpp-extracted/bin/vpp-jit" "$RUNNER_TEMP/vpp-extracted/share/vpp"
-          python3 scripts/quality/run_native_regression.py --suite host --backend aot --compiler "$RUNNER_TEMP/vpp-extracted/bin/vpp" --timeout 900 --logs "$RUNNER_TEMP/host-regression"
+          python3 scripts/quality/run_native_regression.py --suite host --backend aot --compiler "$RUNNER_TEMP/vpp-extracted/bin/vpp" --timeout 900 --vm-logs-only --logs "$RUNNER_TEMP/host-regression"
       - name: Verify pure V++ TLS, X.509 paths and loopback interoperability
         run: |
           export PATH="$(brew --prefix openssl@3)/bin:$PATH"
@@ -233,19 +233,16 @@ jobs:
           path: ${{ runner.temp }}/release-candidates/*
           if-no-files-found: error
           compression-level: 0
-      - name: Upload build and test logs
+      - name: Upload VM test logs
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: macos-test-logs
+          name: macos-vm-test-logs
           path: |
-            regression-build-logs/
-            build-pure-vpp/Testing/Temporary/
-            build-pure-vpp/full-compiler-profile.log
-            ${{ runner.temp }}/macos-full/**/*.log
-            ${{ runner.temp }}/macos-full/convergence.sha256
             ${{ runner.temp }}/macos-full/tls/tls-tests/
-            ${{ runner.temp }}/host-regression/
+            ${{ runner.temp }}/host-regression/run-*/vm_*/
+            ${{ runner.temp }}/host-regression/run-*/kiem_tra_*vm*/
+            ${{ runner.temp }}/host-regression/run-*/standalone-vm-*/
           if-no-files-found: ignore
   linux-i32:
     name: Linux x86-64 - i32 source bootstrap
@@ -633,12 +630,16 @@ jobs:
           tar -C "$RUNNER_TEMP/regression-compiler" -xzf "$RUNNER_TEMP/regression-package/vpp-macos-arm64.tar.gz"
       - name: Run full V++ regression (JIT only)
         run: |
-          python3 scripts/quality/run_native_regression.py --suite full --backend jit --jit "$RUNNER_TEMP/regression-compiler/bin/vpp-jit" --jobs 4 --timeout 900 --profile --resource-diagnostics --interpret-reviewed --logs regression-logs/full
+          python3 scripts/quality/run_native_regression.py --suite full --backend jit --jit "$RUNNER_TEMP/regression-compiler/bin/vpp-jit" --jobs 4 --timeout 900 --profile --resource-diagnostics --vm-logs-only --interpret-reviewed --logs regression-logs/full
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: macos-regression-logs
-          path: regression-logs/
+          name: macos-vm-regression-logs
+          path: |
+            regression-logs/full/run-*/vm_*/
+            regression-logs/full/run-*/kiem_tra_*vm*/
+            regression-logs/full/run-*/standalone-vm-*/
+          if-no-files-found: ignore
 
   linux-regression:
     name: Linux x86-64 - JIT regression
