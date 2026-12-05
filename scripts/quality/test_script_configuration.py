@@ -17,6 +17,67 @@ ROOT = Path(__file__).resolve().parents[2]
 QUALITY = ROOT / 'scripts/quality'
 
 
+class ResourceDiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        self.runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.runner)
+
+    def test_process_tree_includes_detached_group_members_and_descendants(self):
+        output = '\n'.join([
+            '10 1 10 100 1000 1.0 S runner',
+            '11 10 11 200 2000 2.0 R child',
+            '12 11 12 300 3000 3.0 R grandchild',
+            '13 1 10 400 4000 4.0 S group member',
+            '14 1 14 500 5000 5.0 S unrelated',
+        ])
+        processes = self.runner.resource_process_tree(output, 10)
+        self.assertEqual([p['pid'] for p in processes], [10, 11, 12, 13])
+        self.assertEqual(sum(p['rss_kib'] for p in processes), 1000)
+        self.assertEqual(processes[-1]['executable'], 'group member')
+
+    @unittest.skipUnless(os.name == 'posix', 'resource monitoring is POSIX only')
+    def test_monitor_writes_case_samples_and_exit_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp)
+            for suffix in ('stdout', 'stderr'):
+                (logs / f'run.{suffix}').touch()
+            process = mock.Mock(pid=12345)
+            snapshot = ('12345 1 12345 2048 4096 25.0 R guest', {'host_load': (1, 2, 3)})
+            with mock.patch.object(self.runner, 'resource_snapshot', return_value=snapshot), \
+                 mock.patch.object(self.runner.threading, 'Thread') as thread:
+                diagnostics = self.runner.ResourceDiagnostics(process, ['guest'], logs, 'run', 900,
+                                                               {'VPP_REGRESSION_CASE_ID': 'fixture'})
+                with mock.patch.object(diagnostics.stop, 'wait', side_effect=lambda _: diagnostics.stop.set()):
+                    diagnostics.monitor()
+                diagnostics.finish(7, None)
+                thread.return_value.join.assert_called_once()
+            events = [json.loads(line) for line in (logs / 'run.resources.jsonl').read_text().splitlines()]
+            self.assertEqual([e['event'] for e in events], ['start', 'sample', 'finish'])
+            self.assertTrue(all(e['case'] == 'fixture' for e in events))
+            self.assertEqual(events[1]['rss_kib'], 2048)
+            self.assertEqual(events[1]['active_stages'][0]['pid'], 12345)
+            self.assertEqual(events[2]['exit_code'], 7)
+            self.assertEqual(events[2]['peak_rss_kib'], 2048)
+            self.assertEqual(self.runner.RESOURCE_ACTIVE, {})
+
+    @unittest.skipUnless(os.name == 'posix', 'resource monitoring is POSIX only')
+    def test_sampling_failure_does_not_report_zero_memory(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(self.runner.threading, 'Thread'), \
+             mock.patch.object(self.runner, 'resource_snapshot', side_effect=OSError('ps unavailable')):
+            logs = Path(tmp)
+            diagnostics = self.runner.ResourceDiagnostics(mock.Mock(pid=12345), ['guest'], logs, 'run', 900, {})
+            with mock.patch.object(diagnostics.stop, 'wait', side_effect=lambda _: diagnostics.stop.set()):
+                diagnostics.monitor()
+            diagnostics.finish(-9, 'TimeoutExpired')
+            events = [json.loads(line) for line in (logs / 'run.resources.jsonl').read_text().splitlines()]
+            self.assertEqual([e['event'] for e in events], ['start', 'sampling_error', 'finish'])
+            self.assertEqual(events[-1]['samples'], 0)
+            self.assertIsNone(events[-1]['peak_rss_kib'])
+            self.assertEqual(events[-1]['exit_code'], -9)
+
+
 class MachoProbeTimeoutTests(unittest.TestCase):
     def test_cold_jit_probes_have_compilation_budget(self):
         spec = importlib.util.spec_from_file_location('macho_layout', QUALITY / 'check_native_macho_layout.py')

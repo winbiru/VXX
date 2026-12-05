@@ -788,6 +788,146 @@ def fixture_process(command, env):
     return [sys.executable, str(source), str(executable), *command[1:]], env
 
 
+RESOURCE_SAMPLE_INTERVAL = 10
+RESOURCE_LOG_LOCK = threading.Lock()
+RESOURCE_SNAPSHOT_LOCK = threading.Lock()
+RESOURCE_ACTIVE_LOCK = threading.Lock()
+RESOURCE_ACTIVE = {}
+RESOURCE_SNAPSHOT = None
+
+
+def resource_process_tree(output, root_pid):
+    """Include child processes and members of the isolated command group."""
+    processes = []
+    for line in output.splitlines():
+        fields = line.split(None, 7)
+        if len(fields) != 8:
+            continue
+        try:
+            pid, ppid, pgid, rss, vsz = map(int, fields[:5])
+            cpu = float(fields[5])
+        except ValueError:
+            continue
+        processes.append(dict(pid=pid, ppid=ppid, pgid=pgid, rss_kib=rss,
+                              vsz_kib=vsz, cpu_percent=cpu, state=fields[6],
+                              executable=fields[7]))
+    selected = {root_pid}
+    while True:
+        expanded = selected | {p['pid'] for p in processes
+                               if p['ppid'] in selected or p['pgid'] == root_pid}
+        if expanded == selected:
+            break
+        selected = expanded
+    return sorted((p for p in processes if p['pid'] in selected), key=lambda p: p['pid'])
+
+
+def resource_snapshot():
+    # Concurrent workers can reuse a recent snapshot instead of each running ps.
+    global RESOURCE_SNAPSHOT
+    with RESOURCE_SNAPSHOT_LOCK:
+        if RESOURCE_SNAPSHOT is not None and time.monotonic() - RESOURCE_SNAPSHOT[0] < 1:
+            return RESOURCE_SNAPSHOT[1:]
+        output = subprocess.check_output(
+            ['/bin/ps', '-ww', '-axo', 'pid=,ppid=,pgid=,rss=,vsz=,%cpu=,state=,comm='],
+            text=True, errors='replace', timeout=3, stderr=subprocess.STDOUT,
+            env={**os.environ, 'LC_ALL': 'C'})
+        fields = dict(host_load=os.getloadavg())
+        if sys.platform == 'darwin':
+            try:
+                fields['host_vm_stat'] = subprocess.check_output(
+                    ['/usr/bin/vm_stat'], text=True, errors='replace', timeout=3,
+                    stderr=subprocess.STDOUT).strip()
+            except (OSError, subprocess.SubprocessError) as exc:
+                fields['host_vm_stat_error'] = str(exc)
+        RESOURCE_SNAPSHOT = (time.monotonic(), output, fields)
+        return output, fields
+
+
+class ResourceDiagnostics:
+    """Stream bounded process-tree samples to CI before artifact upload."""
+
+    def __init__(self, process, command, logs, name, timeout, env):
+        self.process = process
+        self.logs = logs
+        self.name = name
+        self.case = env.get('VPP_REGRESSION_CASE_ID', logs.name)
+        self.profile = env.get('VPP_COMPILER_PROFILE_FILE')
+        self.start = time.monotonic()
+        self.peak_rss_kib = None
+        self.peak_cpu_percent = None
+        self.samples = 0
+        self.stop = threading.Event()
+        self.thread = threading.Thread(target=self.monitor, daemon=True)
+        with RESOURCE_ACTIVE_LOCK:
+            RESOURCE_ACTIVE[process.pid] = dict(case=self.case, stage=name, pid=process.pid)
+        try:
+            self.emit('start', executable=str(command[0]), timeout_seconds=timeout)
+            self.thread.start()
+        except (OSError, RuntimeError):
+            with RESOURCE_ACTIVE_LOCK:
+                RESOURCE_ACTIVE.pop(process.pid, None)
+            raise
+
+    def emit(self, event, **fields):
+        entry = dict(event=event, case=self.case, stage=self.name, log_directory=str(self.logs),
+                     pid=self.process.pid, timestamp=time.time(),
+                     elapsed_seconds=round(time.monotonic() - self.start, 2), **fields)
+        line = json.dumps(entry, ensure_ascii=True)
+        with RESOURCE_LOG_LOCK:
+            print('RESOURCE ' + line, flush=True)
+            try:
+                with (self.logs / (self.name + '.resources.jsonl')).open('a', encoding='utf-8') as stream:
+                    stream.write(line + '\n')
+            except OSError as exc:
+                print(f'RESOURCE log write failed: {exc}', flush=True)
+
+    def monitor(self):
+        while not self.stop.is_set():
+            try:
+                output, host_fields = resource_snapshot()
+                processes = resource_process_tree(output, self.process.pid)
+                rss = sum(p['rss_kib'] for p in processes) if processes else None
+                cpu = round(sum(p['cpu_percent'] for p in processes), 1) if processes else None
+                if processes:
+                    self.peak_rss_kib = max(self.peak_rss_kib or 0, rss)
+                    self.peak_cpu_percent = max(self.peak_cpu_percent or 0, cpu)
+                    self.samples += 1
+                runner_processes = resource_process_tree(output, os.getpid())
+                with RESOURCE_ACTIVE_LOCK:
+                    active = list(RESOURCE_ACTIVE.values())
+                fields = dict(processes=processes, rss_kib=rss, cpu_percent=cpu,
+                              peak_rss_kib=self.peak_rss_kib,
+                              peak_cpu_percent=self.peak_cpu_percent,
+                              active_stages=active,
+                              runner_tree_rss_kib=sum(p['rss_kib'] for p in runner_processes),
+                              runner_tree_cpu_percent=round(sum(p['cpu_percent'] for p in runner_processes), 1),
+                              runner_process_count=len(runner_processes), **host_fields)
+                if self.profile:
+                    try:
+                        with Path(self.profile).open('rb') as profile:
+                            profile.seek(max(0, os.fstat(profile.fileno()).st_size - 1024))
+                            fields['compiler_profile_tail'] = profile.read(1024).decode('utf-8', errors='replace')
+                    except OSError:
+                        pass
+                for suffix in ('stdout', 'stderr'):
+                    fields[suffix + '_bytes'] = (self.logs / (self.name + '.' + suffix)).stat().st_size
+                self.emit('sample', **fields)
+            except (OSError, subprocess.SubprocessError) as exc:
+                self.emit('sampling_error', error=str(exc),
+                          output=str(getattr(exc, 'output', '') or '')[-1000:])
+            self.stop.wait(RESOURCE_SAMPLE_INTERVAL)
+
+    def finish(self, status, error):
+        self.stop.set()
+        self.thread.join()
+        try:
+            self.emit('finish', exit_code=status, error=error, samples=self.samples,
+                      peak_rss_kib=self.peak_rss_kib, peak_cpu_percent=self.peak_cpu_percent)
+        finally:
+            with RESOURCE_ACTIVE_LOCK:
+                RESOURCE_ACTIVE.pop(self.process.pid, None)
+
+
 def execute(command, cwd, env, logs, name, timeout, *, stdin=None):
     start = time.monotonic()
     command, env = fixture_process(command, env)
@@ -795,9 +935,17 @@ def execute(command, cwd, env, logs, name, timeout, *, stdin=None):
         process = subprocess.Popen([str(x) for x in command], cwd=cwd, env=env,
                                    stdin=input_stream, stdout=out, stderr=err,
                                    start_new_session=(os.name != "nt"))
+        diagnostics = None
+        error = None
         try:
+            if env.get('VPP_REGRESSION_RESOURCE_DIAGNOSTICS') == '1' and os.name != 'nt':
+                try:
+                    diagnostics = ResourceDiagnostics(process, command, logs, name, timeout, env)
+                except (OSError, RuntimeError) as exc:
+                    print(f'RESOURCE initialization failed: {exc}', flush=True)
             status = process.wait(timeout=timeout)
-        except BaseException:
+        except BaseException as exc:
+            error = f'{type(exc).__name__}: {exc}'
             if process.poll() is None:
                 if os.name == "nt":
                     process.kill()
@@ -806,6 +954,11 @@ def execute(command, cwd, env, logs, name, timeout, *, stdin=None):
             process.wait()
             raise
         finally:
+            if diagnostics is not None:
+                try:
+                    diagnostics.finish(process.returncode, error)
+                except (OSError, RuntimeError) as exc:
+                    print(f'RESOURCE finalization failed: {exc}', flush=True)
             (logs / (name + ".seconds")).write_text(f"{time.monotonic() - start:.2f}\n")
     (logs / (name + ".status")).write_text(str(status))
     return status
@@ -1122,6 +1275,8 @@ def run_case(case, compiler, logs, env, timeout, vm=None, *, phase="both", work=
     logs.mkdir(parents=True, exist_ok=True)
     env = dict(env)
     env.update(case.get("env", {}))
+    if env.get('VPP_REGRESSION_RESOURCE_DIAGNOSTICS') == '1':
+        env['VPP_REGRESSION_CASE_ID'] = case['id']
     if case.get("python_fixture"):
         env["VPP_TEST_PYTHON"] = sys.executable
     if env.get("VPP_COMPILER_PROFILE_FILE"):
@@ -1989,6 +2144,8 @@ def main():
     parser.add_argument("--inventory", action="store_true")
     parser.add_argument("--include-manual", action="store_true", help="include tests requiring public network/services; --case also opts in")
     parser.add_argument("--profile", action="store_true", help="save a separate compiler.profile for each case")
+    parser.add_argument("--resource-diagnostics", action="store_true",
+                        help="stream process-tree RSS, CPU and host memory diagnostics on POSIX")
     parser.add_argument("--shard-count", type=int, default=1)
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--jobs", type=int, help="number of concurrent regression workers")
@@ -2112,6 +2269,8 @@ def main():
         except (OSError, ValueError, KeyError) as exc:
             parser.error(f"invalid test artifact: {exc}")
     env = dict(os.environ)
+    if args.resource_diagnostics:
+        env['VPP_REGRESSION_RESOURCE_DIAGNOSTICS'] = '1'
     # SQLite is a runtime dependency of the database driver, not a compiler.
     # Resolve it before JIT isolation strips PATH; retain the compiler guards.
     if not env.get("VPP_SQLITE3"):

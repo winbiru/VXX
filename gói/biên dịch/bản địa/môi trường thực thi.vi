@@ -6,8 +6,9 @@ nhập trình liên kết elf.*;
 // record header at 3200 (16 bytes), digest at 3216 (32 bytes), cache hex
 // at 3248 (65 bytes), linker argv table in dedicated high arena region, wait status
 // at 3360 (4 bytes), Darwin stat scratch at 3376 and 3584 (208 bytes
-// each), expanded payload mode at 12, legacy payloads at 4096. Pointers in byte
-// records are bound as full-width 64-bit addresses.
+// each), expanded payload mode at 12, payload pool at 4088 (free head) and
+// 4092 (blocks assigned so far), legacy payloads at 4096. Byte records keep
+// the 64-bit payload address at +8 and its arena offset at +28.
 // Legacy i32 ABI: generation belongs to each slot and never wraps.
 // Free-list headers at 0 (bytes) and 4 (files) store head/tail + 1;
 // zero means uninitialized, -1 means empty. Free records store next + 1.
@@ -99,11 +100,38 @@ hàm thực thi các byte ô nhớ(mã tài nguyên) {
 // Expanded arenas keep the legacy first two payloads and place the other 62
 // after the original arena, away from the managed heap and linker scratch.
 // Older compiler hosts reserve slot 32, which overlaps ELF linker metadata.
-hàm thực thi nội dung đệm(ô nhớ) {
-    nếu (ô nhớ >= 2 && máy đọc số nguyên ba mươi hai bit(12) == 1) {
-        trả về 135271424 + (ô nhớ - 2) * 2097168;
+hàm thực thi vị trí vùng đệm(chỉ số) {
+    nếu (chỉ số >= 2 && máy đọc số nguyên ba mươi hai bit(12) == 1) {
+        trả về 135271424 + (chỉ số - 2) * 2097168;
     };
-    trả về 4096 + ô nhớ * 2097168;
+    trả về 4096 + chỉ số * 2097168;
+};
+
+hàm thực thi nội dung đệm(ô nhớ) {
+    biến địa chỉ = máy đọc số nguyên ba mươi hai bit(thực thi bản ghi tài nguyên(ô nhớ) + 28);
+    nếu (địa chỉ > 0) { trả về địa chỉ; };
+    trả về thực thi vị trí vùng đệm(ô nhớ);
+};
+
+// Reuse warm payloads independently of the FIFO for handle slots. A freed
+// payload stores its next link in its first word until the next allocation.
+hàm thực thi lấy vùng đệm(ô nhớ) {
+    nếu (máy đọc số nguyên ba mươi hai bit(12) == 0) { trả về thực thi vị trí vùng đệm(ô nhớ); };
+    biến đầu = máy đọc số nguyên ba mươi hai bit(4088);
+    nếu (đầu != 0) {
+        máy ghi số nguyên ba mươi hai bit(4088, máy đọc số nguyên ba mươi hai bit(đầu));
+        trả về đầu;
+    };
+    biến chỉ số = máy đọc số nguyên ba mươi hai bit(4092);
+    nếu (chỉ số >= 64) { trả về -1; };
+    máy ghi số nguyên ba mươi hai bit(4092, chỉ số + 1);
+    trả về thực thi vị trí vùng đệm(chỉ số);
+};
+
+hàm thực thi trả vùng đệm(địa chỉ) {
+    nếu (máy đọc số nguyên ba mươi hai bit(12) == 0) { trả về 0; };
+    máy ghi số nguyên ba mươi hai bit(địa chỉ, máy đọc số nguyên ba mươi hai bit(4088));
+    trả về máy ghi số nguyên ba mươi hai bit(4088, địa chỉ);
 };
 
 hàm thực thi các byte dự trữ(mã tài nguyên, phần bổ sung) {
@@ -126,16 +154,22 @@ hàm thực thi các byte mới() {
     biến ô nhớ = thực thi lấy ô tài nguyên(0);
     nếu (ô nhớ < 0) { trả về -1; };
     biến bản ghi dữ liệu = thực thi bản ghi tài nguyên(ô nhớ);
-    nếu (máy gắn địa chỉ(bản ghi dữ liệu + 8, thực thi nội dung đệm(ô nhớ)) != 0) {
+    biến địa chỉ = thực thi lấy vùng đệm(ô nhớ);
+    nếu (địa chỉ < 0) { thực thi trả ô tài nguyên(ô nhớ); trả về -1; };
+    nếu (máy gắn địa chỉ(bản ghi dữ liệu + 8, địa chỉ) != 0) {
+        thực thi trả vùng đệm(địa chỉ);
         thực thi trả ô tài nguyên(ô nhớ); trả về -1;
     };
     biến mã tài nguyên = thực thi mã tài nguyên(ô nhớ);
-    nếu (mã tài nguyên <= 0) { thực thi trả ô tài nguyên(ô nhớ); trả về -1; };
+    nếu (mã tài nguyên <= 0) {
+        thực thi trả vùng đệm(địa chỉ);
+        thực thi trả ô tài nguyên(ô nhớ); trả về -1;
+    };
     máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 16, 0);
     máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 20, 0);
     máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 24, 1);
-    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 28, thực thi nội dung đệm(ô nhớ));
-    máy ghi byte(thực thi nội dung đệm(ô nhớ), 0);
+    máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu + 28, địa chỉ);
+    máy ghi byte(địa chỉ, 0);
     máy ghi số nguyên ba mươi hai bit(bản ghi dữ liệu, mã tài nguyên);
     trả về mã tài nguyên;
 };
@@ -280,8 +314,10 @@ hàm thực thi các byte giải phóng(mã tài nguyên) {
     biến ô nhớ = thực thi các byte ô nhớ(mã tài nguyên);
     nếu (ô nhớ < 0) { trả về -1; };
     biến bản ghi = thực thi bản ghi tài nguyên(ô nhớ);
+    biến địa chỉ = thực thi nội dung đệm(ô nhớ);
     máy ghi số nguyên ba mươi hai bit(bản ghi, 0);
     lặp (i = 8; i < 32; i = i + 4) { máy ghi số nguyên ba mươi hai bit(bản ghi + i, 0); };
+    thực thi trả vùng đệm(địa chỉ);
     thực thi trả ô tài nguyên(ô nhớ);
     trả về 0;
 };
