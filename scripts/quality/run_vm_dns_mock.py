@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Drive the actual V++ DNS mock server and standalone VM with a prepared JIT or native server."""
 import argparse
+import contextlib
 import os
 from pathlib import Path
 import sys
@@ -20,8 +21,10 @@ def main():
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
     server = [args.jit.resolve(), "--raw-program", args.server.resolve()] if args.jit else args.server.resolve()
-    run_dns_mode(server, args.vm.resolve(), work, dict(os.environ),
-                 work, args.mode, args.queries, image=args.image.resolve())
+    # CMake validates stdout as the DNS result. Keep resource diagnostics on stderr.
+    with contextlib.redirect_stdout(sys.stderr):
+        run_dns_mode(server, args.vm.resolve(), work, dict(os.environ),
+                     work, args.mode, args.queries, image=args.image.resolve())
     if args.mode >= 10:
         sys.stdout.buffer.write(b"VPP DNS VM REJECTED\n")
     else:

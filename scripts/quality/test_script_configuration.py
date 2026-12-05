@@ -2,6 +2,7 @@
 """Regression checks for build-cache invalidation and test-runner configuration."""
 import gzip
 import importlib.util
+import io
 import json
 import os
 import re
@@ -76,6 +77,34 @@ class ResourceDiagnosticsTests(unittest.TestCase):
             self.assertEqual(events[-1]['samples'], 0)
             self.assertIsNone(events[-1]['peak_rss_kib'])
             self.assertEqual(events[-1]['exit_code'], -9)
+
+
+class DNSMockOutputTests(unittest.TestCase):
+    def test_resource_diagnostics_do_not_corrupt_dns_mock_stdout(self):
+        with mock.patch.object(sys, 'path', [str(QUALITY), *sys.path]):
+            spec = importlib.util.spec_from_file_location('run_vm_dns_mock', QUALITY / 'run_vm_dns_mock.py')
+            dns_mock = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(dns_mock)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            def run_with_diagnostics(server, vm, directory, env, work, mode, queries, image):
+                print('RESOURCE diagnostic')
+                (work / 'client.stdout').write_bytes(b'203.0.113.47\nDNS VM VI OK\n')
+
+            for mode, expected in ((0, b'203.0.113.47\nDNS VM VI OK\n'),
+                                   (10, b'VPP DNS VM REJECTED\n')):
+                with self.subTest(mode=mode):
+                    output_bytes = io.BytesIO()
+                    stdout = io.TextIOWrapper(output_bytes, encoding='utf-8', write_through=True)
+                    stderr = io.StringIO()
+                    argv = ['run_vm_dns_mock.py', 'server', 'vm', 'image', str(mode), '1', temporary]
+                    with mock.patch.object(sys, 'argv', argv), \
+                         mock.patch.object(sys, 'stdout', stdout), \
+                         mock.patch.object(sys, 'stderr', stderr), \
+                         mock.patch.object(dns_mock, 'run_dns_mode', side_effect=run_with_diagnostics):
+                        dns_mock.main()
+                    self.assertEqual(output_bytes.getvalue(), expected)
+                    self.assertIn('RESOURCE diagnostic', stderr.getvalue())
 
 
 class VMLogRetentionTests(unittest.TestCase):
