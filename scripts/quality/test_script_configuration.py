@@ -42,7 +42,7 @@ class ResourceDiagnosticsTests(unittest.TestCase):
         fresh = '11 1 11 200 2000 1.0 R new'
         with mock.patch.object(self.runner, 'RESOURCE_SNAPSHOT', (self.runner.time.monotonic(), *stale)), \
              mock.patch.object(self.runner.sys, 'platform', 'linux'), \
-             mock.patch.object(self.runner.os, 'getloadavg', return_value=(1, 2, 3)), \
+             mock.patch.object(self.runner.os, 'getloadavg', return_value=(1, 2, 3), create=True), \
              mock.patch.object(self.runner.subprocess, 'check_output', return_value=fresh) as sample:
             self.assertEqual(self.runner.resource_snapshot(10), stale)
             output, fields = self.runner.resource_snapshot(11)
