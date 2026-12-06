@@ -208,39 +208,29 @@ hàm ghi pe executable(kho lưu trữ, kết xuất, nguồn đầu vào) {
         };
     };
     nếu (byte dài(đối tượng) > 0) {
-        biến gói = byte mới();
-        nếu (gói > 0) {
-            byte đẩy số nguyên ba mươi hai bit(gói, byte dài(đối tượng));
-            byte nối(gói, đối tượng);
-            nếu (coff kho lưu trữ điểm vào(gói, 0) == byte dài(đối tượng)) {
-                biến runtime đường = thực thi bộ nhớ đệm giá trị môi trường("VPP_WINDOWS_RUNTIME_OBJECT");
-                biến tạo = -1;
-                nếu (runtime đường > 0 && byte dài(runtime đường) > 0) {
-                    biến runtime = byte mới();
-                    nếu (runtime > 0 && elf bản địa đọc tệp(runtime đường, runtime) == 0) {
-                        tạo = pe rt tạo(đối tượng, runtime, exe);
-                    };
-                    nếu (runtime > 0) { byte hủy(runtime); };
-                } hoặc { tạo = pe tạo executable(đối tượng, exe); };
-                nếu (runtime đường > 0) { byte hủy(runtime đường); };
-                nếu (tạo > 0) {
-                    nếu (thực thi liên kết tạm thời đường tệp(kết xuất, tạm, -1) == 0) {
-                        fd = thực thi liên kết tạm mở(tạm);
-                        nếu (fd >= 0) { đã tạo = 1; };
-                    };
-                    nếu (fd >= 0) {
-                        biến ptr = thực thi các byte ô nhớ(exe);
-                        nếu (ptr >= 0) {
-                            nếu (thực thi ghi tất cả(fd, thực thi nội dung đệm(ptr), byte dài(exe)) == byte dài(exe)) { trạng thái = 0; };
-                        };
-                        nếu (máy đóng(fd) != 0) { trạng thái = -1; };
-                    };
-                    nếu (trạng thái == 0 && thực thi liên kết công bố(tạm, kết xuất) != 0) { trạng thái = -1; };
-                };
-            } hoặc {
-                thực thi liên kết báo lỗi("V++ PE: invalid merged COFF object\n");
+        biến runtime đường = thực thi bộ nhớ đệm giá trị môi trường("VPP_WINDOWS_RUNTIME_OBJECT");
+        biến tạo = -1;
+        nếu (runtime đường > 0 && byte dài(runtime đường) > 0) {
+            biến runtime = byte mới();
+            nếu (runtime > 0 && elf bản địa đọc tệp(runtime đường, runtime) == 0) {
+                tạo = pe rt tạo(đối tượng, runtime, exe);
             };
-            byte hủy(gói);
+            nếu (runtime > 0) { byte hủy(runtime); };
+        } hoặc { tạo = pe tạo executable(đối tượng, exe); };
+        nếu (runtime đường > 0) { byte hủy(runtime đường); };
+        nếu (tạo > 0) {
+            nếu (thực thi liên kết tạm thời đường tệp(kết xuất, tạm, -1) == 0) {
+                fd = thực thi liên kết tạm mở(tạm);
+                nếu (fd >= 0) { đã tạo = 1; };
+            };
+            nếu (fd >= 0) {
+                biến ptr = thực thi các byte ô nhớ(exe);
+                nếu (ptr >= 0) {
+                    nếu (thực thi ghi tất cả(fd, thực thi nội dung đệm(ptr), byte dài(exe)) == byte dài(exe)) { trạng thái = 0; };
+                };
+                nếu (máy đóng(fd) != 0) { trạng thái = -1; };
+            };
+            nếu (trạng thái == 0 && thực thi liên kết công bố(tạm, kết xuất) != 0) { trạng thái = -1; };
         };
     };
     nếu (đã tạo == 1) { máy xóa(thực thi nội dung đệm(thực thi các byte ô nhớ(tạm))); };

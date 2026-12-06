@@ -2,6 +2,12 @@
 // are truncated to i32. V++ emits and relocates all published instructions.
 // Operation 7 runs a standalone zero-arity entry in a fresh arena.
 // Operation 6 invokes a two-i32 leaf using 12 bytes of current arena scratch.
+// 18 anonymous RW mapping(size); 19 read byte(handle,offset);
+// 20 write byte(handle,offset<<8|value). Data mappings cannot be sealed or invoked.
+// 21/22 map file RO/shared RW(fd,8-byte packet [offset,size]).
+#ifndef VPP_JIT_REGISTRY_ENABLED
+#define VPP_JIT_REGISTRY_ENABLED 1
+#endif
 .text
 .p2align 4
 .macro JIT_ARG1 value
@@ -46,8 +52,18 @@ vpp_native_jit_service:
     movl %esi, %r12d
     movl %edx, %r13d
 #endif
+    cmpl $21, -64(%rbp)
+    je .Lvpp_jit_file_new
+    cmpl $22, -64(%rbp)
+    je .Lvpp_jit_file_new
     cmpl $10, -64(%rbp)
     je .Lvpp_jit_staging_new
+    cmpl $18, -64(%rbp)
+    je .Lvpp_jit_staging_new
+    cmpl $19, -64(%rbp)
+    je .Lvpp_jit_lookup
+    cmpl $20, -64(%rbp)
+    je .Lvpp_jit_lookup
     cmpl $11, -64(%rbp)
     jl 1f
     cmpl $16, -64(%rbp)
@@ -71,21 +87,19 @@ vpp_native_jit_service:
 .Lvpp_jit_lookup:
     testl %r12d, %r12d
     jle .Lvpp_jit_invalid
-    leaq vpp_jit_slots(%rip), %rbx
-    movl $64, %eax
-.Lvpp_jit_find:
-    cmpl %r12d, 16(%rbx)
-    je .Lvpp_jit_found
-    addq $32, %rbx
-    decl %eax
-    jne .Lvpp_jit_find
-    jmp .Lvpp_jit_invalid
-.Lvpp_jit_found:
-    movl vpp_jit_guest_scope(%rip), %eax
-    cmpl %eax, 28(%rbx)
-    jne .Lvpp_jit_invalid
+    movl %r12d, %eax
+    call .Ljit_find_owned
+    testq %rax, %rax
+    jz .Lvpp_jit_invalid
+    movq %rax, %rbx
     cmpl $3, -64(%rbp)
     je .Lvpp_jit_release
+    cmpl $18, 20(%rbx)
+    je .Lvpp_jit_data
+    cmpl $21, 20(%rbx)
+    je .Lvpp_jit_data
+    cmpl $22, 20(%rbx)
+    je .Lvpp_jit_data
     cmpl $10, 20(%rbx)
     je .Lvpp_jit_staging
     cmpl $10, -64(%rbp)
@@ -199,6 +213,7 @@ vpp_native_jit_service:
 1:  addq $16, %r14
     decl %ebx
     jne .Lvpp_jit_program_close_files
+    call vpp_native_jit_guest_end
 #ifdef _WIN32
     movq %r12, %rcx
 #else
@@ -212,7 +227,7 @@ vpp_native_jit_service:
     call VirtualFree
 #else
     movq %rax, %rdi
-    movl $135271424, %esi
+    movl $269489152, %esi
     movl $11, %eax
     syscall
 #endif
@@ -241,12 +256,8 @@ vpp_native_jit_service:
     cmpl $(VPP_ARENA_SIZE - 12), %r13d
 #endif
     ja .Lvpp_jit_invalid
-#ifdef _WIN32
     call vpp_native_memory_current
     movq %rax, %r15
-#else
-    movq vpp_native_arena_base(%rip), %r15
-#endif
     testq %r15, %r15
     je .Lvpp_jit_invalid
     movl %r13d, %eax
@@ -268,6 +279,122 @@ vpp_native_jit_service:
 #else
     movl $2, %eax
 #endif
+    jmp .Lvpp_jit_done
+// File offsets use a portable 64 KiB alignment. Reject out-of-file ranges
+// before mapping and never extend the file as a side effect of mapping.
+.Lvpp_jit_file_new:
+    testl %r12d, %r12d
+    js .Lvpp_jit_invalid
+    JIT_ARG1 %r13d
+    call vpp_native_bytes_length
+    cmpl $8, %eax
+    jne .Lvpp_jit_invalid
+    JIT_ARG1 %r13d
+    JIT_ARG2 $0
+    call vpp_native_bytes_load_i32
+    testl %eax, %eax
+    js .Lvpp_jit_invalid
+    testl $65535, %eax
+    jne .Lvpp_jit_invalid
+    movl %eax, %r15d
+    JIT_ARG1 %r13d
+    JIT_ARG2 $4
+    call vpp_native_bytes_load_i32
+    testl %eax, %eax
+    jle .Lvpp_jit_invalid
+    cmpl $16777216, %eax
+    ja .Lvpp_jit_invalid
+    movl %eax, %r14d
+    addl %r15d, %eax
+    js .Lvpp_jit_invalid
+    movl %eax, -80(%rbp)
+#ifdef _WIN32
+    JIT_ARG1 %r12d
+    call _get_osfhandle
+    cmpq $-1, %rax
+    je .Lvpp_jit_resource
+    movq %rax, -104(%rbp)
+    movq %rax, %rcx
+    leaq -120(%rbp), %rdx
+    call GetFileSizeEx
+    testl %eax, %eax
+    jz .Lvpp_jit_resource
+    movl -80(%rbp), %eax
+    cmpq %rax, -120(%rbp)
+    jl .Lvpp_jit_invalid
+#else
+    movl %r12d, %edi
+    subq $160, %rsp
+    movq %rsp, %rsi
+    movl $5, %eax              // Linux x86-64 fstat
+    syscall
+    movl 24(%rsp), %ecx
+    movq 48(%rsp), %rdx
+    addq $160, %rsp
+    testq %rax, %rax
+    jne .Lvpp_jit_resource
+    andl $0xf000, %ecx
+    cmpl $0x8000, %ecx
+    jne .Lvpp_jit_invalid
+    movl -80(%rbp), %eax
+    cmpq %rax, %rdx
+    jl .Lvpp_jit_invalid
+#endif
+    call .Ljit_reserve_slot
+    testq %rax, %rax
+    jz .Lvpp_jit_resource
+    movq %rax, %rbx
+#ifdef _WIN32
+    movq -104(%rbp), %rcx
+    xorl %edx, %edx
+    movl $2, %r8d              // PAGE_READONLY
+    cmpl $22, -64(%rbp)
+    jne 1f
+    movl $4, %r8d              // PAGE_READWRITE
+1:  xorl %r9d, %r9d
+    movq $0, 32(%rsp)          // maximum size = existing file
+    movq $0, 40(%rsp)
+    call CreateFileMappingW
+    testq %rax, %rax
+    jz .Lvpp_jit_abandon_slot
+    movq %rax, -104(%rbp)
+    movq %rax, %rcx
+    movl $4, %edx              // FILE_MAP_READ
+    cmpl $22, -64(%rbp)
+    jne 2f
+    movl $2, %edx              // FILE_MAP_WRITE
+2:  xorl %r8d, %r8d
+    movl %r15d, %r9d
+    movq %r14, 32(%rsp)
+    call MapViewOfFile
+    movq %rax, %r15
+    movq -104(%rbp), %rcx
+    call CloseHandle
+    testq %r15, %r15
+    jz .Lvpp_jit_abandon_slot
+#else
+    xorl %edi, %edi
+    movl %r14d, %esi
+    movl $1, %edx              // PROT_READ
+    cmpl $22, -64(%rbp)
+    jne 1f
+    movl $3, %edx              // PROT_READ | PROT_WRITE
+1:  movl $1, %r10d             // MAP_SHARED
+    movl %r12d, %r8d
+    movq %r15, %r9
+    movl $9, %eax
+    syscall
+    cmpq $-4095, %rax
+    jae .Lvpp_jit_abandon_slot
+    movq %rax, %r15
+#endif
+    movq %r15, (%rbx)
+    movl %r14d, 8(%rbx)
+    movl $0, 12(%rbx)
+    movl -64(%rbp), %ecx
+    movl %ecx, 20(%rbx)
+    movl %r14d, 24(%rbx)
+    movl 16(%rbx), %eax
     jmp .Lvpp_jit_done
 .Lvpp_jit_publish:
     JIT_ARG1 %r12d
@@ -296,27 +423,22 @@ vpp_native_jit_service:
     jne .Lvpp_jit_invalid
     movl %r13d, %r14d
 .Lvpp_jit_staging_new:
-    // Capacity is independent of the four public byte handles.
+    // Capacity is independent of the raw byte handles.
     cmpl $10, -64(%rbp)
+    je 1f
+    cmpl $18, -64(%rbp)
     jne .Lvpp_jit_size_ready
+1:
     testl %r12d, %r12d
     jle .Lvpp_jit_invalid
     cmpl $16777216, %r12d
     ja .Lvpp_jit_invalid
     movl %r12d, %r14d
 .Lvpp_jit_size_ready:
-    cmpl $0x7fffffff, vpp_jit_next(%rip)
-    je .Lvpp_jit_resource
-    leaq vpp_jit_slots(%rip), %rbx
-    movl $64, %eax
-.Lvpp_jit_empty:
-    cmpq $0, (%rbx)
-    je .Lvpp_jit_allocate
-    addq $32, %rbx
-    decl %eax
-    jne .Lvpp_jit_empty
-    jmp .Lvpp_jit_resource
-.Lvpp_jit_allocate:
+    call .Ljit_reserve_slot
+    testq %rax, %rax
+    jz .Lvpp_jit_resource
+    movq %rax, %rbx
 #ifdef _WIN32
     xorl %ecx, %ecx
     movl %r14d, %edx
@@ -324,7 +446,7 @@ vpp_native_jit_service:
     movl $4, %r9d
     call VirtualAlloc
     testq %rax, %rax
-    je .Lvpp_jit_resource
+    je .Lvpp_jit_abandon_slot
 #else
     xorl %edi, %edi
     movl %r14d, %esi
@@ -335,21 +457,21 @@ vpp_native_jit_service:
     movl $9, %eax
     syscall
     cmpq $-4095, %rax
-    jae .Lvpp_jit_resource
+    jae .Lvpp_jit_abandon_slot
 #endif
     movq %rax, %r15
     cmpl $10, -64(%rbp)
+    je 2f
+    cmpl $18, -64(%rbp)
     jne 1f
-    incl vpp_jit_next(%rip)
-    movl vpp_jit_next(%rip), %eax
+2:
+    movl 16(%rbx), %eax
     movq %r15, (%rbx)
     movl %r14d, 8(%rbx)
     movl $0, 12(%rbx)
-    movl %eax, 16(%rbx)
-    movl $10, 20(%rbx)
+    movl -64(%rbp), %ecx
+    movl %ecx, 20(%rbx)
     movl %r14d, 24(%rbx)
-    movl vpp_jit_guest_scope(%rip), %ecx
-    movl %ecx, 28(%rbx)
     jmp .Lvpp_jit_done
 1:  movl $0, -80(%rbp)
 .Lvpp_jit_copy:
@@ -413,16 +535,12 @@ vpp_native_jit_service:
     testq %rax, %rax
     jne .Lvpp_jit_rollback
 #endif
-    incl vpp_jit_next(%rip)
-    movl vpp_jit_next(%rip), %eax
+    movl 16(%rbx), %eax
     movq %r15, (%rbx)
     movl %r14d, 8(%rbx)
-    movl %eax, 16(%rbx)
     movl -64(%rbp), %ecx
     movl %ecx, 20(%rbx)
     movl $0, 24(%rbx)
-    movl vpp_jit_guest_scope(%rip), %ecx
-    movl %ecx, 28(%rbx)
     jmp .Lvpp_jit_done
 .Lvpp_jit_rollback:
 #ifdef _WIN32
@@ -436,9 +554,33 @@ vpp_native_jit_service:
     movl $11, %eax
     syscall
 #endif
+.Lvpp_jit_abandon_slot:
+    movq %rbx, %rax
+    call .Ljit_free_slot
     jmp .Lvpp_jit_resource
 // 11 append word, 12 append byte, 13 read byte, 14 read word,
 // 15 patch word from byte packet [offset,value], 16 seal(image size).
+// Anonymous mappings are never executable. Offsets and values are i32 only.
+.Lvpp_jit_data:
+    movq (%rbx), %r15
+    cmpl $19, -64(%rbp)
+    je .Lvpp_jit_data_read
+    cmpl $20, -64(%rbp)
+    jne .Lvpp_jit_invalid
+    cmpl $21, 20(%rbx)
+    je .Lvpp_jit_invalid
+    movl %r13d, %eax
+    shrl $8, %eax
+    cmpl 8(%rbx), %eax
+    jae .Lvpp_jit_invalid
+    movb %r13b, (%r15,%rax)
+    xorl %eax, %eax
+    jmp .Lvpp_jit_done
+.Lvpp_jit_data_read:
+    cmpl 8(%rbx), %r13d
+    jae .Lvpp_jit_invalid
+    movzbl (%r15,%r13), %eax
+    jmp .Lvpp_jit_done
 .Lvpp_jit_staging:
     movq (%rbx), %r15
     movl 12(%rbx), %r14d
@@ -570,10 +712,19 @@ vpp_native_jit_service:
 #endif
 .Lvpp_jit_release:
 #ifdef _WIN32
+    cmpl $21, 20(%rbx)
+    je .Lvpp_jit_release_view
+    cmpl $22, 20(%rbx)
+    je .Lvpp_jit_release_view
     movq (%rbx), %rcx
     xorl %edx, %edx
     movl $0x8000, %r8d
     call VirtualFree
+    jmp .Lvpp_jit_release_check
+.Lvpp_jit_release_view:
+    movq (%rbx), %rcx
+    call UnmapViewOfFile
+.Lvpp_jit_release_check:
     testl %eax, %eax
     je .Lvpp_jit_resource
 #else
@@ -587,11 +738,8 @@ vpp_native_jit_service:
     testq %rax, %rax
     jne .Lvpp_jit_resource
 #endif
-    movq $0, (%rbx)
-    movl $0, 16(%rbx)
-    movl $0, 20(%rbx)
-    movl $0, 24(%rbx)
-    movl $0, 28(%rbx)
+    movq %rbx, %rax
+    call .Ljit_free_slot
     xorl %eax, %eax
     jmp .Lvpp_jit_done
 .Lvpp_jit_address:
@@ -767,6 +915,8 @@ vpp_native_jit_service:
     je .Lvpp_jit_abi_86
     cmpl $87, %r12d
     je .Lvpp_jit_abi_87
+    cmpl $88, %r12d
+    je .Lvpp_jit_abi_88
     jmp .Lvpp_jit_invalid
 .Lvpp_jit_abi_14:
     leaq vpp_native_argc(%rip), %r15
@@ -1006,6 +1156,9 @@ vpp_native_jit_service:
 .Lvpp_jit_abi_87:
     leaq vpp_native_os_seek(%rip), %r15
     jmp .Lvpp_jit_save_address
+.Lvpp_jit_abi_88:
+    leaq vpp_native_jit_service(%rip), %r15
+    jmp .Lvpp_jit_save_address
 .Lvpp_jit_save_address:
     JIT_ARG1 %r13d
     JIT_ARG2 $0
@@ -1035,7 +1188,173 @@ vpp_native_jit_service:
     popq %rbx
     popq %rbp
     ret
-// Internal lookup; no user-visible raw pointer return.
+// Host-only segmented table: 64 stable 48-byte slots, a next pointer and
+// reserved-slot count. Offset 28 stores the slot index, offset 32 holds the
+// owning arena, and offset 40 links the free FIFO.
+.Ljit_lock:
+    movl $1, %r10d
+1:  xchgl %r10d, vpp_jit_lock(%rip)
+    testl %r10d, %r10d
+    jz 2f
+    pause
+    jmp 1b
+2:  ret
+.Ljit_unlock:
+    movl $0, vpp_jit_lock(%rip)
+    ret
+
+.Ljit_reserve_slot:
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    subq $32, %rsp
+    call vpp_native_memory_base
+    testq %rax, %rax
+    jz .Ljit_reserve_failed
+    movq %rax, %r12
+    call .Ljit_lock
+    cmpl $0x7fffffff, vpp_jit_next(%rip)
+    je .Ljit_reserve_unlock_failed
+    leaq vpp_jit_free_head(%rip), %r13
+    movq (%r13), %rax
+    testq %rax, %rax
+    jnz .Ljit_reserve_pop
+#ifdef _WIN32
+    xorl %ecx, %ecx
+    movl $3088, %edx
+    movl $0x3000, %r8d
+    movl $4, %r9d
+    call VirtualAlloc
+    testq %rax, %rax
+    jz .Ljit_reserve_unlock_failed
+#else
+    xorl %edi, %edi
+    movl $3088, %esi
+    movl $3, %edx
+    movl $0x22, %r10d
+    movq $-1, %r8
+    xorl %r9d, %r9d
+    movl $9, %eax
+    syscall
+    cmpq $-4095, %rax
+    jae .Ljit_reserve_unlock_failed
+#endif
+    movq vpp_jit_segments(%rip), %r10
+    movq %r10, 3072(%rax)
+    movq %rax, vpp_jit_segments(%rip)
+    movq %rax, (%r13)
+    movq %rax, %r10
+    movl $63, %r11d
+    xorl %edx, %edx
+1:  movl %edx, 28(%r10)
+    incl %edx
+    leaq 48(%r10), %rbx
+    movq %rbx, 40(%r10)
+    movq %rbx, %r10
+    decl %r11d
+    jnz 1b
+    movl %edx, 28(%r10)
+    movq %r10, 8(%r13)
+.Ljit_reserve_pop:
+    movq 40(%rax), %r10
+    movq %r10, (%r13)
+    testq %r10, %r10
+    jnz 1f
+    movq $0, 8(%r13)
+1:  movq $0, 40(%rax)
+    incl vpp_jit_next(%rip)
+    movl vpp_jit_next(%rip), %r10d
+    movl %r10d, 16(%rax)
+    movq %r12, 32(%rax)
+    movl 28(%rax), %r10d
+    imulq $48, %r10, %r10
+    movq %rax, %r11
+    subq %r10, %r11
+    incl 3080(%r11)
+    call .Ljit_unlock
+    jmp .Ljit_reserve_done
+.Ljit_reserve_unlock_failed:
+    call .Ljit_unlock
+.Ljit_reserve_failed:
+    xorl %eax, %eax
+.Ljit_reserve_done:
+    addq $32, %rsp
+    popq %r13
+    popq %r12
+    popq %rbx
+    ret
+
+// Private convention: RAX holds the slot. Only the owner may release it.
+.Ljit_free_slot:
+    call .Ljit_lock
+    movl 28(%rax), %r10d
+    imulq $48, %r10, %r10
+    movq %rax, %r11
+    subq %r10, %r11
+    decl 3080(%r11)
+    movq $0, (%rax)
+    movq $0, 8(%rax)
+    movq $0, 16(%rax)
+    movl $0, 24(%rax)
+    movq $0, 32(%rax)
+    movq $0, 40(%rax)
+    leaq vpp_jit_free_head(%rip), %r10
+    movq 8(%r10), %r11
+    testq %r11, %r11
+    jz 1f
+    movq %rax, 40(%r11)
+    jmp 2f
+1:  movq %rax, (%r10)
+2:  movq %rax, 8(%r10)
+    jmp .Ljit_unlock
+
+// EAX is ID, or zero to find any mapping owned by the current arena.
+.Ljit_find_owned:
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    subq $32, %rsp
+    movl %eax, %ebx
+    call vpp_native_memory_current
+    testq %rax, %rax
+    jz .Ljit_find_missing
+    movq %rax, %r12
+    call .Ljit_lock
+    movq vpp_jit_segments(%rip), %r13
+.Ljit_find_segment:
+    testq %r13, %r13
+    jz .Ljit_find_unlock_missing
+    cmpl $0, 3080(%r13)
+    je .Ljit_find_next_segment
+    movq %r13, %rax
+    movl $64, %r11d
+.Ljit_find_record:
+    cmpq %r12, 32(%rax)
+    jne 1f
+    testl %ebx, %ebx
+    jz .Ljit_find_return
+    cmpl %ebx, 16(%rax)
+    je .Ljit_find_return
+1:  addq $48, %rax
+    decl %r11d
+    jnz .Ljit_find_record
+.Ljit_find_next_segment:
+    movq 3072(%r13), %r13
+    jmp .Ljit_find_segment
+.Ljit_find_unlock_missing:
+    xorl %eax, %eax
+.Ljit_find_return:
+    call .Ljit_unlock
+    jmp .Ljit_find_done
+.Ljit_find_missing:
+    xorl %eax, %eax
+.Ljit_find_done:
+    addq $32, %rsp
+    popq %r13
+    popq %r12
+    popq %rbx
+    ret
+
 .globl vpp_native_jit_image
 vpp_native_jit_image:
 #ifdef _WIN32
@@ -1045,60 +1364,53 @@ vpp_native_jit_image:
 #endif
     testl %eax, %eax
     jle 3f
-    leaq vpp_jit_slots(%rip), %r10
-    movl $64, %r11d
-1:  cmpl 16(%r10), %eax
-    je 2f
-    addq $32, %r10
-    decl %r11d
-    jne 1b
-    jmp 3f
-2:  cmpl $5, 20(%r10)
+    subq $40, %rsp
+    call .Ljit_find_owned
+    addq $40, %rsp
+    testq %rax, %rax
+    jz 3f
+    cmpl $5, 20(%rax)
     jne 3f
-    movl 8(%r10), %edx
-    movq (%r10), %rax
+    movl 8(%rax), %edx
+    movq (%rax), %rax
     ret
 3:  xorl %eax, %eax
     xorl %edx, %edx
     ret
-// Scope guest mappings separately from the compiler's published images.
 .globl vpp_native_jit_guest_begin
 vpp_native_jit_guest_begin:
-    movl vpp_jit_next(%rip), %eax
-    incl %eax
-    movl %eax, vpp_jit_guest_scope(%rip)
     ret
 .globl vpp_native_jit_guest_end
 vpp_native_jit_guest_end:
     pushq %rbx
-    pushq %r12
-    pushq %r13
     subq $32, %rsp
-    leaq vpp_jit_slots(%rip), %rbx
-    movl $64, %r12d
 .Lvpp_jit_guest_cleanup:
-    movl vpp_jit_guest_scope(%rip), %eax
-    cmpl %eax, 28(%rbx)
-    jne 1f
+    xorl %eax, %eax
+    call .Ljit_find_owned
+    testq %rax, %rax
+    jz .Lvpp_jit_guest_done
+    movq %rax, %rbx
     JIT_ARG1 $3
     JIT_ARG2 16(%rbx)
     JIT_ARG3 $0
     call vpp_native_jit_service
-1:  addq $32, %rbx
-    decl %r12d
-    jne .Lvpp_jit_guest_cleanup
-    movl $0, vpp_jit_guest_scope(%rip)
+    testl %eax, %eax
+    jz .Lvpp_jit_guest_cleanup
+    // Revoke ownership even if OS unmapping fails.
+    call .Ljit_lock
+    movq $0, 32(%rbx)
+    call .Ljit_unlock
+    jmp .Lvpp_jit_guest_cleanup
+.Lvpp_jit_guest_done:
     addq $32, %rsp
-    popq %r13
-    popq %r12
     popq %rbx
     ret
 .bss
 .p2align 3
-vpp_jit_guest_scope: .zero 4
-.p2align 3
-vpp_jit_slots: .zero 2048
+vpp_jit_segments: .zero 8
+vpp_jit_free_head: .zero 16
 vpp_jit_next: .zero 4
+vpp_jit_lock: .zero 4
 .text
 .purgem JIT_ARG1
 .purgem JIT_ARG2

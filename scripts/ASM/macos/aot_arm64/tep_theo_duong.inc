@@ -11,7 +11,7 @@
     cmp w19, #0
     b.lt Lduong_loi
     mov w9, #0x400
-    movk w9, #0x810, lsl #16 // Kích thước vùng nhớ trừ 4096
+    movk w9, #0x1010, lsl #16 // Kích thước vùng nhớ trừ 4096
     cmp w19, w9
     b.hi Lduong_loi
     add x20, x0, w19, uxtw

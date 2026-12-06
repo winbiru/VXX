@@ -4,7 +4,7 @@
 #if !defined(__linux__) || !defined(__x86_64__)
 #error Bộ thực thi độc lập chỉ hỗ trợ Linux x86-64
 #endif
-#define VPP_LINUX_ARENA_SIZE 135271424
+#define VPP_LINUX_ARENA_SIZE 269489152
 #define VPP_LINUX_PATH_MAX 4096
 
 #include "thuc_thi_x86_64/bo_nho.inc"

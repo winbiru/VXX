@@ -16,10 +16,30 @@ hàm vm_worker_callable(state, callable) {
     nếu (vm_tag(callable) == 1) { trả về vm_number(callable); };
     trả về -1;
 };
+// Worker tokens are transferable within a root. A root epoch and a
+// packed slot and generation identify the worker across independent arenas.
+hàm vm_worker_token_id(token) {
+    nếu (vm_tag(token) != 22 || (vm_get(token, 1) & -268435456) != -2147483648) { trả về -1; };
+    biến epoch = máy worker thô(13, 0, 0);
+    nếu (epoch == 0 || epoch == -1 || vm_get(token, 2) != epoch) { trả về -1; };
+    trả về vm_resource_index(token);
+};
 hàm vm_worker_spawn(state, callable, args) {
     nếu (máy worker thô(0, 0, 0) != 1) { trả về vm_worker_error("thread_vm_spawn: worker không được hỗ trợ"); };
+    biến managed = vm_tag(args) == 6;
+    biến token = 0; biến epoch = 0;
+    nếu (managed) {
+        epoch = máy worker thô(13, 0, 0);
+        nếu (epoch == 0 || epoch == -1) { trả về vm_worker_error("thread_vm_spawn: thiếu thế hệ worker"); };
+        token = vm_alloc(16, 0); nếu (token == 0) { trả về 0; };
+    };
     biến id = vm_worker_callable(state, callable);
-    nếu (id < 0 || id >= vm_get(vm_get(state, 1), 1) || vm_tag(args) != 4) { trả về vm_worker_error("thread_vm_spawn: callback hoặc đối số không hợp lệ"); };
+    nếu (id < 0 || id >= vm_get(vm_get(state, 1), 1) || (vm_tag(args) != 4 && !managed)) { trả về vm_worker_error("thread_vm_spawn: callback hoặc đối số không hợp lệ"); };
+    nếu (managed) {
+        biến list = vm_vector(4); nếu (list == 0) { trả về 0; };
+        lặp(i = 0; i < vm_get(args, 1); i++) { vm_append(list, vm_at(args, i)); };
+        args = list;
+    };
     biến bundle = vm_vector(4);
     nếu (bundle == 0) { trả về 0; };
     vm_append(bundle, vm_get(state, 0)); vm_append(bundle, vm_get(state, 1)); vm_append(bundle, vm_get(state, 2));
@@ -33,6 +53,11 @@ hàm vm_worker_spawn(state, callable, args) {
     biến handle = máy worker thô(1, packet, vm_get(packet, 1));
     vm_release_owned(packet);
     nếu (handle <= 0) { trả về vm_worker_error("thread_vm_spawn: không thể tạo worker"); };
+    nếu (managed) {
+        nếu (handle > 268435455) { máy worker thô(3, handle, 0); trả về vm_worker_error("thread_vm_spawn: hết slot worker"); };
+        vm_set(token, 0, 22); vm_set(token, 1, -2147483648 | handle); vm_set(token, 2, epoch);
+        trả về token;
+    };
     trả về vm_int(handle);
 };
 // Decoder must not allocate across the input snapshot before it is consumed.
@@ -63,9 +88,9 @@ hàm vm_worker_finish(state, result) {
         vm_set(4198464, 1, 0); packet = vm_worker_graph_pack(vm_text(reason), 0);
     };
     nếu (vm_get(4198464, 1) != 0) { packet = 0; };
-    vm_socket_close_all(state); vm_process_close_all(state); vm_dir_close_all(state);
+    vm_resource_close_all(state);
     biến provider = vm_get(4198464, 4);
-    vm_socket_close_all(provider); vm_process_close_all(provider); vm_dir_close_all(provider);
+    vm_resource_close_all(provider);
     nếu (packet == 0) { trả về -1; };
     nếu (error != 0) { trả về 0 - packet; };
     trả về packet;
@@ -113,6 +138,12 @@ hàm vm_worker_wait(handle, timeout) {
     biến begin = máy worker thô(6, handle, 0);
     nếu (begin == -2) { trả về vm_worker_error("thread_vm_wait: phát hiện vòng đợi giữa các worker"); };
     nếu (begin != 0) { trả về vm_worker_error("thread_vm_wait: mã worker không hợp lệ"); };
+    // Keep the dependency registered until the entire snapshot has been copied.
+    biến snapshot = vm_worker_wait_snapshot(handle, timeout);
+    máy worker thô(7, 0, 0);
+    trả về snapshot;
+};
+hàm vm_worker_wait_snapshot(handle, timeout) {
     biến status = máy worker thô(2, handle, 0);
     biến start = 0; biến now = 0;
     // Chờ vô hạn, poll và worker đã kết thúc không cần bộ đệm đồng hồ.
@@ -128,7 +159,6 @@ hàm vm_worker_wait(handle, timeout) {
         status = máy worker thô(2, handle, 0);
         nếu (timeout > 0) { left = vm_worker_remaining(start, now, timeout); };
     };
-    máy worker thô(7, 0, 0);
     nếu (start != 0) { vm_release_owned(start); };
     nếu (now != 0) { vm_release_owned(now); };
     nếu (vm_worker_cancel_point() || vm_get(4198464, 1) != 0) { trả về 0; };
@@ -169,9 +199,18 @@ hàm vm_worker_wait(handle, timeout) {
 hàm vm_worker_host(state, op, a, b) {
     nếu (vm_worker_cancel_point()) { trả về 0; };
     nếu (op == 139) { trả về vm_worker_spawn(state, a, b); };
-    nếu (vm_tag(a) != 1) { trả về vm_worker_error("thread_vm: cần số nguyên"); };
-    biến handle = vm_number(a);
-    nếu (op == 143) { trả về vm_worker_pause(handle); };
+    nếu (op == 143) {
+        nếu (vm_tag(a) != 1) { trả về vm_worker_error("thread_vm: cần số nguyên"); };
+        trả về vm_worker_pause(vm_number(a));
+    };
+    biến handle = -1;
+    nếu (vm_tag(a) == 1) { handle = vm_number(a); }
+    hoặc { handle = vm_worker_token_id(a); };
+    nếu (op == 247) {
+        nếu (handle <= 0) { trả về vm_int(-1); };
+        trả về vm_int(máy worker thô(14, handle, 0));
+    };
+    nếu (handle <= 0) { trả về vm_worker_error("thread_vm: mã worker không hợp lệ"); };
     nếu (op == 140) {
         nếu (vm_tag(b) != 1) { trả về vm_worker_error("thread_vm_wait: cần timeout số nguyên"); };
         trả về vm_worker_wait(handle, vm_number(b));

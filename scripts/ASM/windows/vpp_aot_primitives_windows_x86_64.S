@@ -10,9 +10,12 @@
 #else
 #define RT_TARGET(x) PUBLIC(x)
 #endif
-#define VPP_ARENA_SIZE 135271424
+#define VPP_ARENA_SIZE 269489152
 
 #include "aot_x86_64/bo_nho.inc"
+#ifndef VPP_JIT_DISABLED
+#define VPP_JIT_REGISTRY_ENABLED 1
+#endif
 #ifdef VPP_WINDOWS_I32_BOOTSTRAP
 #if !VPP_NATIVE_RUNTIME_STACK_ABI || !defined(VPP_JIT_DISABLED) || defined(VPP_STANDALONE_VM_WORKER)
 #error VPP_WINDOWS_I32_BOOTSTRAP requires the restricted i32 PE boundary

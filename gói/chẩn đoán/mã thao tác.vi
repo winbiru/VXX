@@ -219,11 +219,37 @@
 // 233: OP_VM_MACHINE_FILE_PWRITE
 // 234: OP_VM_MACHINE_FILE_SYNC
 // 235: OP_VM_MACHINE_DIRECTORY_SYNC
+// 236: OP_VM_BUFFER_NEW
+// 237: OP_VM_BUFFER_LENGTH
+// 238: OP_VM_BUFFER_GET
+// 239: OP_VM_BUFFER_SET
+// 240: OP_VM_BUFFER_RESIZE
+// 241: OP_VM_BUFFER_CLOSE
+// 242: OP_VM_MAPPING_NEW
+// 243: OP_VM_MAPPING_LENGTH
+// 244: OP_VM_MAPPING_GET
+// 245: OP_VM_MAPPING_SET
+// 246: OP_VM_MAPPING_CLOSE
+// 247: OP_VM_THREAD_RELEASE
+// 248: OP_VM_MAPPING_FILE
 nhập giải nén.*;
 
 hàm chẩn đoán tên mã thao tác(mã) {
+    nếu (mã == 236) { trả về "OP_VM_BUFFER_NEW"; };
+    nếu (mã == 237) { trả về "OP_VM_BUFFER_LENGTH"; };
+    nếu (mã == 238) { trả về "OP_VM_BUFFER_GET"; };
+    nếu (mã == 239) { trả về "OP_VM_BUFFER_SET"; };
+    nếu (mã == 240) { trả về "OP_VM_BUFFER_RESIZE"; };
+    nếu (mã == 241) { trả về "OP_VM_BUFFER_CLOSE"; };
+    nếu (mã == 242) { trả về "OP_VM_MAPPING_NEW"; };
+    nếu (mã == 243) { trả về "OP_VM_MAPPING_LENGTH"; };
+    nếu (mã == 244) { trả về "OP_VM_MAPPING_GET"; };
+    nếu (mã == 245) { trả về "OP_VM_MAPPING_SET"; };
+    nếu (mã == 246) { trả về "OP_VM_MAPPING_CLOSE"; };
+    nếu (mã == 247) { trả về "OP_VM_THREAD_RELEASE"; };
+    nếu (mã == 248) { trả về "OP_VM_MAPPING_FILE"; };
     biến kết quả = -1;
-    nếu (mã >= 0 && mã <= 235) {
+    nếu (mã >= 0 && mã <= 248) {
     biến bảng = byte mới();
     nếu (bảng <= 0) { trả về -1; };
     chẩn đoán nạp bảng(bảng, 1599098624, 1196314435, 14684416, -1051372972, 1095257600, 29445698, 1095321667);
@@ -282,8 +308,11 @@ hàm chẩn đoán tên mã thao tác(mã) {
     chẩn đoán nạp bảng(bảng, -1786646688, 2049083662, 1431396421, 1614894665, 1124782822, 1616008556, 1393439255);
     chẩn đoán nạp bảng(bảng, 64453441, 1296370772, 233023341, 1430472024, 1111577840, -523128244, 167757213);
     chẩn đoán nạp bảng(bảng, 1230375979, -272338906, 944133205, 1279180821, -1605122106, 860446492, 1381970512);
-    chẩn đoán nạp bảng(bảng, 1357058645, 475258934, -1190310311, -2120176576, 22630991, 899, 0);
-    kết quả = chẩn đoán tra bảng(bảng, 1590, 4212, mã);
+    chẩn đoán nạp bảng(bảng, 1357058645, 475258934, -1190310311, -2120176576, -1051110833, 1430389641, 1095059014);
+    chẩn đoán nạp bảng(bảng, -478050906, 660603396, -1958194105, -1531328764, 631301894, 1755318475, -232433079);
+    chẩn đoán nạp bảng(bảng, -244643004, 551551231, 596601171, -988943870, 63432964, 237463303, -45545147);
+    chẩn đoán nạp bảng(bảng, -788445100, 206369632, 242106693, 65505, 0, 0, 0);
+    kết quả = chẩn đoán tra bảng(bảng, 1667, 4457, mã);
     };
     nếu (kết quả <= 0) { trả về "UNKNOWN_OPCODE"; };
     trả về kết quả;

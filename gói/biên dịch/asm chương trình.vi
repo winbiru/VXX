@@ -30,7 +30,7 @@ hàm công khai biên dịch asm tên nội tại() {
         "OP_VM_SOCKET_TCP_MO", "OP_VM_SOCKET_TLS_NANG_CAP", "OP_VM_SOCKET_UDP_MO", "OP_VM_TAO_THU_MUC",
         "OP_VM_TEN_NEN_TANG", "OP_VM_THOI_GIAN_DON_DIEU_MS", "OP_VM_TIEN_TRINH_CHAY", "OP_VM_XOA_DUONG_DAN",
         "OP_VM_THREAD_SPAWN", "OP_VM_THREAD_WAIT", "OP_VM_THREAD_CANCEL", "OP_VM_THREAD_STATUS",
-        "OP_VM_THREAD_PARK", "OP_VM_TUPLE_FROM_LIST", "OP_VM_TYPE_OF", "OP_VM_IDENTITY_HASH",
+        "OP_VM_THREAD_PARK", "OP_VM_THREAD_RELEASE", "OP_VM_TUPLE_FROM_LIST", "OP_VM_TYPE_OF", "OP_VM_IDENTITY_HASH",
         "OP_VM_LENGTH", "OP_VM_LIST_APPEND", "OP_VM_LIST_REMOVE", "OP_VM_MAP_HAS",
         "OP_VM_MAP_REMOVE", "OP_VM_MAP_KEYS", "OP_VM_STRING_BYTES", "OP_VM_STRING_FROM_BYTES",
         "OP_VM_FLOAT_FROM_BITS", "OP_VM_MACHINE_FILE_OPEN", "OP_VM_MACHINE_FILE_READ", "OP_VM_MACHINE_FILE_WRITE",
@@ -59,6 +59,8 @@ hàm công khai biên dịch asm tên nội tại() {
         "OP_VM_STRING_UTF8_VALID",
         "OP_VM_SCAN_I32_RUN",
         "OP_VM_MACHINE_FILE_PWRITE", "OP_VM_MACHINE_FILE_SYNC", "OP_VM_MACHINE_DIRECTORY_SYNC",
+        "OP_VM_BUFFER_NEW", "OP_VM_BUFFER_LENGTH", "OP_VM_BUFFER_GET", "OP_VM_BUFFER_SET", "OP_VM_BUFFER_RESIZE", "OP_VM_BUFFER_CLOSE",
+        "OP_VM_MAPPING_NEW", "OP_VM_MAPPING_LENGTH", "OP_VM_MAPPING_GET", "OP_VM_MAPPING_SET", "OP_VM_MAPPING_CLOSE", "OP_VM_MAPPING_FILE",
         "OP_VM_STRING_SLICE", "OP_VM_STRING_REPLACE_EXACT", "OP_VM_STRING_BYTE_SLICE"
     ];
     // END native intrinsic opcodes.
@@ -2554,7 +2556,7 @@ hàm công khai biên dịch asm chương trình(dây, bộ ba, compiler = sai, 
     bảng i32["ASM trực tiếp"] = trực tiếp;
     nếu (!compiler) {
         tên kiểu = {"rỗng": 0, "số nguyên": 1, "số thực": 2, "chuỗi": 3,
-            "danh sách": 4, "từ điển": 5, "tuple": 6, "hàm": 7, "lớp": 8, "đối tượng": 9};
+            "danh sách": 4, "từ điển": 5, "tuple": 6, "hàm": 7, "lớp": 8, "đối tượng": 9, "tài nguyên": 10};
         lặp(i = 0; i < độ dài(chuỗi); i = i + 1) {
             loại = lấy từ điển(tên kiểu, chuỗi[i], -1);
             nếu (loại >= 0) { bảng i32["type_kind:" + i] = loại; };

@@ -142,6 +142,9 @@ hàm công khai biên dịch mã thao tác(tên) {
             }
             ca 16: {
                 chọn (tên) {
+                    ca "OP_VM_BUFFER_NEW": { trả về 236; }
+                    ca "OP_VM_BUFFER_GET": { trả về 238; }
+                    ca "OP_VM_BUFFER_SET": { trả về 239; }
                     ca "OP_JUMP_IF_FALSE": { trả về 62; }
                     ca "OP_BIEN_SO_FLOAT": { trả về 79; }
                     ca "OP_GOI_GIAN_TIEP": { trả về 86; }
@@ -154,6 +157,9 @@ hàm công khai biên dịch mã thao tác(tên) {
             }
             ca 17: {
                 chọn (tên) {
+                    ca "OP_VM_MAPPING_NEW": { trả về 242; }
+                    ca "OP_VM_MAPPING_GET": { trả về 244; }
+                    ca "OP_VM_MAPPING_SET": { trả về 245; }
                     ca "OP_PARAM_MAC_DINH": { trả về 87; }
                     ca "OP_DOC_THUOC_TINH": { trả về 94; }
                     ca "OP_GAN_THUOC_TINH": { trả về 95; }
@@ -174,6 +180,8 @@ hàm công khai biên dịch mã thao tác(tên) {
             }
             ca 18: {
                 chọn (tên) {
+                    ca "OP_VM_MAPPING_FILE": { trả về 248; }
+                    ca "OP_VM_BUFFER_CLOSE": { trả về 241; }
                     ca "OP_KET_THUC_CHUYEN": { trả về 37; }
                     ca "OP_GOI_LOI_BAN_DIA": { trả về 215; }
                     ca "OP_GOI_PHUONG_THUC": { trả về 96; }
@@ -190,6 +198,9 @@ hàm công khai biên dịch mã thao tác(tên) {
             }
             ca 19: {
                 chọn (tên) {
+                    ca "OP_VM_MAPPING_CLOSE": { trả về 246; }
+                    ca "OP_VM_BUFFER_LENGTH": { trả về 237; }
+                    ca "OP_VM_BUFFER_RESIZE": { trả về 240; }
                     ca "OP_TEN_BIEN_GIA_TRI": { trả về 61; }
                     ca "OP_THEM_PHUONG_THUC": { trả về 92; }
                     ca "OP_VM_DNS_PHAN_GIAI": { trả về 99; }
@@ -209,6 +220,8 @@ hàm công khai biên dịch mã thao tác(tên) {
             }
             ca 20: {
                 chọn (tên) {
+                    ca "OP_VM_THREAD_RELEASE": { trả về 247; }
+                    ca "OP_VM_MAPPING_LENGTH": { trả về 243; }
                     ca "OP_LON_HON_HOAC_BANG": { trả về 11; }
                     ca "OP_NHO_HON_HOAC_BANG": { trả về 12; }
                     ca "OP_DUNG_CHUONG_TRINH": { trả về 44; }
@@ -592,6 +605,19 @@ hàm công khai biên dịch có mã thao tác(mã) {
         ca 233: { trả về đúng; }
         ca 234: { trả về đúng; }
         ca 235: { trả về đúng; }
+        ca 236: { trả về đúng; }
+        ca 237: { trả về đúng; }
+        ca 238: { trả về đúng; }
+        ca 239: { trả về đúng; }
+        ca 240: { trả về đúng; }
+        ca 241: { trả về đúng; }
+        ca 242: { trả về đúng; }
+        ca 243: { trả về đúng; }
+        ca 244: { trả về đúng; }
+        ca 245: { trả về đúng; }
+        ca 246: { trả về đúng; }
+        ca 247: { trả về đúng; }
+        ca 248: { trả về đúng; }
         mặc định: { trả về sai; }
     }
 };

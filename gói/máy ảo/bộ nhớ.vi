@@ -1,11 +1,161 @@
 // Native i32 V++ only: every memory access is an ASM primitive.
-// Reserve byte slots 4..63. The byte/file runtime keeps slots 0..3.
+// Expanded hosts place raw byte slots 2..63 after the legacy arena.
+// Older bootstrap hosts reserve those slots to avoid the VM header and heap.
 // Header at 4198464; nonmoving managed heap starts at 8388608.
 // Default limit 67000000; native hosts advertise support for 120000000.
 // Allocation-start bitmap [120000000,126975713), heap limit at 127000000.
-// Both are in reserved byte slots, below linker scratch at 134222848.
+// Both are below linker scratch at 134222848.
 hàm vm_get(p, i) { trả về máy đọc số nguyên ba mươi hai bit(p + i * 4); };
 hàm vm_set(p, i, v) { trả về máy ghi số nguyên ba mươi hai bit(p + i * 4, v); };
+// Arena-local registry. Opaque 64-bit handles use tag 22, with type[31:28]
+// and slot[27:0] in the low word, and unsigned per-slot generation in the high word.
+// Each 64-slot segment stores generation, resource, owner and FIFO next (slot+1).
+// Types: 1 byte buffer, 2 file, 3 process, 4 socket/TLS, 5 resolver, 6 directory, 7 OS mapping.
+// Header: segment vector, capacity, queue head, queue tail. No slot wraps.
+// Each arena is confined to its executing thread. Workers use independent
+// arenas; the root-wide worker registry synchronizes its own native records.
+// Scan mode 3 marks only resource and owner fields of a registry segment.
+hàm vm_resource_table() { trả về vm_get(4198464, 29); };
+hàm vm_resource_entry(table, index) {
+    nếu (table == 0 || index < 0 || index >= vm_get(table, 1)) { trả về 0; };
+    biến segment = vm_at(vm_get(table, 0), index >> 6);
+    trả về segment + (index & 63) * 16;
+};
+hàm vm_resource_enqueue(table, index) {
+    biến entry = vm_resource_entry(table, index);
+    vm_set(entry, 3, 0);
+    biến tail = vm_get(table, 3);
+    nếu (tail == 0) { vm_set(table, 2, index + 1); }
+    hoặc { vm_set(vm_resource_entry(table, tail - 1), 3, index + 1); };
+    vm_set(table, 3, index + 1);
+    trả về 0;
+};
+hàm vm_resource_grow(table) {
+    biến count = vm_get(table, 1);
+    nếu (count >= 268435456) { trả về vm_error(3); };
+    biến segment = vm_alloc(1024, 3);
+    nếu (segment == 0) { trả về 0; };
+    vm_append(vm_get(table, 0), segment);
+    nếu (vm_get(4198464, 1) != 0) { vm_release_owned(segment); trả về 0; };
+    vm_set(table, 1, count + 64);
+    lặp(i = count; i < count + 64; i++) { vm_resource_enqueue(table, i); };
+    trả về 1;
+};
+hàm vm_resource_register(state, kind, resource) {
+    nếu (state == 0 || resource == 0 || kind < 1 || kind > 7) { trả về vm_error(2); };
+    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
+    biến table = vm_resource_table();
+    nếu (table == 0) {
+        table = vm_alloc(16, 1); nếu (table == 0) { trả về 0; };
+        biến segments = vm_vector(4); nếu (segments == 0) { vm_release_owned(table); trả về 0; };
+        vm_set(table, 0, segments); vm_set(4198464, 29, table);
+    };
+    nếu (vm_get(table, 2) == 0) { nếu (vm_resource_grow(table) == 0) { trả về 0; }; };
+    biến index = vm_get(table, 2) - 1;
+    biến entry = vm_resource_entry(table, index);
+    biến generation = vm_get(entry, 0) + 1;
+    biến guest = vm_alloc(16, 0); nếu (guest == 0) { trả về 0; };
+    vm_set(guest, 0, 22); vm_set(guest, 1, (kind << 28) | index);
+    vm_set(guest, 2, generation);
+    // No fallible allocation after dequeue: publish only a complete entry.
+    biến next = vm_get(entry, 3); vm_set(table, 2, next);
+    nếu (next == 0) { vm_set(table, 3, 0); };
+    vm_set(entry, 3, 0); vm_set(entry, 0, generation);
+    vm_set(resource, 0, guest); vm_set(entry, 2, state); vm_set(entry, 1, resource);
+    trả về guest;
+};
+hàm vm_resource_index(token) {
+    trả về vm_get(token, 1) & 268435455;
+};
+hàm vm_resource_lookup(state, kind, token) {
+    nếu (state == 0 || kind < 1 || kind > 7 || vm_tag(token) != 22 || (vm_get(token, 1) >> 28) != kind) { trả về 0; };
+    biến entry = vm_resource_entry(vm_resource_table(), vm_resource_index(token));
+    nếu (entry == 0 || vm_get(entry, 2) != state || vm_get(entry, 0) != vm_get(token, 2)) { trả về 0; };
+    biến resource = vm_get(entry, 1);
+    nếu (resource == 0 || vm_get(resource, 0) != token) { trả về 0; };
+    trả về resource;
+};
+hàm vm_resource_release(state, kind, token) {
+    biến resource = vm_resource_lookup(state, kind, token);
+    nếu (resource == 0) { trả về 0; };
+    biến table = vm_resource_table(); biến index = vm_resource_index(token);
+    biến entry = vm_resource_entry(table, index);
+    vm_set(entry, 1, 0); vm_set(entry, 2, 0);
+    nếu (vm_get(entry, 0) != -1) { vm_resource_enqueue(table, index); };
+    trả về resource;
+};
+hàm vm_resource_capacity() {
+    biến table = vm_resource_table(); nếu (table == 0) { trả về 0; };
+    trả về vm_get(table, 1);
+};
+hàm vm_resource_owned(state, kind, index) {
+    biến entry = vm_resource_entry(vm_resource_table(), index);
+    nếu (state == 0 || entry == 0 || vm_get(entry, 2) != state) { trả về 0; };
+    biến resource = vm_get(entry, 1);
+    nếu (resource == 0 || (kind != 0 && (vm_get(vm_get(resource, 0), 1) >> 28) != kind)) { trả về 0; };
+    trả về resource;
+};
+// Managed byte buffers own their backing allocation. A token survives resize,
+// while stale tokens and tokens from other states cannot access the backing.
+hàm vm_buffer_new(state, size) {
+    nếu (size < 0 || size > 31000000) { trả về vm_error(2); };
+    biến capacity = size; nếu (capacity < 16) { capacity = 16; };
+    biến data = vm_alloc(capacity, 0); nếu (data == 0) { trả về 0; };
+    biến resource = vm_alloc(16, 1);
+    nếu (resource == 0) { vm_release_owned(data); trả về 0; };
+    vm_set(resource, 1, data); vm_set(resource, 2, size); vm_set(resource, 3, capacity);
+    biến token = vm_resource_register(state, 1, resource);
+    nếu (token == 0) { vm_release_owned(data); vm_release_owned(resource); };
+    trả về token;
+};
+hàm vm_buffer_resize(state, token, size) {
+    biến resource = vm_resource_lookup(state, 1, token);
+    nếu (resource == 0 || size < 0 || size > 31000000) { trả về -1; };
+    biến old_size = vm_get(resource, 2);
+    biến capacity = vm_get(resource, 3);
+    biến data = vm_get(resource, 1);
+    nếu (size > capacity) {
+        khi (capacity < size) {
+            nếu (capacity > 15500000) { capacity = 31000000; }
+            hoặc { capacity = capacity * 2; };
+        };
+        biến replacement = vm_alloc(capacity, 0);
+        nếu (replacement == 0) { trả về -1; };
+        nếu (old_size > 0 && máy sao chép vùng nhớ(replacement, data, old_size) != 0) {
+            vm_release_owned(replacement); trả về -1;
+        };
+        vm_set(resource, 1, replacement); vm_set(resource, 3, capacity);
+        vm_release_owned(data);
+    } hoặc nếu (size > old_size) {
+        nếu (máy xóa vùng nhớ(data + old_size, size - old_size) != 0) { trả về -1; };
+    };
+    vm_set(resource, 2, size);
+    trả về 0;
+};
+hàm vm_buffer_length(state, token) {
+    biến resource = vm_resource_lookup(state, 1, token);
+    nếu (resource == 0) { trả về -1; };
+    trả về vm_get(resource, 2);
+};
+hàm vm_buffer_get(state, token, index) {
+    biến resource = vm_resource_lookup(state, 1, token);
+    nếu (resource == 0 || index < 0 || index >= vm_get(resource, 2)) { trả về -1; };
+    trả về máy đọc byte(vm_get(resource, 1) + index);
+};
+hàm vm_buffer_set(state, token, index, value) {
+    biến resource = vm_resource_lookup(state, 1, token);
+    nếu (resource == 0 || index < 0 || index >= vm_get(resource, 2) || value < 0 || value > 255) { trả về -1; };
+    trả về máy ghi byte(vm_get(resource, 1) + index, value);
+};
+hàm vm_buffer_close(state, token) {
+    biến resource = vm_resource_release(state, 1, token);
+    nếu (resource == 0) { trả về -1; };
+    vm_release_owned(vm_get(resource, 1)); vm_release_owned(resource);
+    trả về 0;
+};
+hàm vm_buffer_close_all(state) {
+    trả về vm_resource_close_owned(state, 1);
+};
 // 128-byte profiling region after the VM header: four independent CPU timers
 // (start timespec, accumulated seconds/nanoseconds, call count) plus one
 // shared end timespec. Each 64-bit tv_nsec has an unused high i32 word;
@@ -185,7 +335,9 @@ hàm vm_capacity_error(reason, requested, limit) {
     trả về 0;
 };
 hàm vm_init() {
-    lặp(i = 4; i < 64; i++) { vm_set(16 + i * 32, 0, -1); };
+    // Probe through the bounds-checked machine ABI for old seed compatibility.
+    nếu (máy đọc byte(269489151) >= 0) { vm_set(12, 0, 1); }
+    hoặc { lặp(i = 2; i < 64; i++) { vm_set(16 + i * 32, 0, -1); }; };
     lặp(i = 0; i < 32; i++) { vm_set(4198464, i, 0); };
     lặp(i = 0; i < 32; i++) { vm_set(4198592, i, 0); };
     // Linked roots for embedded bytecode calls (after the profiling scratch).
@@ -231,7 +383,7 @@ hàm vm_free_bucket(size) {
 };
 hàm vm_free_slot(bucket) {
     nếu (bucket < 10) { trả về 19 + bucket; };
-    // Slots 29..31 belong to OS resource token counters.
+    // Slot 29 roots the resource registry; slots 30..31 are reserved.
     trả về 66 + bucket - 10;
 };
 hàm vm_free_push(p) {
@@ -329,6 +481,9 @@ hàm vm_collect(root) {
     nếu (vm_get(4198464, 12) == 1) { vm_set(4198464, 15, vm_get(4198464, 15) + 1); };
     biến epoch = vm_get(4198464, 6) + 1;
     nếu (epoch <= 0) { epoch = 1; };
+    // Reserved native diagnostic selectors are no-ops on older hosts.
+    // The trace boundary does not allocate from the guest heap.
+    máy JIT thô(90, epoch, vm_get(4198464, 0));
     vm_set(4198464, 6, epoch);
     vm_set(4198464, 11, 0);
     vm_mark(root, epoch);
@@ -342,6 +497,7 @@ hàm vm_collect(root) {
     vm_mark(vm_get(4198464, 7), epoch);
     vm_mark(vm_get(4198464, 17), epoch);
     vm_mark(vm_get(4198464, 18), epoch);
+    vm_mark(vm_resource_table(), epoch);
     biến end = vm_get(4198464, 0);
     // Trace each reachable block once, independent of reference-chain depth.
     // Header links avoid allocating temporary guest objects during GC.
@@ -355,6 +511,15 @@ hàm vm_collect(root) {
         // con trỏ tới bảng chỉ mục UTF-8; các byte chuỗi không phải con trỏ.
         nếu (kiểu quét == 2) {
             vm_mark(vm_get(object, 3), epoch);
+        } hoặc nếu (kiểu quét == 3) {
+            lặp(i = 0; i < 64; i++) {
+                biến entry = object + i * 16;
+                vm_mark(vm_get(entry, 1), epoch);
+                vm_mark(vm_get(entry, 2), epoch);
+            };
+        } hoặc nếu (kiểu quét == 4) {
+            // Mapping records contain one guest token and three scalars.
+            vm_mark(vm_get(object, 0), epoch);
         } hoặc nếu (kiểu quét == 1) {
             lặp(i = 16; i < vm_get(header, 0); i = i + 4) {
                 vm_mark(máy đọc số nguyên ba mươi hai bit(header + i), epoch);
@@ -393,5 +558,6 @@ hàm vm_collect(root) {
         vm_set(127000000, 1, budget);
     };
     vm_set(4198464, 9, 0);
+    máy JIT thô(91, live, vm_get(4198464, 0));
     trả về 0;
 };

@@ -59,13 +59,16 @@ hàm chính() {
     khẳng định bằng(máy JIT thô(2,mã đã tạo,gói),-1);
     khẳng định bằng(máy JIT thô(3,mã mới,0),0);
     các vùng = [];
-    lặp(i=0;i<64;i++) {
+    lặp(i=0;i<200;i++) {
         h = máy JIT thô(1,mã,0);
         khẳng định đúng(h>0);
         máy ảo thêm cuối danh sách(các vùng,h);
     };
-    khẳng định bằng(máy JIT thô(1,mã,0),-2);
-    lặp(i=0;i<64;i++){ khẳng định bằng(máy JIT thô(3,các vùng[i],0),0); };
+    lặp(i=0;i<200;i++){ khẳng định bằng(máy JIT thô(3,các vùng[i],0),0); };
+    h = máy JIT thô(1,mã,0);
+    khẳng định đúng(h > các vùng[199]);
+    khẳng định bằng(máy JIT thô(2,các vùng[0],gói),-1);
+    khẳng định bằng(máy JIT thô(3,h,0),0);
     byte hủy(mã); byte hủy(gói);
     in "JIT V++ native: PASS";
 };

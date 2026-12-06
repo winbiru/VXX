@@ -312,6 +312,9 @@ vpp_native_os_socket:
 .Lwin_socket_loi:
     call WSAGetLastError
 .Lwin_socket_doi_loi:
+    // Preserve the original Winsock error in the reserved control word.
+    // The guest-facing result remains a portable negative error code.
+    movl %eax, 120(%r15)
     movl $110, %edx
     cmpl $10060, %eax
     je 1f
@@ -323,6 +326,15 @@ vpp_native_os_socket:
     je 1f
     movl $111, %edx
     cmpl $10061, %eax
+    je 1f
+    movl $98, %edx
+    cmpl $10048, %eax
+    je 1f
+    movl $13, %edx
+    cmpl $10013, %eax
+    je 1f
+    movl $22, %edx
+    cmpl $10022, %eax
     je 1f
     movl $5, %edx
 1:  movl %edx, 28(%r15)

@@ -40,6 +40,7 @@ def catalog():
 
 
 def parse(path):
+    """Return sections and (name, n_type, section index, n_value, n_desc) symbols."""
     data = path.read_bytes()
     magic, cpu, subtype, kind, count, _, _, _ = struct.unpack_from('<8I', data)
     assert (magic, cpu, subtype, kind) == (0xfeedfacf, 0x100000c, 0, 1)
@@ -58,21 +59,32 @@ def parse(path):
             for i in range(nsyms):
                 name, kind, sec, desc, value = struct.unpack_from('<IBBHQ', data, symoff + i * 16)
                 name = data[stroff + name:data.index(b'\0', stroff + name, stroff + strsize)].decode()
-                assert desc == 0 and kind in (1, 14, 15)
-                symbols.append((name, kind, sec - 1, value))
+                assert kind in (1, 14, 15, 30, 31) and (desc == 0 or (kind in (14, 15, 30, 31) and desc == 0x20) or (kind in (15, 31) and desc in (0x80, 0xa0)) or (kind == 1 and desc == 0x40))
+                symbols.append((name, kind, sec - 1, value, desc))
         pos += length
     return sections, symbols
 
 
-def oracle(paths, allowed):
-    objects = [parse(path) for path in paths]
+def global_definitions(objects):
     definitions = {}
     for i, (sections, symbols) in enumerate(objects):
-        for name, kind, sec, value in symbols:
-            if kind == 15:
-                assert name not in definitions
-                definitions[name] = (i, sec, value - sections[sec][1])
-    imports = list(dict.fromkeys(name for _, symbols in objects for name, kind, _, _ in symbols
+        for name, kind, sec, value, desc in symbols:
+            if kind not in (15, 31):
+                continue
+            weak = bool(desc & 0x80)
+            previous = definitions.get(name)
+            if previous is not None:
+                assert weak or previous[3], name
+                if weak:
+                    continue
+            definitions[name] = (i, sec, value - sections[sec][1], weak, kind)
+    return definitions
+
+
+def oracle(paths, allowed):
+    objects = [parse(path) for path in paths]
+    definitions = global_definitions(objects)
+    imports = list(dict.fromkeys(name for _, symbols in objects for name, kind, _, _, _ in symbols
                                  if kind == 1 and name not in definitions))
     assert set(imports) <= set(allowed)
     pos, places, layout = 16384, {}, []
@@ -93,16 +105,16 @@ def oracle(paths, allowed):
         if group == 0:
             stub = align(pos, 4)
             pos = stub + len(imports) * 12
-    i, j, offset = definitions['_main']
+    i, j, offset, _, _ = definitions['_main']
     entry = places[i, j] + offset
     summaries = []
     for i, (sections, symbols) in enumerate(objects):
         addresses = []
-        for name, kind, sec, value in symbols:
-            if kind != 1:
+        for name, kind, sec, value, desc in symbols:
+            if kind in (14, 30):
                 addr = places[i, sec] + value - sections[sec][1]
             elif name in definitions:
-                obj, part, offset = definitions[name]
+                obj, part, offset, _, _ = definitions[name]
                 addr = places[obj, part] + offset
             else:
                 addr = stub + imports.index(name) * 12
@@ -137,7 +149,7 @@ def verify(probe, paths, env=None, allowed=None):
 def object_file(path, parts, symbols):
     # Minimal MH_OBJECT producer independent of the compiler and assembler.
     # parts: (group, byte size, alignment exponent, [(offset, type, symbol)])
-    # symbols: (name, kind, section ordinal, section-relative value)
+    # symbols: (name, kind, section ordinal, section-relative value[, n_desc])
     commands_size = 72 + len(parts) * 80 + 24
     data = bytearray(32 + commands_size)
     struct.pack_into('<8I', data, 0, 0xfeedfacf, 0x100000c, 0, 1, 2, commands_size, 0, 0)
@@ -164,10 +176,16 @@ def object_file(path, parts, symbols):
         address += size
     symoff = len(data)
     strings = bytearray(b'\0')
-    for name, kind, section, value in symbols:
+    for name, kind, section, value, *flags in symbols:
+        desc = flags[0] if flags else 0
         index = len(strings)
         strings.extend(name.encode() + b'\0')
-        data.extend(struct.pack('<IBBHQ', index, kind, section, 0,
+        if isinstance(value, str):
+            assert kind in (11, 27) and section == 0
+            target = len(strings)
+            strings.extend(value.encode() + b'\0')
+            value = target
+        data.extend(struct.pack('<IBBHQ', index, kind, section, desc,
                                 value + addresses[section-1] if section else value))
     stroff = len(data)
     data.extend(strings)
@@ -183,7 +201,7 @@ def layout_objects(out):
                                                 (2, 8, 3, [(0, 0, 0)])],
                       [('_main', 15, 1, 0), ('local', 14, 2, 0), ('_helper', 1, 0, 0), ('_write', 1, 0, 0)])
     two = object_file(out / 'layout-runtime.o', [(0, 8, 3, [(0, 2, 2)]), (1, 16, 4, []), (3, 8, 3, [])],
-                      [('_helper', 15, 1, 0), ('local', 14, 2, 0), ('_main', 1, 0, 0)])
+                      [('_helper', 31, 1, 0, 0x20), ('local', 30, 2, 0, 0x20), ('_main', 1, 0, 0)])
     return one, two
 
 
@@ -194,16 +212,24 @@ def smoke(probe, out, env=None):
     bad = object_file(out / 'layout-bad-reloc.o', [(0, 8, 3, [(0, 0, 0)])], [('_main', 15, 1, 0)])
     import_page = object_file(out / 'layout-import-page.o', [(0, 4, 2, [(0, 3, 1)])],
                               [('_main', 15, 1, 0), ('_write', 1, 0, 0)])
+    invalid_desc = [object_file(out / f'layout-invalid-desc-{desc:x}-{kind}.o',
+                                [(0, 4, 2, [])],
+                                [('_main', 15, 1, 0), ('_other', kind, section, 0, desc)])
+                    for desc, kind, section in ((0x80, 14, 1), (0xa0, 30, 1),
+                                                (0x40, 15, 1), (0x20, 1, 0),
+                                                (0x100, 15, 1))]
     for paths, allowed, message in (([one], catalog(), 'không tìm thấy ký hiệu'),
                                     ([one, two], [], 'không tìm thấy ký hiệu'),
                                     ([one, two, two], catalog(), 'ký hiệu trùng'),
                                     ([missing], catalog(), 'thiếu _main'),
                                     ([bad], catalog(), 'relocation chưa hỗ trợ'),
-                                    ([import_page], catalog(), 'relocation chưa hỗ trợ')):
+                                    ([import_page], catalog(), 'relocation chưa hỗ trợ'),
+                                    *(([path], catalog(), 'thuộc tính ký hiệu chưa hỗ trợ')
+                                      for path in invalid_desc)):
         result = subprocess.run(probe_command(probe, '|'.join(allowed), *paths), env=env,
                                 capture_output=True, timeout=probe_timeout(probe, 30))
         assert result.returncode == 1 and message in result.stdout.decode() and not result.stderr, result
-    print('MACH-O LAYOUT REJECTION PASS cases=6', flush=True)
+    print('MACH-O LAYOUT REJECTION PASS cases=11', flush=True)
 
 
 def section_file_offsets(path):
@@ -222,15 +248,14 @@ def patch_oracle(paths, allowed):
     layout, imports, (stub, *_), _ = oracle(paths, allowed)
     placed = {(i, j): start for i, j, _, start, _ in layout}
     objects = [parse(path) for path in paths]
-    globals_ = {name: placed[i, sec] + value - sections[sec][1]
-                for i, (sections, symbols) in enumerate(objects)
-                for name, kind, sec, value in symbols if kind == 15}
+    globals_ = {name: placed[i, sec] + offset
+                for name, (i, sec, offset, _, _) in global_definitions(objects).items()}
     result = []
     for i, (sections, symbols) in enumerate(objects):
         data, offsets = section_file_offsets(paths[i])
-        targets = [placed[i, sec] + value - sections[sec][1] if kind != 1 else
+        targets = [placed[i, sec] + value - sections[sec][1] if kind in (14, 30) else
                    globals_[name] if name in globals_ else stub + imports.index(name) * 12
-                   for name, kind, sec, value in symbols]
+                   for name, kind, sec, value, desc in symbols]
         for j, (_, _, _, _, relocations) in enumerate(sections):
             result.append([i, j, len(relocations)])
             for offset, bits in relocations:
@@ -362,12 +387,9 @@ def executable_smoke(probe, out, env=None, large=False):
         # native symbol auditing, including functions outside _main.
         layout, _, _, _ = oracle(paths, catalog())
         placed = {(i, j): address for i, j, _, address, _ in layout}
-        symbols = {}
-        for i, path in enumerate(paths):
-            parts, entries = parse(path)
-            for name, kind, sec, value in entries:
-                if kind == 15:
-                    symbols[name] = 0x100000000 + placed[i, sec] + value - parts[sec][1]
+        symbols = {name: 0x100000000 + placed[i, sec] + offset
+                   for name, (i, sec, offset, _, kind) in global_definitions([parse(path) for path in paths]).items()
+                   if kind == 15}
         actual = {}
         pos = 32
         for _ in range(struct.unpack_from('<I', raw, 16)[0]):
@@ -414,11 +436,98 @@ def executable_smoke(probe, out, env=None, large=False):
                           [('_main', 15, 1, 0), ('_close', 1, 0, 0),
                            ('_helper', 1, 0, 0), ('local', 14, 2, 0)])
     instructions(program, words)
-    helper = object_file(out / 'exe-helper.o', [(0, 8, 2, [])], [('_helper', 15, 1, 0)])
+    helper = object_file(out / 'exe-helper.o', [(0, 8, 2, [])], [('_helper', 31, 1, 0, 0x20)])
     instructions(helper, [0x52800540, 0xd65f03c0])
     one = link([program, helper], out / 'exe-cross-one', 42)
     two = link([program, helper], out / 'exe-cross-two', 42)
     assert one == two, 'signed executable differs between builds'
+    weak = object_file(out / 'exe-weak.o', [(0, 8, 2, [])], [('_helper', 15, 1, 0, 0x80)])
+    instructions(weak, [0x52800260, 0xd65f03c0])
+    weak_second = object_file(out / 'exe-weak-second.o', [(0, 8, 2, [])], [('_helper', 31, 1, 0, 0xa0)])
+    instructions(weak_second, [0x52800540, 0xd65f03c0])
+    link([program, weak, helper], out / 'exe-weak-strong', 42)
+    link([program, helper, weak], out / 'exe-strong-weak', 42)
+    link([program, weak, weak_second], out / 'exe-weak-first', 19)
+    direct = object_file(out / 'exe-weak-direct.o', [(0, 24, 2, [(4, 2, 1)])],
+                         [('_main', 15, 1, 0), ('_helper', 15, 1, 16, 0x80)])
+    instructions(direct, [0xa9bf7bfd, 0x94000000, 0xa8c17bfd, 0xd65f03c0, 0x52800260, 0xd65f03c0])
+    link([direct, helper], out / 'exe-weak-direct', 42)
+    print('MACH-O WEAK DEFINITION PASS cases=4', flush=True)
+    optional = object_file(out / 'exe-weak-import.o', [(0, 24, 2, [(8, 2, 1)])],
+                           [('_main', 15, 1, 0), ('_close', 1, 0, 0, 0x40)])
+    instructions(optional, [0xa9bf7bfd, 0x12800000, 0x94000000, 0x52800540, 0xa8c17bfd, 0xd65f03c0])
+    raw = link([optional], out / 'exe-weak-import', 42)
+    assert b'\x41_close\0' in raw
+    required = object_file(out / 'exe-strong-import.o', [(0, 4, 2, [])], [('_close', 1, 0, 0)])
+    raw = link([optional, required], out / 'exe-weak-import-upgraded', 42)
+    assert b'\x40_close\0' in raw and b'\x41_close\0' not in raw
+    raw = link([required, optional], out / 'exe-strong-import-retained', 42)
+    assert b'\x40_close\0' in raw and b'\x41_close\0' not in raw
+    print('MACH-O WEAK IMPORT PASS cases=3', flush=True)
+    def link_special(paths, name, expected=42):
+        dest = out / name
+        result = subprocess.run(probe_command(probe, '|'.join(catalog()), dest, *paths),
+                                env=env, capture_output=True, timeout=probe_timeout(probe, 180))
+        assert result.returncode == 0 and result.stdout == b'Mach-O executable: PASS\n' and not result.stderr, result
+        raw = dest.read_bytes()
+        verify_native_signature(raw)
+        dest.chmod(0o700)
+        subprocess.run(['/usr/bin/codesign', '--verify', str(dest)], check=True, capture_output=True, env=env)
+        result = subprocess.run([str(dest)], env=env, capture_output=True, timeout=30)
+        assert result.returncode == expected and not result.stdout and not result.stderr, result
+        symbols = {}
+        pos = 32
+        for _ in range(struct.unpack_from('<I', raw, 16)[0]):
+            command, length = struct.unpack_from('<II', raw, pos)
+            if command == 2:
+                symoff, count, stroff, strsize = struct.unpack_from('<4I', raw, pos + 8)
+                for i in range(count):
+                    name, kind, sec, desc, value = struct.unpack_from('<IBBHQ', raw, symoff + i*16)
+                    end = raw.index(b'\0', stroff + name, stroff + strsize)
+                    symbols[raw[stroff+name:end].decode()] = (kind, sec, value)
+            pos += length
+        return raw, symbols
+
+    absolute = 0xfedcba988000002a
+    abs_obj = object_file(out / 'exe-absolute.o',
+                          [(0, 16, 2, [(0, 3, 1), (4, 4, 1)]),
+                           (2, 24, 3, [(0, 0, 2), (8, 0, 3), (16, 0, 4)])],
+                          [('_main', 15, 1, 0), ('_slot', 15, 2, 0),
+                           ('_alias', 11, 0, '_alias2'), ('_small', 2, 0, 42),
+                           ('_zero', 3, 0, 0), ('_alias2', 11, 0, '_absolute'),
+                           ('_absolute', 3, 0, absolute)])
+    instructions(abs_obj, [0x90000009, 0x91000129, 0xf9400120, 0xd65f03c0])
+    raw, symbols = link_special([abs_obj], 'exe-absolute')
+    slot = symbols['_slot'][2] - 0x100000000
+    assert struct.unpack_from('<3Q', raw, slot) == (absolute, 42, 0)
+    assert symbols['_absolute'] == symbols['_alias'] == symbols['_alias2'] == (3, 0, absolute)
+    print('MACH-O ABSOLUTE AND INDIRECT PASS', flush=True)
+
+    common = object_file(out / 'exe-common.o',
+                         [(0, 28, 2, [(0, 3, 1), (4, 4, 1)])],
+                         [('_main', 15, 1, 0), ('_alias', 11, 0, '_shared'),
+                          ('_shared', 1, 0, 4, 0x200)])
+    # Read initial zero, add 42, store to shared memory, then read back.
+    instructions(common, [0x90000009, 0x91000129, 0xb9400120, 0x1100a800,
+                          0xb9000120, 0xb9400120, 0xd65f03c0])
+    common_large = object_file(out / 'exe-common-large.o', [(0, 4, 2, [])],
+                               [('_shared', 1, 0, 80, 0x600)])
+    raw, symbols = link_special([common, common_large], 'exe-common')
+    assert symbols['_alias'] == symbols['_shared']
+    address = symbols['_shared'][2] - 0x100000000
+    assert address % 64 == 0 and raw[address:address+80] == bytes(80)
+    strong = object_file(out / 'exe-common-strong.o', [(3, 4, 2, [])],
+                         [('_shared', 15, 1, 0)])
+    _, symbols = link_special([common, common_large, strong], 'exe-common-strong')
+    assert symbols['_alias'] == symbols['_shared']
+    print('MACH-O COMMON PASS size=80 alignment=64 strong_override=1', flush=True)
+
+    cycle = object_file(out / 'exe-indirect-cycle.o', [(0, 4, 2, [])],
+                        [('_a', 11, 0, '_b'), ('_b', 11, 0, '_a')])
+    result = subprocess.run(probe_command(probe, '|'.join(catalog()), out / 'exe-cycle', minimal, cycle),
+                            env=env, capture_output=True, timeout=probe_timeout(probe, 180))
+    assert result.returncode != 0 and 'N_INDR' in result.stdout.decode(), result
+    print('MACH-O INDIRECT CYCLE REJECTED', flush=True)
     # The preceding 8-byte entry section shifts this text section off a
     # page boundary. Exercise adjacent relocations on both sides of the
     # absolute page boundary, deliberately in reverse and mixed order.

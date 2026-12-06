@@ -31,6 +31,22 @@ hàm chính() {
     nếu (tệp thô vị trí(t) != -1 || tệp thô mã lỗi() != lỗi tràn) { trả về 8; };
     nếu (tệp thô dịch(t, 0, 0) != 0 || tệp thô đóng(t) != 0) { trả về 9; };
 
+    // The guest registry grows beyond the former 64-file slot limit.
+    handles = [];
+    lặp(i = 0; i < 128; i++) {
+        h = tệp thô mở(đường, 0);
+        nếu (h == 0 || máy ảo lấy loại(h) != "tài nguyên") { trả về 50; };
+        nếu (i > 0) { nếu (h == handles[i - 1]) { trả về 51; }; };
+        bỏ kết quả = máy ảo thêm cuối danh sách(handles, h);
+    };
+    stale = handles[0];
+    lặp(i = 0; i < 128; i++) {
+        nếu (tệp thô vị trí(handles[i]) != 0 || tệp thô đóng(handles[i]) != 0) { trả về 52; };
+    };
+    h = tệp thô mở(đường, 0);
+    nếu (h == 0 || h == stale || tệp thô đóng(stale) != -1 || tệp thô đóng(h) != 0) { trả về 53; };
+    nếu (tệp thô đóng(1) != -1) { trả về 54; };
+
     đọc = Bộ Đệm Tệp(đường, "đọc", 4);
     nếu (đọc.đọc các byte(1)[0] != 0 || đọc.vị trí() != 1) { trả về 10; };
     nếu (!đọc.dịch(1, 1) || đọc.vị trí() != 2 || đọc.đọc các byte(1)[0] != 65) { trả về 11; };

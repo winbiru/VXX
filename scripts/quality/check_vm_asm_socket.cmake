@@ -32,4 +32,17 @@ execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${timeout_command}
 if(NOT code STREQUAL "0" OR NOT output STREQUAL "" OR NOT errors STREQUAL "")
     message(FATAL_ERROR "Raw blocking UDP timeout: ${code}\n${output}\n${errors}")
 endif()
+# The descriptor-close oracle uses POSIX close, as did the directory probe.
+if(NOT WIN32)
+    set(cleanup_source "${socket_dir}/native-socket-cleanup.vi")
+    set(cleanup_binary "${socket_dir}/native-socket-cleanup")
+    vpp_vm_core_probe_source("${cleanup_source}" native_socket_cleanup)
+    vpp_raw_probe("${cleanup_source}" "${cleanup_binary}" VPP_SOCKET_CLEANUP_COMMAND --vm-core)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_SOCKET_CLEANUP_COMMAND}
+        WORKING_DIRECTORY "${socket_dir}"
+        RESULT_VARIABLE code OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 30)
+    if(NOT code STREQUAL "0" OR NOT output STREQUAL "" OR NOT errors STREQUAL "")
+        message(FATAL_ERROR "Socket owner cleanup: ${code}\n${output}\n${errors}")
+    endif()
+endif()
 message(STATUS "V++ socket guest: UDP send, token ownership, timeout and close PASS")

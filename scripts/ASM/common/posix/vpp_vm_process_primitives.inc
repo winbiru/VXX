@@ -44,6 +44,17 @@
 .macro GOI_TIEN_TRINH ten
     bl VM_PROC_LIB(\ten)
 .endm
+.macro GOI_FCNTL_TIEN_TRINH
+#if defined(__APPLE__)
+    // Darwin ARM64 passes variadic fcntl arguments on the stack.
+    sub sp, sp, #16
+    str x2, [sp]
+#endif
+    GOI_TIEN_TRINH fcntl
+#if defined(__APPLE__)
+    add sp, sp, #16
+#endif
+.endm
 
 .globl VM_PROC_SYM(vpp_native_os_process)
 VM_PROC_SYM(vpp_native_os_process):
@@ -143,7 +154,7 @@ Ltien_trinh_doi_mo_ta_bat:
     mov w1, #1030
 #endif
     mov w2, #3
-    GOI_TIEN_TRINH fcntl
+    GOI_FCNTL_TIEN_TRINH
     cmp w0, #0
     b.lt Ltien_trinh_errno_bat
     mov w23, w0
@@ -162,7 +173,7 @@ Ltien_trinh_dong_khi_exec_bat:
     ldr w0, [x9, w22, uxtw #2]
     mov w1, #2               // F_SETFD
     mov w2, #1               // FD_CLOEXEC
-    GOI_TIEN_TRINH fcntl
+    GOI_FCNTL_TIEN_TRINH
     cmp w0, #0
     b.lt Ltien_trinh_errno_bat
     add w22, w22, #1
@@ -589,7 +600,7 @@ Ltien_trinh_khong_hop_le_bat:
 #if defined(__x86_64__)
 #if defined(__linux__)
 // Bộ biên dịch tự chủ dùng chung vùng nhớ và mã tiến trình độc lập.
-#define PR_ARENA 135271424
+#define PR_ARENA 269489152
 #if !defined(VPP_PROCESS_HOST_INITIAL_ENVP)
 #define VPP_PROCESS_HOST_ENVIRON 1
 #endif

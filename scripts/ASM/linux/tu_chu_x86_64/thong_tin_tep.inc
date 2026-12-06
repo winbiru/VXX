@@ -22,7 +22,7 @@ vpp_native_os_stat:
 1:
     leaq (%r11,%rsi), %rsi
     movq %rsi, -32(%rbp)
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     call Llinux_stat
@@ -58,7 +58,7 @@ vpp_native_os_lstat:
 1:
     leaq (%r11,%rsi), %rsi
     movq %rsi, -32(%rbp)
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     call Llinux_lstat
@@ -120,7 +120,7 @@ vpp_native_os_access_exec:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     movl $1, %esi
@@ -147,7 +147,7 @@ vpp_native_os_unlink:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     call Llinux_xoa_tep
@@ -168,7 +168,7 @@ vpp_native_os_mkdir:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rdi
     movl $448, %esi

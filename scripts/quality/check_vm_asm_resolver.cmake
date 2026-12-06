@@ -54,7 +54,7 @@ foreach(expression IN LISTS resolver_invalid_cases)
         message(FATAL_ERROR "Resolver negative-${resolver_case_index} mismatch: ${code}\n${output}\n${errors}")
     endif()
 endforeach()
-message(STATUS "V++ resolver 203..205: numeric IPv4/IPv6, monotonic tokens, strict invalid input PASS")
+message(STATUS "V++ resolver 203..205: numeric IPv4/IPv6, unique tokens, strict invalid input PASS")
 
 set(provider "${VPP_OUTPUT_DIR}/dns-provider.vmb")
 execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
@@ -73,15 +73,23 @@ endif()
 set(hosts "${VPP_OUTPUT_DIR}/dns-provider-hosts.txt")
 file(WRITE "${hosts}" "203.0.113.47 vpp.example\n2001:db8::1 vpp.example\n")
 file(MAKE_DIRECTORY "${VPP_OUTPUT_DIR}/foreign-cwd")
+# A supplied VM can live outside the test directory. Stage a private copy
+# beside the generated provider to test executable-relative discovery.
+get_filename_component(vm_name "${VPP_VM}" NAME)
+set(sibling_vm "${VPP_OUTPUT_DIR}/${vm_name}")
+if(NOT VPP_VM STREQUAL sibling_vm)
+    configure_file("${VPP_VM}" "${sibling_vm}" COPYONLY)
+endif()
 foreach(mode IN ITEMS explicit sibling)
     set(configured_provider "${provider}")
     set(command "${VPP_VM}" "${dns_image}")
     if(mode STREQUAL "sibling")
         set(configured_provider "")
+        set(command "${sibling_vm}" "${dns_image}")
         # Preserve the bare argv[0] case, independently of the working directory.
         if(NOT WIN32)
             set(command /bin/bash -c "exec -a vpp-vm \"$1\" \"$2\""
-                vpp-dns-hosts "${VPP_VM}" "${dns_image}")
+                vpp-dns-hosts "${sibling_vm}" "${dns_image}")
         endif()
     endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH="

@@ -402,6 +402,7 @@ hàm vm_char_offset(s, i) {
 };
 hàm vm_type(v) {
     biến t = vm_tag(v);
+    nếu (t == 22) { trả về vm_literal("tài nguyên"); };
     nếu (t == 0) { trả về vm_literal("rỗng"); }; nếu (t == 1 || t == 11) { trả về vm_literal("số nguyên"); };
     nếu (vm_is_real_tag(t)) { trả về vm_literal("số thực"); }; nếu (t == 3) { trả về vm_literal("chuỗi"); };
     nếu (t == 4) { trả về vm_literal("danh sách"); }; nếu (t == 5) { trả về vm_literal("từ điển"); };
@@ -412,31 +413,113 @@ hàm vm_file_fd(token) {
     biến slot = thực thi tệp dữ liệu ô nhớ(token); nếu (slot < 0) { trả về -1; };
     trả về vm_get(2064 + slot * 16, 1);
 };
-// Embedded bytecode owns its file tokens independently of its caller.
-hàm vm_embedded_file_table(state) {
-    biến root = vm_get(4198720, 0);
-    nếu (root == 0 || vm_get(root, 2) != state) { trả về 0; };
-    trả về vm_get(root, 6);
+// Guest files use the shared registry. The raw compiler file ABI remains internal.
+hàm vm_file_open(state, path, flags) {
+    biến raw = vm_path_handle(path); nếu (raw < 0) { trả về 0; };
+    biến resource = vm_alloc(16, 1);
+    nếu (resource == 0) { byte hủy(raw); trả về 0; };
+    biến token = vm_resource_register(state, 2, resource);
+    nếu (token == 0) { byte hủy(raw); trả về 0; };
+    biến fd = máy mở(thực thi nội dung đệm(thực thi các byte ô nhớ(raw)), flags);
+    biến error = máy lỗi(); byte hủy(raw); vm_set(state, 9, error);
+    nếu (fd < 0) { vm_resource_release(state, 2, token); trả về 0; };
+    vm_set(resource, 1, fd); vm_set(resource, 2, flags);
+    trả về token;
 };
-hàm vm_embedded_file_index(table, token) {
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến item = vm_at(table, i);
-        nếu (item != 0 && vm_number(item) == token) { trả về i; };
-    };
-    trả về -1;
+hàm vm_guest_file_fd(state, token) {
+    biến resource = vm_resource_lookup(state, 2, token);
+    nếu (resource == 0) { trả về -1; };
+    trả về vm_get(resource, 1);
 };
-hàm vm_embedded_file_allowed(state, token) {
-    biến table = vm_embedded_file_table(state);
-    nếu (table == 0) { trả về 1; };
-    trả về vm_embedded_file_index(table, token) >= 0;
+hàm vm_file_close_all(state) {
+    trả về vm_resource_close_owned(state, 2);
 };
-hàm vm_embedded_file_close_all(root) {
-    biến table = vm_get(root, 6);
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến item = vm_at(table, i);
-        nếu (item != 0) { tệp đóng(vm_number(item)); };
+// Mapping records own the OS allocation. Mode 0 is a trusted RX leaf,
+// mode 1 is anonymous RW data, 2 is file RO, 3 is file shared RW.
+// The native handle is never a guest pointer.
+hàm vm_mapping_adopt(state, handle, size, mode) {
+    nếu (handle <= 0) { trả về 0; };
+    biến resource = vm_alloc(16, 4);
+    nếu (resource == 0) { máy JIT thô(3, handle, 0); trả về 0; };
+    vm_set(resource, 1, handle); vm_set(resource, 2, size); vm_set(resource, 3, mode);
+    biến token = vm_resource_register(state, 7, resource);
+    nếu (token == 0) { máy JIT thô(3, handle, 0); vm_release_owned(resource); };
+    trả về token;
+};
+hàm vm_mapping_new(state, size) {
+    nếu (state == 0 || size <= 0 || size > 16777216) { trả về vm_error(2); };
+    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
+    biến handle = máy JIT thô(18, size, 0);
+    nếu (handle <= 0) { trả về vm_error(22); };
+    trả về vm_mapping_adopt(state, handle, size, 1);
+};
+hàm vm_mapping_file(state, file, offset, size, writable) {
+    nếu (state == 0 || offset < 0 || (offset & 65535) != 0 || size <= 0 || size > 16777216 || offset > 2147483647 - size || writable < 0 || writable > 1) { trả về vm_error(2); };
+    biến resource = vm_resource_lookup(state, 2, file);
+    nếu (resource == 0) { trả về vm_error(2); };
+    biến flags = vm_get(resource, 2);
+    nếu ((flags & 3) == 1 || (writable == 1 && (flags & 3) != 2)) { trả về vm_error(2); };
+    biến packet = byte mới();
+    nếu (packet <= 0) { trả về vm_error(1); };
+    nếu (byte đẩy số nguyên ba mươi hai bit(packet, offset) != 0 || byte đẩy số nguyên ba mươi hai bit(packet, size) != 0) { byte hủy(packet); trả về vm_error(1); };
+    biến handle = máy JIT thô(21 + writable, vm_get(resource, 1), packet);
+    byte hủy(packet);
+    nếu (handle <= 0) { trả về vm_error(22); };
+    trả về vm_mapping_adopt(state, handle, size, 2 + writable);
+};
+hàm vm_mapping_length(state, token) {
+    biến resource = vm_resource_lookup(state, 7, token);
+    nếu (resource == 0 || vm_get(resource, 3) == 0) { trả về -1; };
+    trả về vm_get(resource, 2);
+};
+hàm vm_mapping_get(state, token, offset) {
+    biến resource = vm_resource_lookup(state, 7, token);
+    nếu (resource == 0 || vm_get(resource, 3) == 0 || offset < 0 || offset >= vm_get(resource, 2)) { trả về -1; };
+    trả về máy JIT thô(19, vm_get(resource, 1), offset);
+};
+hàm vm_mapping_set(state, token, offset, value) {
+    biến resource = vm_resource_lookup(state, 7, token);
+    nếu (resource == 0 || (vm_get(resource, 3) != 1 && vm_get(resource, 3) != 3) || offset < 0 || offset >= vm_get(resource, 2) || value < 0 || value > 255) { trả về -1; };
+    trả về máy JIT thô(20, vm_get(resource, 1), (offset << 8) | value);
+};
+hàm vm_mapping_rx_handle(state, token) {
+    biến resource = vm_resource_lookup(state, 7, token);
+    nếu (resource == 0 || vm_get(resource, 3) != 0) { trả về -1; };
+    trả về vm_get(resource, 1);
+};
+hàm vm_mapping_close(state, token) {
+    biến resource = vm_resource_release(state, 7, token);
+    nếu (resource == 0) { trả về -1; };
+    biến result = máy JIT thô(3, vm_get(resource, 1), 0);
+    vm_release_owned(resource);
+    trả về result;
+};
+// One lifecycle dispatcher for VM, AOT, nested VMs and worker arenas.
+// kind=0 closes every local resource owned by state. Keep the guest's first
+// error intact and revoke handles before releasing OS resources. No allocation
+// is necessary, including during fatal errors or exhausted heap.
+hàm vm_resource_close_owned(state, kind) {
+    nếu (state == 0) { trả về 0; };
+    biến capacity = vm_resource_capacity();
+    lặp(i = 0; i < capacity; i++) {
+        biến resource = vm_resource_owned(state, kind, i);
+        nếu (resource == 0) { bỏ qua; };
+        biến token = vm_get(resource, 0);
+        biến type = vm_get(token, 1) >> 28;
+        nếu (type == 1) { vm_buffer_close(state, token); }
+        hoặc nếu (type == 4) { vm_socket_retire(state, resource); }
+        hoặc nếu (type == 7) { vm_mapping_close(state, token); }
+        hoặc {
+            nếu (vm_resource_release(state, type, token) == 0) { bỏ qua; };
+            nếu (type == 2) { máy đóng(vm_get(resource, 1)); }
+            hoặc nếu (type == 3 && vm_get(resource, 5) == 1) { máy tiến trình thô(4, vm_get(resource, 4)); }
+            hoặc nếu (type == 6) { máy thư mục thô(2, vm_get(resource, 1), 0); }
+        };
     };
     trả về 0;
+};
+hàm vm_resource_close_all(state) {
+    trả về vm_resource_close_owned(state, 0);
 };
 // Native file primitives are small OS boundaries. The VM owns validation,
 // byte streaming, permission preservation and failure cleanup.
@@ -825,7 +908,37 @@ hàm vm_host(state, op, args) {
     nếu (n != vm_host_arity(op)) { trả về vm_error(21); };
     biến a = 0; biến b = 0; biến c = 0; biến d = 0;
     nếu (n > 0) { a = vm_at(args, 0); }; nếu (n > 1) { b = vm_at(args, 1); }; nếu (n > 2) { c = vm_at(args, 2); }; nếu (n > 3) { d = vm_at(args, 3); };
-    nếu (op >= 139 && op <= 143) { trả về vm_worker_host(state, op, a, b); };
+    nếu (op == 236) {
+        nếu (vm_tag(a) != 1) { trả về vm_error(2); };
+        trả về vm_buffer_new(state, vm_number(a));
+    };
+    nếu (op == 237) { trả về vm_int(vm_buffer_length(state, a)); };
+    nếu (op == 238 || op == 239 || op == 240) {
+        nếu (vm_tag(b) != 1 || (op == 239 && vm_tag(c) != 1)) { trả về vm_error(2); };
+        nếu (op == 238) { trả về vm_int(vm_buffer_get(state, a, vm_number(b))); };
+        nếu (op == 239) { trả về vm_int(vm_buffer_set(state, a, vm_number(b), vm_number(c))); };
+        trả về vm_int(vm_buffer_resize(state, a, vm_number(b)));
+    };
+    nếu (op == 241) { trả về vm_int(vm_buffer_close(state, a)); };
+    nếu (op == 242) {
+        nếu (vm_tag(a) != 1) { trả về vm_error(2); };
+        trả về vm_mapping_new(state, vm_number(a));
+    };
+    nếu (op == 248) {
+        nếu (vm_tag(b) != 1 || vm_tag(c) != 1 || vm_tag(d) != 1) { trả về vm_error(2); };
+        trả về vm_mapping_file(state, a, vm_number(b), vm_number(c), vm_number(d));
+    };
+    nếu (op == 243) { trả về vm_int(vm_mapping_length(state, a)); };
+    nếu (op == 244 || op == 245) {
+        nếu (vm_tag(b) != 1 || (op == 245 && vm_tag(c) != 1)) { trả về vm_error(2); };
+        nếu (op == 244) { trả về vm_int(vm_mapping_get(state, a, vm_number(b))); };
+        trả về vm_int(vm_mapping_set(state, a, vm_number(b), vm_number(c)));
+    };
+    nếu (op == 246) {
+        nếu (vm_mapping_length(state, a) < 0) { trả về vm_int(-1); };
+        trả về vm_int(vm_mapping_close(state, a));
+    };
+    nếu ((op >= 139 && op <= 143) || op == 247) { trả về vm_worker_host(state, op, a, b); };
     nếu (op == 157) { trả về vm_embedded_run(state, args); };
     nếu (op == 145) { trả về vm_type(a); };
     nếu (op == 146) {
@@ -903,37 +1016,20 @@ hàm vm_host(state, op, args) {
     };
     nếu (op == 159) {
         biến chế_độ_tệp = vm_number(b); nếu (chế_độ_tệp < 0 || chế_độ_tệp > 3) { trả về vm_error(2); };
-        biến đường_tệp_mở = vm_path_handle(a); nếu (đường_tệp_mở < 0) { trả về 0; };
         biến flags = 0; nếu (chế_độ_tệp == 1) { flags = 1537; }; nếu (chế_độ_tệp == 2) { flags = 521; }; nếu (chế_độ_tệp == 3) { flags = 514; };
-        biến token = thực thi tệp dữ liệu mở(đường_tệp_mở, flags);
-        biến lỗi_mở = máy lỗi(); byte hủy(đường_tệp_mở);
-        vm_set(state, 9, lỗi_mở);
-        nếu (token < 0) { trả về 0; };
-        biến value = vm_int(token);
-        biến table = vm_embedded_file_table(state);
-        nếu (table != 0) {
-            biến saved = 0;
-            lặp(i = 0; i < vm_get(table, 1); i++) {
-                nếu (vm_at(table, i) == 0) { vm_put(table, i, value); saved = 1; thoát; };
-            };
-            nếu (saved == 0) { vm_append(table, value); };
-        };
-        nếu (vm_get(4198464, 1) != 0) { tệp đóng(token); trả về 0; };
-        trả về value;
+        trả về vm_file_open(state, a, flags);
     };
     // Positional writes and sync return an OS error through the raw file API.
     nếu (op == 233 || op == 234) {
-        nếu (vm_tag(a) != 1) { trả về vm_error(2); };
-        biến token_io = vm_number(a);
-        biến slot_io = thực thi tệp dữ liệu ô nhớ(token_io);
-        nếu (slot_io < 0 || !vm_embedded_file_allowed(state, token_io)) {
+        biến resource_io = vm_resource_lookup(state, 2, a);
+        nếu (resource_io == 0) {
             vm_set(state, 9, 9); trả về vm_int(-1);
         };
-        biến fd_io = vm_get(2064 + slot_io * 16, 1);
+        biến fd_io = vm_get(resource_io, 1);
         biến got_io = 0;
         nếu (op == 234) { got_io = máy thư mục thô(10, fd_io, 0); }
         hoặc {
-            biến flags_io = vm_get(2064 + slot_io * 16, 2);
+            biến flags_io = vm_get(resource_io, 2);
             nếu (flags_io != 1537 && flags_io != 514) { vm_set(state, 9, 22); trả về vm_int(-1); };
             biến count_io = vm_number(c);
             biến low_io = 0; biến high_io = 0;
@@ -967,9 +1063,9 @@ hàm vm_host(state, op, args) {
         vm_set(state, 9, 0); trả về vm_int(sync_io);
     };
     nếu (op == 160 || op == 161) {
-        nếu (!vm_embedded_file_allowed(state, vm_number(a))) { trả về vm_int(-1); };
-        biến fd = vm_file_fd(vm_number(a)); biến số_byte_io = vm_number(c);
-        nếu (vm_tag(b) != 4 || số_byte_io < 1 || số_byte_io > 65536 || vm_get(b, 1) != số_byte_io || fd < 0) { trả về vm_int(-1); };
+        biến fd = vm_guest_file_fd(state, a); biến số_byte_io = vm_number(c);
+        nếu (fd < 0) { vm_set(state, 9, 9); trả về vm_int(-1); };
+        nếu (vm_tag(b) != 4 || số_byte_io < 1 || số_byte_io > 65536 || vm_get(b, 1) != số_byte_io) { trả về vm_int(-1); };
         biến vùng_io = vm_alloc(số_byte_io, 0); nếu (vùng_io == 0) { trả về 0; };
         nếu (op == 161) {
             lặp(i = 0; i < số_byte_io; i++) { biến phần_tử_io = vm_at(b, i); biến byte_io = vm_number(phần_tử_io); nếu (vm_tag(phần_tử_io) != 1 || byte_io < 0 || byte_io > 255) { trả về vm_error(2); }; máy ghi byte(vùng_io + i, byte_io); };
@@ -982,17 +1078,14 @@ hàm vm_host(state, op, args) {
         trả về vm_int(got);
     };
     nếu (op == 162) {
-        biến table = vm_embedded_file_table(state); biến token = vm_number(a); biến index = -1;
-        nếu (table != 0) { index = vm_embedded_file_index(table, token); nếu (index < 0) { trả về vm_int(-1); }; };
-        biến trạng_thái_đóng = tệp đóng(token); vm_set(state, 9, máy lỗi());
-        nếu (index >= 0) { vm_put(table, index, 0); };
+        biến resource = vm_resource_release(state, 2, a);
+        nếu (resource == 0) { vm_set(state, 9, 9); trả về vm_int(-1); };
+        biến trạng_thái_đóng = máy đóng(vm_get(resource, 1)); vm_set(state, 9, máy lỗi());
         trả về vm_int(trạng_thái_đóng);
     };
     // Signed i32 positions: the OS boundary reports EOVERFLOW instead of truncating.
     nếu (op == 163 || op == 164) {
-        nếu (vm_tag(a) != 1) { trả về vm_error(2); };
-        nếu (!vm_embedded_file_allowed(state, vm_number(a))) { trả về vm_error(2); };
-        biến fd_seek = vm_file_fd(vm_number(a));
+        biến fd_seek = vm_guest_file_fd(state, a);
         nếu (fd_seek < 0) { trả về vm_error(2); };
         biến lệch_seek = 0; biến mốc_seek = 1;
         nếu (op == 163) {
@@ -1014,10 +1107,8 @@ hàm vm_host(state, op, args) {
     nếu (op == 218) { trả về vm_file_rename(a, b); };
     nếu (op == 219) { trả về vm_file_copy(state, a, b); };
     nếu (op == 229) {
-        nếu (vm_tag(a) != 1) { trả về vm_error(2); };
-        biến token_lock = vm_number(a);
-        biến fd_lock = vm_file_fd(token_lock);
-        nếu (fd_lock < 0 || !vm_embedded_file_allowed(state, token_lock)) {
+        biến fd_lock = vm_guest_file_fd(state, a);
+        nếu (fd_lock < 0) {
             vm_set(state, 9, 9); trả về vm_int(-1);
         };
         biến status_lock = máy thư mục thô(12, fd_lock, 0);
@@ -1203,6 +1294,19 @@ hàm vm_host_arity(op) {
     nếu (op == 233) { trả về 4; }; // OP_VM_MACHINE_FILE_PWRITE
     nếu (op == 234) { trả về 1; }; // OP_VM_MACHINE_FILE_SYNC
     nếu (op == 235) { trả về 1; }; // OP_VM_MACHINE_DIRECTORY_SYNC
+    nếu (op == 236) { trả về 1; }; // OP_VM_BUFFER_NEW
+    nếu (op == 237) { trả về 1; }; // OP_VM_BUFFER_LENGTH
+    nếu (op == 238) { trả về 2; }; // OP_VM_BUFFER_GET
+    nếu (op == 239) { trả về 3; }; // OP_VM_BUFFER_SET
+    nếu (op == 240) { trả về 2; }; // OP_VM_BUFFER_RESIZE
+    nếu (op == 241) { trả về 1; }; // OP_VM_BUFFER_CLOSE
+    nếu (op == 242) { trả về 1; }; // OP_VM_MAPPING_NEW
+    nếu (op == 243) { trả về 1; }; // OP_VM_MAPPING_LENGTH
+    nếu (op == 244) { trả về 2; }; // OP_VM_MAPPING_GET
+    nếu (op == 245) { trả về 3; }; // OP_VM_MAPPING_SET
+    nếu (op == 246) { trả về 1; }; // OP_VM_MAPPING_CLOSE
+    nếu (op == 247) { trả về 1; }; // OP_VM_THREAD_RELEASE
+    nếu (op == 248) { trả về 4; }; // OP_VM_MAPPING_FILE
     nếu (op == 232) { trả về 4; }; // OP_VM_SCAN_I32_RUN
     nếu (op == 229) { trả về 1; }; // OP_VM_MACHINE_FILE_LOCK
     nếu (op == 185) { trả về 1; }; // OP_VM_MACHINE_SOCKET_KIND
@@ -1233,6 +1337,18 @@ hàm vm_host_arity(op) {
 };
 
 hàm vm_host_name(name) {
+    nếu (vm_equal(name, vm_literal("máy đệm mới")) == 1) { trả về 236; };
+    nếu (vm_equal(name, vm_literal("máy đệm dài")) == 1) { trả về 237; };
+    nếu (vm_equal(name, vm_literal("máy đệm đọc")) == 1) { trả về 238; };
+    nếu (vm_equal(name, vm_literal("máy đệm ghi")) == 1) { trả về 239; };
+    nếu (vm_equal(name, vm_literal("máy đệm đổi cỡ")) == 1) { trả về 240; };
+    nếu (vm_equal(name, vm_literal("máy đệm hủy")) == 1) { trả về 241; };
+    nếu (vm_equal(name, vm_literal("máy ánh xạ tệp")) == 1) { trả về 248; };
+    nếu (vm_equal(name, vm_literal("máy ánh xạ mới")) == 1) { trả về 242; };
+    nếu (vm_equal(name, vm_literal("máy ánh xạ dài")) == 1) { trả về 243; };
+    nếu (vm_equal(name, vm_literal("máy ánh xạ đọc")) == 1) { trả về 244; };
+    nếu (vm_equal(name, vm_literal("máy ánh xạ ghi")) == 1) { trả về 245; };
+    nếu (vm_equal(name, vm_literal("máy ánh xạ hủy")) == 1) { trả về 246; };
 
     nếu (vm_equal(name, vm_literal("máy ảo lấy loại")) == 1) { trả về 145; };
     nếu (vm_equal(name, vm_literal("máy ảo băm định danh")) == 1) { trả về 146; };
@@ -1406,6 +1522,7 @@ hàm vm_host_name(name) {
     nếu (vm_equal(name, vm_literal("luồng máy ảo đợi")) == 1) { trả về 140; };
     nếu (vm_equal(name, vm_literal("luồng máy ảo hủy")) == 1) { trả về 141; };
     nếu (vm_equal(name, vm_literal("luồng máy ảo trạng thái")) == 1) { trả về 142; };
+    nếu (vm_equal(name, vm_literal("luồng máy ảo giải phóng")) == 1) { trả về 247; };
     nếu (vm_equal(name, vm_literal("luồng máy ảo nghỉ")) == 1) { trả về 143; };
     nếu (vm_equal(name, vm_literal("băm định danh")) == 1) { trả về 146; };
     nếu (vm_equal(name, vm_literal("khóa từ điển")) == 1) { trả về 152; };

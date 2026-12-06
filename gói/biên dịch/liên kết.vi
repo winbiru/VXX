@@ -15,6 +15,7 @@ nhập gói.biên dịch.mã thao tác.biên dịch mã thao tác;
 nhập gói.bộ sưu tập.từ điển.lấy từ điển;
 nhập gói.lõi.đồng thời.chạy luồng;
 nhập gói.lõi.đồng thời.chờ luồng;
+nhập gói.lõi.đồng thời.giải phóng luồng;
 nhập gói.lõi.đồng thời.hủy luồng;
 nhập gói.lõi.chuyển kiểu.thành số nguyên;
 nhập gói.lõi.chuyển kiểu.thành chuỗi;
@@ -142,6 +143,9 @@ hàm riêng tư biên dịch worker số luồng() {
 // Giới hạn nhóm nhỏ để tránh giữ AST/IR quá lớn và mất cân bằng tải.
 hàm riêng tư biên dịch worker nhận IR(cache, mục) {
     các IR = chờ luồng(mục["mã"]);
+    nếu (giải phóng luồng(mục["mã"]) != 0) {
+        ném "biên dịch worker: không thể giải phóng worker";
+    };
     các tên = mục["tên"];
     lặp(i = 0; i < máy ảo lấy độ dài(các tên); i++) {
         cache[các tên[i]] = các IR[i];
@@ -188,6 +192,7 @@ hàm riêng tư biên dịch worker chuẩn bị IR(đồ thị, bộ kiểu, gi
         lặp(i = đã nhận; i < máy ảo lấy độ dài(đang chạy); i++) {
             thử { hủy luồng(đang chạy[i]["mã"]); } bắt lỗi (hủy lỗi) {};
             thử { chờ luồng(đang chạy[i]["mã"]); } bắt lỗi (chờ lỗi) {};
+            thử { giải phóng luồng(đang chạy[i]["mã"]); } bắt lỗi (giải phóng lỗi) {};
         };
         ném "biên dịch worker hạ IR: " + thành chuỗi(e);
     };

@@ -4,7 +4,7 @@
 #define VPP_NATIVE_RUNTIME_STACK_ABI 0
 #define PUBLIC(x) x
 #define LIB(x) x@PLT
-#define VPP_ARENA_SIZE 135271424
+#define VPP_ARENA_SIZE 269489152
 #define VPP_PATH_MAX 4096
 
 #include "../common/posix/aot_x86_64/bo_nho.inc"

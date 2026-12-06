@@ -65,9 +65,9 @@ vpp_native_os_env_copy:
     movl -12(%rbp), %edx
     testq %r11, %r11
     jz Lbo_nho_loi
-    cmpl $(135271424 - 4096), %edi
+    cmpl $(269489152 - 4096), %edi
     ja Lbo_nho_loi
-    cmpl $(135271424 - 4096), %esi
+    cmpl $(269489152 - 4096), %esi
     ja Lbo_nho_loi
     leaq (%r11,%rsi), %rax
     movq %rax, -32(%rbp)

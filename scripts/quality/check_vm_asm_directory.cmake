@@ -133,14 +133,7 @@ if(WIN32)
     string(APPEND native ".exe")
 endif()
 set(native_source "${VPP_OUTPUT_DIR}/native-directory-decode.vi")
-file(WRITE "${native_source}" "")
-foreach(part IN ITEMS "bộ nhớ" "giá trị" "máy hệ thống" "thư mục máy" "tiến trình máy" "ổ cắm máy"
-        "phân giải máy" "host ABI" "truyền worker" "worker" "nạp chương trình" "runtime" "thực thi" "số thực tự chủ")
-    file(READ "${VPP_ROOT}/gói/máy ảo/${part}.vi" contents)
-    file(APPEND "${native_source}" "${contents}\n")
-endforeach()
-file(READ "${VPP_ROOT}/scripts/test/fixtures/native_directory_decode.vi" contents)
-file(APPEND "${native_source}" "${contents}\n")
+vpp_vm_core_probe_source("${native_source}" native_directory_decode)
 vpp_raw_probe("${native_source}" "${native}" VPP_DIRECTORY_COMMAND --vm-core)
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_DIRECTORY_COMMAND}
     WORKING_DIRECTORY "${VPP_OUTPUT_DIR}"

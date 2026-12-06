@@ -12,41 +12,20 @@ hàm vm_process_string(value) {
     trả về 1;
 };
 hàm vm_process_find(state, token) {
-    nếu (vm_tag(token) != 1 || vm_number(token) <= 0) { vm_error(2); trả về 0; };
-    biến table = vm_get(state, 12);
-    nếu (table != 0) {
-        lặp(i = 0; i < vm_get(table, 1); i++) {
-            biến resource = vm_at(table, i);
-            nếu (resource != 0 && vm_get(resource, 0) == vm_number(token)) { trả về resource; };
-        };
-    };
-    vm_error(2); trả về 0;
+    biến resource = vm_resource_lookup(state, 3, token);
+    nếu (resource == 0) { vm_error(2); };
+    trả về resource;
 };
 hàm vm_process_new(state, program) {
     nếu (vm_process_string(program) == 0) { trả về 0; };
     nếu (vm_get(program, 1) == 0) { trả về vm_error(2); };
-    biến table = vm_get(state, 12);
-    nếu (table == 0) { table = vm_vector(4); nếu (table == 0) { trả về 0; }; vm_set(state, 12, table); };
-    biến token = vm_get(4198464, 30);
-    nếu (token == 0) { token = 805306368; };
-    nếu (token >= 2147483000) { trả về vm_error(3); };
-    token = token + 1;
     biến resource = vm_alloc(36, 1); nếu (resource == 0) { trả về 0; };
-    vm_set(resource, 0, token); vm_set(resource, 1, program);
+    vm_set(resource, 1, program);
     biến args = vm_vector(4); biến env = vm_vector(5);
     nếu (args == 0 || env == 0) { trả về 0; };
     vm_set(resource, 2, args); vm_set(resource, 3, env);
-    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
     vm_set(resource, 7, vm_literal(""));
-    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
-    // Allocate the guest token before committing a table entry. An OOM
-    // during append must not expose a partially registered process.
-    biến guest_token = vm_int(token);
-    nếu (guest_token == 0) { trả về 0; };
-    vm_append(table, resource);
-    nếu (vm_get(4198464, 1) != 0) { trả về 0; };
-    vm_set(4198464, 30, token);
-    trả về guest_token;
+    trả về vm_resource_register(state, 3, resource);
 };
 hàm vm_process_c_string(s) {
     biến n = vm_get(s, 1);
@@ -128,10 +107,7 @@ hàm vm_process_host(state, op, a, b, c, d) {
     nếu (op == 201) { trả về vm_get(resource, 7); };
     biến control = vm_get(resource, 4);
     nếu (op == 202) {
-        biến table = vm_get(state, 12);
-        lặp(i = 0; i < vm_get(table, 1); i++) {
-            nếu (vm_at(table, i) == resource) { vm_put(table, i, 0); thoát; };
-        };
+        vm_resource_release(state, 3, vm_get(resource, 0));
         nếu (control != 0 && vm_get(resource, 5) == 1) { máy tiến trình thô(4, control); };
         trả về vm_int(1);
     };
@@ -164,15 +140,5 @@ hàm vm_process_host(state, op, a, b, c, d) {
     trả về vm_error(22);
 };
 hàm vm_process_close_all(state) {
-    nếu (state == 0) { trả về 0; };
-    biến table = vm_get(state, 12);
-    nếu (table == 0) { trả về 0; };
-    lặp(i = 0; i < vm_get(table, 1); i++) {
-        biến resource = vm_at(table, i);
-        nếu (resource != 0) {
-            vm_put(table, i, 0);
-            nếu (vm_get(resource, 5) == 1) { máy tiến trình thô(4, vm_get(resource, 4)); };
-        };
-    };
-    trả về 0;
+    trả về vm_resource_close_owned(state, 3);
 };

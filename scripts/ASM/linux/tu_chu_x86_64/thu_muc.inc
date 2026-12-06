@@ -72,7 +72,7 @@ vpp_native_os_directory:
     jz Lvm_thu_muc_duong_x86
     cmpl $3, %r15d
     jae Lvm_thu_muc_duong_x86
-    cmpl $(135271424 - 16), %r13d
+    cmpl $(269489152 - 16), %r13d
     ja Lvm_thu_muc_sai_x86
     testl $7, %r13d
     jnz Lvm_thu_muc_sai_x86
@@ -81,7 +81,7 @@ vpp_native_os_directory:
     jne Lvm_thu_muc_da_dong_x86
     cmpl $2, %r15d
     je Lvm_thu_muc_dong_x86
-    cmpl $(135271424 - 8192), %r14d
+    cmpl $(269489152 - 8192), %r14d
     ja Lvm_thu_muc_sai_x86
     addq %r12, %r14
     movq (%r13), %rdi
@@ -111,7 +111,7 @@ Lvm_thu_muc_dong_x86:
     ret
 // Durability commands share the validated arena and return negative errno.
 Lvm_pwrite_x86:
-    cmpl $(135271424 - 16), %r13d
+    cmpl $(269489152 - 16), %r13d
     ja Lvm_thu_muc_sai_x86
     leaq (%r12,%r13), %r14
     movl (%r14), %edi
@@ -120,7 +120,7 @@ Lvm_pwrite_x86:
     jz Lvm_thu_muc_sai_x86
     cmpl $65536, %edx
     ja Lvm_thu_muc_sai_x86
-    movl $(135271424 - 16), %eax
+    movl $(269489152 - 16), %eax
     subl %r13d, %eax
     cmpl %eax, %edx
     ja Lvm_thu_muc_sai_x86
@@ -137,7 +137,7 @@ Lvm_fsync_x86:
     syscall
     jmp Lvm_thu_muc_tra_ve_x86
 Lvm_dirsync_x86:
-    cmpl $(135271424 - 4096), %r13d
+    cmpl $(269489152 - 4096), %r13d
     ja Lvm_thu_muc_sai_x86
     leaq (%r12,%r13), %r13
     movq %r13, %rax
@@ -179,9 +179,9 @@ Lvm_lock_x86:
     syscall
     jmp Lvm_thu_muc_tra_ve_x86
 Lvm_link_x86:
-    cmpl $(135271424 - 4096), %r13d
+    cmpl $(269489152 - 4096), %r13d
     ja Lvm_thu_muc_sai_x86
-    cmpl $(135271424 - 4096), %r14d
+    cmpl $(269489152 - 4096), %r14d
     ja Lvm_thu_muc_sai_x86
     addq %r12, %r13
     addq %r12, %r14
@@ -212,7 +212,7 @@ Lvm_link_x86:
     jmp Lvm_thu_muc_tra_ve_x86
 
 Lvm_thu_muc_duong_x86:
-    cmpl $(135271424 - 4096), %r13d
+    cmpl $(269489152 - 4096), %r13d
     ja Lvm_thu_muc_sai_x86
     addq %r12, %r13
     movq %r13, %rax
@@ -231,7 +231,7 @@ Lvm_thu_muc_duong_x86:
     je Lvm_thu_muc_tao_thu_muc_x86
     cmpl $3, %r15d
     je Lvm_thu_muc_xoa_x86
-    cmpl $(135271424 - 16), %r14d
+    cmpl $(269489152 - 16), %r14d
     ja Lvm_thu_muc_sai_x86
     testl $7, %r14d
     jnz Lvm_thu_muc_sai_x86
@@ -257,7 +257,7 @@ Lvm_thu_muc_tra_ve_x86:
     leave
     ret
 Lvm_thu_muc_doc_lien_ket_x86:
-    cmpl $(135271424 - 4096), %r14d
+    cmpl $(269489152 - 4096), %r14d
     ja Lvm_thu_muc_sai_x86
     addq %r12, %r14
     movl $-100, %edi

@@ -21,7 +21,7 @@ vpp_native_os_spawn_clang:
     cmpl $0x08001400, %edi
     jne Lbo_nho_loi
 .Lclang_argv_offset_valid:
-    cmpl $(135271424 - 32768), %edi
+    cmpl $(269489152 - 32768), %edi
     ja Lbo_nho_loi
     leaq (%r11,%rdi), %rax
     cmpq $0, (%rax)
@@ -37,10 +37,10 @@ vpp_native_os_spawn_clang:
     je .Lclang_da_kiem_tra
     cmpq %r11, %rax
     jb Lbo_nho_loi
-    leaq (135271424 - 1)(%r11), %r10
+    leaq (269489152 - 1)(%r11), %r10
     cmpq %r10, %rax
     ja Lbo_nho_loi
-    leaq 135271424(%r11), %rdx
+    leaq 269489152(%r11), %rdx
     subq %rax, %rdx
     cmpq $4096, %rdx
     jbe 1f
@@ -221,7 +221,7 @@ vpp_native_os_waitpid:
     jz Lbo_nho_loi
     cmpl $1, %edi
     jl Lbo_nho_loi
-    cmpl $(135271424 - 4), %esi
+    cmpl $(269489152 - 4), %esi
     ja Lbo_nho_loi
     leaq (%r11,%rsi), %rsi
     xorl %edx, %edx

@@ -29,7 +29,7 @@ CLIENT = r"""
 #include <stdlib.h>
 #include <string.h>
 
-static unsigned char arena[135271424] __attribute__((aligned(16)));
+static unsigned char arena[269489152] __attribute__((aligned(16)));
 static HCERTCHAINENGINE test_engine;
 _Static_assert(offsetof(CERT_CHAIN_PARA, RequestedUsage.Usage.cUsageIdentifier) == 16,
                "unexpected Windows x64 certificate usage layout");
@@ -166,7 +166,7 @@ int main(int argc, char **argv) {
 def compile_probe(work, compiler):
     asm = work / "socket.S"
     asm.write_text(
-        '#define VPP_ARENA_SIZE 135271424\n'
+        '#define VPP_ARENA_SIZE 269489152\n'
         '#include "he_thong.inc"\n'
         '#include "o_cam.inc"\n'
         '#define AcquireCredentialsHandleW test_acquire_credentials\n'

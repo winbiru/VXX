@@ -5,6 +5,7 @@ nhập gói.lõi.sở hữu luồng.chuyển sang luồng;
 nhập gói.lõi.sở hữu luồng.dùng luồng;
 nhập gói.lõi.đồng thời.chờ luồng;
 nhập gói.lõi.đồng thời.trạng thái luồng;
+nhập gói.lõi.đồng thời.giải phóng luồng;
 
 lớp công khai Tài Nguyên Thử {
     hàm công khai khởi tạo() { mình.lần = 0; };
@@ -84,6 +85,7 @@ hàm chính() {
     bắt lỗi(e) { nếu (e != "OWNERSHIP_BORROWED") { ném e; }; };
     biến mã = chuyển sang luồng(chuyển, hàm(x) { x[0] += 1; trả về x[0]; });
     nếu (chờ luồng(mã) != 42 || nguồn chuyển[0] != 41) { ném "worker transfer"; };
+    nếu (giải phóng luồng(mã) != 0) { ném "worker transfer cleanup"; };
     thử { chuyển("đọc", hàm(x) { trả về x; }); ném "không lỗi"; }
     bắt lỗi(e) { nếu (e != "OWNERSHIP_MOVED") { ném e; }; };
     nếu (dùng luồng(hàm(x) { trả về x + 1; }, hàm(worker) { trả về worker.chờ(); }, [41]) != 42) { ném "worker scope"; };
@@ -92,6 +94,8 @@ hàm chính() {
         dùng luồng(hàm() { luồng máy ảo nghỉ(60000); }, hàm(worker) { mã phạm vi = worker.mã; ném "lỗi phạm vi"; });
         ném "không lỗi";
     } bắt lỗi(e) { nếu (e != "lỗi phạm vi") { ném e; }; };
-    nếu (trạng thái luồng(mã phạm vi) != "đã hủy") { ném "worker scope cleanup"; };
+    nếu (giải phóng luồng(mã phạm vi) != -1) { ném "worker scope cleanup"; };
+    thử { trạng thái luồng(mã phạm vi); ném "worker scope handle still live"; }
+    bắt lỗi(e) { nếu (e != "thread_vm: mã worker không hợp lệ") { ném e; }; };
     in "vòng đời: PASS";
 };

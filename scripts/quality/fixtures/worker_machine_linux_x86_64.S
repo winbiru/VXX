@@ -158,6 +158,78 @@ Ltest_main:
     incl %ebx
     cmpl $135, %ebx
     jb 7b
+    // Release is forbidden while a root waiter owns the terminal snapshot.
+    movl $6, %edi
+    movl $65, %esi
+    call vpp_native_worker_service
+    CHECK_ZERO
+    movl $14, %edi
+    movl $65, %esi
+    call vpp_native_worker_service
+    cmpl $-2, %eax
+    jne Ltest_fail
+    movl $7, %edi
+    call vpp_native_worker_service
+    CHECK_ZERO
+    // Release slots across segment boundaries; reuse must follow FIFO.
+    movl $14, %edi
+    movl $65, %esi
+    call vpp_native_worker_service
+    CHECK_ZERO
+    movl $14, %edi
+    movl $1, %esi
+    call vpp_native_worker_service
+    CHECK_ZERO
+    movl $14, %edi
+    movl $65, %esi
+    call vpp_native_worker_service
+    cmpl $-1, %eax
+    jne Ltest_fail
+    movl $2, %edi
+    movl $1, %esi
+    call vpp_native_worker_service
+    cmpl $-1, %eax
+    jne Ltest_fail
+    movq Ltest_root(%rip), %rax
+    movl $42, 9000000(%rax)
+    movl $1, %edi
+    movl $9000000, %esi
+    movl $4, %edx
+    call vpp_native_worker_service
+    cmpl $0x100041, %eax
+    jne Ltest_fail
+    movl %eax, %r13d
+    movl $1, %edi
+    movl $9000000, %esi
+    movl $4, %edx
+    call vpp_native_worker_service
+    cmpl $0x100001, %eax
+    jne Ltest_fail
+    movl %eax, %r12d
+Ltest_release_first_wait:
+    movl $2, %edi
+    movl %r13d, %esi
+    call vpp_native_worker_service
+    testl %eax, %eax
+    jz Ltest_release_first_wait
+    cmpl $1, %eax
+    jne Ltest_fail
+Ltest_release_second_wait:
+    movl $2, %edi
+    movl %r12d, %esi
+    call vpp_native_worker_service
+    testl %eax, %eax
+    jz Ltest_release_second_wait
+    cmpl $1, %eax
+    jne Ltest_fail
+    movl $14, %edi
+    movl %r13d, %esi
+    call vpp_native_worker_service
+    CHECK_ZERO
+    movl $14, %edi
+    movl %r12d, %esi
+    call vpp_native_worker_service
+    CHECK_ZERO
     // Nested workers and wait-cycle detection are handled by the same registry.
     movl $3, Ltest_phase(%rip)
     leaq Ltest_nested_callback(%rip), %rdi

@@ -6,7 +6,7 @@
 // This memory belongs to the
 // reserved native linker scratch region and is not allocated as byte handles.
 // Only ELF64 little-endian x86-64, RELA, static SHF_ALLOC sections and
-// R_X86_64_64/PC32/PLT32 are supported. Unsupported inputs fail closed.
+// R_X86_64_64/PC32/PLT32 and static local-exec TLS are supported.
 
 hàm elf bản địa đọc i32(tệp, vị trí) {
     nếu (vị trí < 0) { trả về -1; };
@@ -169,8 +169,8 @@ hàm elf bản địa thêm đối tượng(tệp, bắt đầu, kích cỡ) {
         nếu (elf bản địa đọc i32(tệp, phần đầu + 12) != 0) { trả về -1; };
         nếu (máy chia số nguyên ba mươi hai bit(các cờ, 2) - máy chia số nguyên ba mươi hai bit(các cờ, 4) * 2 == 1) {
             // Accept only ordinary allocated bytes, zero-filled storage and
-            // the host's fini-array pointers. TLS/compressed sections fail.
-            nếu (các cờ >= 64) { trả về -1; };
+            // the host's fini-array pointers, or writable TLS template bytes.
+            nếu (các cờ >= 64 && (các cờ != 1027 || (loại != 1 && loại != 8))) { trả về -1; };
             nếu (loại != 1) { nếu (loại != 8) { nếu (loại != 15) { trả về -1; }; }; };
             biến đoạn số = máy đọc số nguyên ba mươi hai bit(67199996);
             nếu (đoạn số >= 256) { trả về -1; };
@@ -232,13 +232,50 @@ hàm elf bản địa tên bằng(đối tượng trái, tên trái, đối tư�
 // Layout: headers [R] at 0x400000, .text [RX] on next page,
 // .rodata [R] on next page, .data/.fini_array [RW] on final page.
 // The virtual address of each byte is 0x400000 + its output file offset.
+// TLS scratch holds template start, file end, rounded end, alignment,
+// initial-thread block and entry trampoline (in that order).
+hàm elf bản địa bố trí tls(nơi, căn) {
+    nơi = elf bản địa căn chỉnh(nơi, căn);
+    biến đầu = nơi;
+    biến cuối tệp = nơi;
+    lặp (nhóm = 0; nhóm < 2; nhóm++) {
+        lặp (i = 0; i < máy đọc số nguyên ba mươi hai bit(67199996); i++) {
+            nếu (elf bản địa trường đoạn(i, 12) != 1027) { bỏ qua; };
+            biến loại = elf bản địa trường đoạn(i, 8);
+            nếu ((nhóm == 0 && loại != 1) || (nhóm == 1 && loại != 8)) { bỏ qua; };
+            nơi = elf bản địa căn chỉnh(nơi, elf bản địa trường đoạn(i, 28));
+            biến kích cỡ = elf bản địa trường đoạn(i, 20);
+            nếu (nơi < 0 || kích cỡ > 2097152 - nơi) { trả về -1; };
+            máy ghi số nguyên ba mươi hai bit(67210024 + i * 32, nơi);
+            nơi = nơi + kích cỡ;
+        };
+        nếu (nhóm == 0) { cuối tệp = nơi; };
+    };
+    biến cuối = elf bản địa căn chỉnh(nơi, căn);
+    nếu (cuối < 0 || cuối > 2097152 - 16 - (cuối - đầu)) { trả về -1; };
+    máy ghi số nguyên ba mươi hai bit(67199936, nơi - đầu);
+    máy ghi số nguyên ba mươi hai bit(67199940, đầu);
+    máy ghi số nguyên ba mươi hai bit(67199944, cuối tệp);
+    máy ghi số nguyên ba mươi hai bit(67199948, cuối);
+    máy ghi số nguyên ba mươi hai bit(67199952, căn);
+    máy ghi số nguyên ba mươi hai bit(67199956, cuối);
+    trả về cuối + (cuối - đầu) + 16;
+};
+
 hàm elf bản địa bố trí() {
     biến nơi = 4096;
+    biến căn tls = 0;
+    máy ghi số nguyên ba mươi hai bit(67199940, 0);
+    lặp (i = 0; i < máy đọc số nguyên ba mươi hai bit(67199996); i++) {
+        nếu (elf bản địa trường đoạn(i, 12) == 1027 && elf bản địa trường đoạn(i, 28) > căn tls) { căn tls = elf bản địa trường đoạn(i, 28); };
+    };
+    nếu (căn tls > 0 && căn tls < 8) { căn tls = 8; };
     lặp (loại nhóm = 0; loại nhóm < 3; loại nhóm++) {
         nếu (loại nhóm == 1) { nơi = elf bản địa căn chỉnh(nơi, 4096); máy ghi số nguyên ba mươi hai bit(67199976, nơi); };
         nếu (loại nhóm == 2) { nơi = elf bản địa căn chỉnh(nơi, 4096); máy ghi số nguyên ba mươi hai bit(67199972, nơi); };
         lặp (i = 0; i < máy đọc số nguyên ba mươi hai bit(67199996); i++) {
             biến cờ = elf bản địa trường đoạn(i, 12);
+            nếu (cờ == 1027) { bỏ qua; };
             biến chạy = máy chia số nguyên ba mươi hai bit(cờ, 4) - máy chia số nguyên ba mươi hai bit(cờ, 8) * 2;
             biến ghi = cờ - máy chia số nguyên ba mươi hai bit(cờ, 2) * 2;
             biến nhóm = 1;
@@ -254,10 +291,18 @@ hàm elf bản địa bố trí() {
                 nơi = nơi + kích cỡ;
             };
         };
-        nếu (loại nhóm == 0) { máy ghi số nguyên ba mươi hai bit(67199980, nơi); };
+        nếu (loại nhóm == 0) {
+            nếu (căn tls > 0) {
+                nếu (nơi > 2097152 - 65) { trả về -1; };
+                máy ghi số nguyên ba mươi hai bit(67199960, nơi);
+                nơi = nơi + 65;
+            };
+            máy ghi số nguyên ba mươi hai bit(67199980, nơi);
+        };
         nếu (loại nhóm == 1) { máy ghi số nguyên ba mươi hai bit(67199968, nơi); };
     };
-    nếu (nơi > 2097152) { trả về -1; };
+    nếu (căn tls > 0) { nơi = elf bản địa bố trí tls(nơi, căn tls); };
+    nếu (nơi < 0 || nơi > 2097152) { trả về -1; };
     máy ghi số nguyên ba mươi hai bit(67199984, nơi);
     trả về nơi;
 };
@@ -302,26 +347,80 @@ hàm elf bản địa ô ký hiệu(đối tượng, tên) {
 };
 
 // Build once, so duplicate strong definitions fail even when never referenced.
-// A strong definition wins over weak; the first of equal weak definitions wins.
+// Regular strong > common > weak; common size and alignment combine independently.
+// Equal weak definitions retain the first definition.
 hàm elf bản địa đăng ký ký hiệu() {
-    lặp (i = 0; i < 2048; i++) { máy ghi số nguyên ba mươi hai bit(67290000 + i * 8, 0); };
+    lặp (i = 0; i < 2048; i++) {
+        máy ghi số nguyên ba mươi hai bit(67290000 + i * 8, 0);
+        máy ghi số nguyên ba mươi hai bit(67310000 + i * 8, 0);
+        máy ghi số nguyên ba mươi hai bit(67310004 + i * 8, 0);
+        máy ghi số nguyên ba mươi hai bit(67326400 + i * 4, 0);
+    };
     lặp (j = 0; j < máy đọc số nguyên ba mươi hai bit(67199992); j++) {
         biến tệp = elf bản địa trường đối tượng(j, 0);
         lặp (k = 1; k < elf bản địa trường đối tượng(j, 24); k++) {
             biến vị trí = elf bản địa ký hiệu độ lệch(j, k);
             biến ràng buộc = máy chia số nguyên ba mươi hai bit(thực thi các byte lấy(tệp, vị trí + 4), 16);
+            biến hiển thị = thực thi các byte lấy(tệp, vị trí + 5);
+            nếu (hiển thị > 3 || (ràng buộc == 0 && hiển thị == 3)) { trả về -1; };
+            biến đoạn = elf bản địa đọc u16(tệp, vị trí + 6);
+            biến loại = thực thi các byte lấy(tệp, vị trí + 4) - ràng buộc * 16;
+            nếu (loại == 5 && đoạn != 65522) { trả về -1; };
+            biến tls = 1;
+            nếu (loại == 6) {
+                tls = 2;
+                biến giá trị = elf bản địa đọc i32(tệp, vị trí + 8);
+                biến kích cỡ = elf bản địa đọc i32(tệp, vị trí + 16);
+                nếu (giá trị < 0 || kích cỡ < 0 || elf bản địa đọc i32(tệp, vị trí + 12) != 0 || elf bản địa đọc i32(tệp, vị trí + 20) != 0) { trả về -1; };
+                nếu (đoạn == 0) {
+                    nếu (ràng buộc == 0 || giá trị != 0 || kích cỡ != 0) { trả về -1; };
+                } hoặc {
+                    biến phần = elf bản địa tìm đoạn(j, đoạn);
+                    nếu (phần < 0 || elf bản địa trường đoạn(phần, 12) != 1027 || kích cỡ > elf bản địa trường đoạn(phần, 20) - giá trị) { trả về -1; };
+                };
+            } hoặc nếu (đoạn > 0 && đoạn < 128 && loại != 3) {
+                biến phần thường = elf bản địa tìm đoạn(j, đoạn);
+                nếu (phần thường >= 0 && elf bản địa trường đoạn(phần thường, 12) == 1027) { trả về -1; };
+            };
+            nếu (loại == 3 && (ràng buộc != 0 || hiển thị != 0 || elf bản địa tìm đoạn(j, đoạn) < 0 || elf bản địa đọc i32(tệp, vị trí + 16) != 0 || elf bản địa đọc i32(tệp, vị trí + 20) != 0)) { trả về -1; };
+            nếu (loại == 4 && (ràng buộc != 0 || hiển thị != 0 || đoạn != 65521 || elf bản địa đọc i32(tệp, vị trí + 8) != 0 || elf bản địa đọc i32(tệp, vị trí + 12) != 0 || elf bản địa đọc i32(tệp, vị trí + 16) != 0 || elf bản địa đọc i32(tệp, vị trí + 20) != 0)) { trả về -1; };
+            nếu (đoạn == 65522) {
+                biến căn = elf bản địa đọc i32(tệp, vị trí + 8);
+                biến dài = elf bản địa đọc i32(tệp, vị trí + 16);
+                nếu (ràng buộc != 1 || (loại != 0 && loại != 1 && loại != 5) || thực thi elf common căn(căn) != 1 || dài < 0 || dài > 2097152 || elf bản địa đọc i32(tệp, vị trí + 12) != 0 || elf bản địa đọc i32(tệp, vị trí + 20) != 0) { trả về -1; };
+            };
             nếu (ràng buộc == 0) { bỏ qua; };
             nếu (ràng buộc > 2) { trả về -1; };
             biến tên = elf bản địa đọc i32(tệp, vị trí);
             biến ô = elf bản địa ô ký hiệu(j, tên);
             nếu (ô < 0) { trả về -1; };
-            nếu (elf bản địa đọc u16(tệp, vị trí + 6) == 0) { bỏ qua; };
+            // Undefined NOTYPE declarations can also come from assemblers.
+            nếu (loại != 0 || đoạn != 0) {
+                biến ô tls = 67326400 + (ô - 67290000) / 2;
+                biến cũ tls = máy đọc số nguyên ba mươi hai bit(ô tls);
+                nếu (cũ tls != 0 && cũ tls != tls) { trả về -1; };
+                máy ghi số nguyên ba mươi hai bit(ô tls, tls);
+            };
+            nếu (đoạn == 0) { bỏ qua; };
+            nếu (đoạn == 65522) {
+                biến chung = 67310000 + ô - 67290000;
+                biến căn = elf bản địa đọc i32(tệp, vị trí + 8);
+                biến dài = elf bản địa đọc i32(tệp, vị trí + 16);
+                nếu (căn > máy đọc số nguyên ba mươi hai bit(chung)) { máy ghi số nguyên ba mươi hai bit(chung, căn); };
+                nếu (dài > máy đọc số nguyên ba mươi hai bit(chung + 4)) { máy ghi số nguyên ba mươi hai bit(chung + 4, dài); };
+            };
             biến cũ = máy đọc số nguyên ba mươi hai bit(ô) - 1;
             nếu (cũ >= 0) {
                 biến vị trí cũ = elf bản địa ký hiệu độ lệch(cũ, máy đọc số nguyên ba mươi hai bit(ô + 4));
-                biến cũ ràng buộc = máy chia số nguyên ba mươi hai bit(thực thi các byte lấy(elf bản địa trường đối tượng(cũ, 0), vị trí cũ + 4), 16);
-                nếu (ràng buộc == 1) { nếu (cũ ràng buộc == 1) { trả về -1; }; };
+                biến tệp cũ = elf bản địa trường đối tượng(cũ, 0);
+                biến cũ ràng buộc = máy chia số nguyên ba mươi hai bit(thực thi các byte lấy(tệp cũ, vị trí cũ + 4), 16);
+                biến đoạn cũ = elf bản địa đọc u16(tệp cũ, vị trí cũ + 6);
                 nếu (ràng buộc == 2) { bỏ qua; };
+                nếu (cũ ràng buộc == 1 && đoạn cũ != 65522) {
+                    nếu (đoạn == 65522) { bỏ qua; };
+                    trả về -1;
+                };
+                nếu (đoạn == 65522 && đoạn cũ == 65522) { bỏ qua; };
             };
             máy ghi số nguyên ba mươi hai bit(ô, j + 1);
             máy ghi số nguyên ba mươi hai bit(ô + 4, k);
@@ -330,7 +429,29 @@ hàm elf bản địa đăng ký ký hiệu() {
     trả về 0;
 };
 
-hàm elf bản địa địa chỉ đã định nghĩa(đối tượng, ký hiệu) {
+// Allocate surviving common symbols in the zero-filled RW segment. The
+// per-slot alignment is replaced by the final address after layout.
+hàm elf bản địa bố trí common() {
+    biến nơi = máy đọc số nguyên ba mươi hai bit(67199984);
+    lặp (i = 0; i < 2048; i++) {
+        biến ô = 67290000 + i * 8;
+        biến đối tượng = máy đọc số nguyên ba mươi hai bit(ô) - 1;
+        nếu (đối tượng < 0) { bỏ qua; };
+        biến tệp = elf bản địa trường đối tượng(đối tượng, 0);
+        biến vị trí = elf bản địa ký hiệu độ lệch(đối tượng, máy đọc số nguyên ba mươi hai bit(ô + 4));
+        nếu (elf bản địa đọc u16(tệp, vị trí + 6) != 65522) { bỏ qua; };
+        biến chung = 67310000 + i * 8;
+        nơi = elf bản địa căn chỉnh(nơi, máy đọc số nguyên ba mươi hai bit(chung));
+        biến dài = máy đọc số nguyên ba mươi hai bit(chung + 4);
+        nếu (nơi < 0 || dài > 2097152 - nơi) { trả về -1; };
+        máy ghi số nguyên ba mươi hai bit(chung, 4194304 + nơi);
+        nơi = nơi + dài;
+    };
+    máy ghi số nguyên ba mươi hai bit(67199984, nơi);
+    trả về 0;
+};
+
+hàm elf bản địa địa chỉ đã định nghĩa(đối tượng, ký hiệu, tls) {
     biến tệp = elf bản địa trường đối tượng(đối tượng, 0);
     biến vị trí = elf bản địa ký hiệu độ lệch(đối tượng, ký hiệu);
     nếu (vị trí < 0) { trả về -1; };
@@ -338,37 +459,49 @@ hàm elf bản địa địa chỉ đã định nghĩa(đối tượng, ký hi�
     biến giá trị = elf bản địa đọc i32(tệp, vị trí + 8);
     nếu (elf bản địa đọc i32(tệp, vị trí + 12) != 0) { trả về -1; };
     nếu (giá trị < 0) { trả về -1; };
+    nếu (thực thi các byte lấy(tệp, vị trí + 4) == 4) { trả về -1; }; // STT_FILE has no address.
+    nếu (tls == 1 && (đoạn == 65521 || đoạn == 65522)) { trả về -1; };
     nếu (đoạn == 65521) { trả về giá trị; }; // SHN_ABS
+    nếu (đoạn == 65522) {
+        biến ô = elf bản địa ô ký hiệu(đối tượng, elf bản địa đọc i32(tệp, vị trí));
+        nếu (ô < 0) { trả về -1; };
+        biến địa chỉ = máy đọc số nguyên ba mươi hai bit(67310000 + ô - 67290000);
+        nếu (địa chỉ < 4194304) { trả về -1; };
+        trả về địa chỉ;
+    };
     biến phần = elf bản địa tìm đoạn(đối tượng, đoạn);
     nếu (phần < 0) { trả về -1; };
+    biến phần tls = elf bản địa trường đoạn(phần, 12) == 1027;
+    nếu (phần tls != tls) { trả về -1; };
     nếu (giá trị > elf bản địa trường đoạn(phần, 20)) { trả về -1; };
     trả về 4194304 + elf bản địa trường đoạn(phần, 24) + giá trị;
 };
 
-hàm elf bản địa giải ký hiệu(đối tượng, ký hiệu) {
+hàm elf bản địa giải ký hiệu(đối tượng, ký hiệu, tls) {
     biến vị trí = elf bản địa ký hiệu độ lệch(đối tượng, ký hiệu);
     nếu (vị trí < 0) { trả về -1; };
     biến cache = elf bản địa trường đối tượng(đối tượng, 36) + ký hiệu;
     biến sẵn = máy đọc số nguyên ba mươi hai bit(67240000 + cache * 4);
-    nếu (sẵn != 0) { trả về sẵn; };
+    nếu (sẵn < 0 && tls == 1) { trả về -sẵn; };
+    nếu (sẵn > 0 && tls == 0) { trả về sẵn; };
     biến tệp = elf bản địa trường đối tượng(đối tượng, 0);
     biến ràng buộc = máy chia số nguyên ba mươi hai bit(thực thi các byte lấy(tệp, vị trí + 4), 16);
     biến địa chỉ = -1;
     nếu (ràng buộc == 0) {
-        nếu (ký hiệu == 0) { trả về 0; };
-        địa chỉ = elf bản địa địa chỉ đã định nghĩa(đối tượng, ký hiệu);
+        nếu (ký hiệu == 0) { nếu (tls == 1) { trả về -1; }; trả về 0; };
+        địa chỉ = elf bản địa địa chỉ đã định nghĩa(đối tượng, ký hiệu, tls);
     } hoặc {
         biến ô = elf bản địa ô ký hiệu(đối tượng, elf bản địa đọc i32(tệp, vị trí));
         nếu (ô < 0) { trả về -1; };
         biến khác = máy đọc số nguyên ba mươi hai bit(ô) - 1;
         nếu (khác < 0) {
-            nếu (ràng buộc == 2) { trả về 0; };
+            nếu (ràng buộc == 2 && tls == 0 && thực thi các byte lấy(tệp, vị trí + 4) != 38) { trả về 0; };
             trả về -1;
         };
-        địa chỉ = elf bản địa địa chỉ đã định nghĩa(khác, máy đọc số nguyên ba mươi hai bit(ô + 4));
+        địa chỉ = elf bản địa địa chỉ đã định nghĩa(khác, máy đọc số nguyên ba mươi hai bit(ô + 4), tls);
     };
     nếu (địa chỉ < 0) { trả về -1; };
-    máy ghi số nguyên ba mươi hai bit(67240000 + cache * 4, địa chỉ);
+    máy ghi số nguyên ba mươi hai bit(67240000 + cache * 4, địa chỉ * (1 - 2 * tls));
     trả về địa chỉ;
 };
 
@@ -391,7 +524,11 @@ hàm elf bản địa điểm vào() {
             nếu (thực thi các byte lấy(tệp, vị trí + 4) != 114) { bỏ qua; };
             nếu (thực thi các byte lấy(tệp, vị trí + 5) != 116) { bỏ qua; };
             nếu (thực thi các byte lấy(tệp, vị trí + 6) != 0) { bỏ qua; };
-            biến địa chỉ = elf bản địa giải ký hiệu(j, k);
+            nếu (thực thi các byte lấy(tệp, mục + 4) < 16) { bỏ qua; };
+            biến ô = elf bản địa ô ký hiệu(j, tên);
+            nếu (ô < 0) { trả về -1; };
+            nếu (máy đọc số nguyên ba mươi hai bit(ô) != j + 1 || máy đọc số nguyên ba mươi hai bit(ô + 4) != k) { bỏ qua; };
+            biến địa chỉ = elf bản địa giải ký hiệu(j, k, 0);
             nếu (địa chỉ <= 0) { trả về -1; };
             địa chỉ điểm vào = địa chỉ;
             số điểm vào = số điểm vào + 1;
@@ -477,15 +614,19 @@ hàm elf bản địa tái định vị(đầu ra) {
                 hoặc { nếu (bù cao != 0) { trả về elf bản địa báo lỗi tái định vị("positive addend high word", j, k, dời, loại, chỉ số ký hiệu); }; };
                 biến rộng = 4;
                 nếu (loại == 1) { rộng = 8; }
-                hoặc nếu (loại != 2) { nếu (loại != 4) { trả về elf bản địa báo lỗi tái định vị("unsupported relocation type", j, k, dời, loại, chỉ số ký hiệu); }; };
+                hoặc nếu (loại != 2) { nếu (loại != 4 && loại != 23) { trả về elf bản địa báo lỗi tái định vị("unsupported relocation type", j, k, dời, loại, chỉ số ký hiệu); }; };
                 nếu (dời < 0) { trả về elf bản địa báo lỗi tái định vị("negative relocation offset", j, k, m, loại, chỉ số ký hiệu); };
                 nếu (dời > elf bản địa trường đoạn(đoạn, 20) - rộng) { trả về elf bản địa báo lỗi tái định vị("relocation outside section", j, k, dời, loại, chỉ số ký hiệu); };
                 biến đích = elf bản địa trường đoạn(đoạn, 24) + dời;
                 nếu (đích > máy đọc số nguyên ba mươi hai bit(67199984) - rộng) { trả về elf bản địa báo lỗi tái định vị("relocation outside output", j, k, dời, loại, chỉ số ký hiệu); };
-                biến ký hiệu địa chỉ = elf bản địa giải ký hiệu(j, chỉ số ký hiệu);
+                biến tls = 0;
+                nếu (loại == 23) { tls = 1; };
+                nếu (elf bản địa trường đoạn(đoạn, 8) == 8 && elf bản địa trường đoạn(đoạn, 12) == 1027) { trả về -1; };
+                biến ký hiệu địa chỉ = elf bản địa giải ký hiệu(j, chỉ số ký hiệu, tls);
                 nếu (ký hiệu địa chỉ < 0) { trả về elf bản địa báo lỗi tái định vị("unresolved symbol", j, k, dời, loại, chỉ số ký hiệu); };
                 biến nền = ký hiệu địa chỉ;
-                nếu (loại != 1) { nền = nền - (4194304 + đích); };
+                nếu (tls == 1) { nền = nền - (4194304 + máy đọc số nguyên ba mươi hai bit(67199948)); }
+                hoặc nếu (loại != 1) { nền = nền - (4194304 + đích); };
                 // Check before adding, so i32 wrap cannot hide a bad addend.
                 nếu (nền > 0) { nếu (bù > 2147483647 - nền) { trả về elf bản địa báo lỗi tái định vị("positive relocation overflow", j, k, dời, loại, chỉ số ký hiệu); }; };
                 nếu (nền < 0) { nếu (bù < (-2147483647 - 1) - nền) { trả về elf bản địa báo lỗi tái định vị("negative relocation overflow", j, k, dời, loại, chỉ số ký hiệu); }; };
@@ -505,13 +646,41 @@ hàm elf bản địa phân đoạn(đầu ra, chỉ mục, loại, cờ, đầu
     thực thi các byte lưu i32(đầu ra, nơi, loại);
     thực thi các byte lưu i32(đầu ra, nơi + 4, cờ);
     thực thi các byte lưu i32(đầu ra, nơi + 8, đầu);
-    nếu (loại == 1) {
+    nếu (loại == 1 || loại == 7) {
         thực thi các byte lưu i32(đầu ra, nơi + 16, 4194304 + đầu);
         thực thi các byte lưu i32(đầu ra, nơi + 24, 4194304 + đầu);
     };
     thực thi các byte lưu i32(đầu ra, nơi + 32, dài);
     thực thi các byte lưu i32(đầu ra, nơi + 40, dài);
     thực thi các byte lưu i32(đầu ra, nơi + 48, căn);
+    trả về 0;
+};
+
+// x86-64 variant II: copy the TLS template, set fs:0 to the thread
+// pointer, and install FS with arch_prctl(ARCH_SET_FS). Preserve the entry
+// stack and rdx before jumping to _start; exit 127 if arch_prctl fails.
+hàm elf bản địa tls khởi động(đầu ra, tại, đầu, bản sao, dài, điểm vào) {
+    thực thi các byte lưu i32(đầu ra, tại + 0, 898451538);
+    thực thi các byte lưu i32(đầu ra, tại + 4, 0);
+    thực thi các byte lưu i32(đầu ra, tại + 8, 4033864);
+    thực thi các byte lưu i32(đầu ra, tại + 12, -1191182336);
+    thực thi các byte lưu i32(đầu ra, tại + 16, 0);
+    thực thi các byte lưu i32(đầu ra, tại + 20, 1218769916);
+    thực thi các byte lưu i32(đầu ra, tại + 24, -1991753847);
+    thực thi các byte lưu i32(đầu ra, tại + 28, 268615678);
+    thực thi các byte lưu i32(đầu ra, tại + 32, -1632108544);
+    thực thi các byte lưu i32(đầu ra, tại + 36, 251658240);
+    thực thi các byte lưu i32(đầu ra, tại + 40, 1975551237);
+    thực thi các byte lưu i32(đầu ra, tại + 44, 15292934);
+    thực thi các byte lưu i32(đầu ra, tại + 48, -1090519040);
+    thực thi các byte lưu i32(đầu ra, tại + 52, 127);
+    thực thi các byte lưu i32(đầu ra, tại + 56, 15544);
+    thực thi các byte lưu i32(đầu ra, tại + 60, 251989760);
+    máy ghi byte(thực thi nội dung đệm(thực thi các byte ô nhớ(đầu ra)) + tại + 64, 11);
+    thực thi các byte lưu i32(đầu ra, tại + 4, đầu - tại - 8);
+    thực thi các byte lưu i32(đầu ra, tại + 11, bản sao - tại - 15);
+    thực thi các byte lưu i32(đầu ra, tại + 16, dài);
+    thực thi các byte lưu i32(đầu ra, tại + 47, điểm vào - 4194304 - tại - 51);
     trả về 0;
 };
 
@@ -539,6 +708,18 @@ hàm elf bản địa xuất(đầu ra, điểm vào) {
     elf bản địa phân đoạn(đầu ra, 2, 1, 4, chỉ đọc, máy đọc số nguyên ba mươi hai bit(67199968) - chỉ đọc, 4096);
     elf bản địa phân đoạn(đầu ra, 3, 1, 6, dữ liệu, dài - dữ liệu, 4096);
     elf bản địa phân đoạn(đầu ra, 4, 1685382481, 6, 0, 0, 16); // PT_GNU_STACK RW
+    biến đầu tls = máy đọc số nguyên ba mươi hai bit(67199940);
+    nếu (đầu tls > 0) {
+        biến cuối tls = máy đọc số nguyên ba mươi hai bit(67199948);
+        biến tại = máy đọc số nguyên ba mươi hai bit(67199960);
+        thực thi các byte lưu i32(đầu ra, 56, 6);
+        thực thi các byte lưu i32(đầu ra, 24, 4194304 + tại);
+        thực thi các byte lưu i32(đầu ra, 96, 400);
+        thực thi các byte lưu i32(đầu ra, 104, 400);
+        elf bản địa phân đoạn(đầu ra, 5, 7, 4, đầu tls, máy đọc số nguyên ba mươi hai bit(67199936), máy đọc số nguyên ba mươi hai bit(67199952));
+        thực thi các byte lưu i32(đầu ra, 376, máy đọc số nguyên ba mươi hai bit(67199944) - đầu tls);
+        elf bản địa tls khởi động(đầu ra, tại, đầu tls, máy đọc số nguyên ba mươi hai bit(67199956), cuối tls - đầu tls, điểm vào);
+    };
     lặp (i = 0; i < máy đọc số nguyên ba mươi hai bit(67199996); i++) {
         nếu (elf bản địa trường đoạn(i, 8) == 8) { bỏ qua; }; // NOBITS stays zero
         biến tệp = elf bản địa trường đối tượng(elf bản địa trường đoạn(i, 0), 0);
@@ -643,11 +824,14 @@ hàm thực thi liên kết elf bản địa(kho lưu trữ, kết xuất) {
     };
     nếu (đạt == 0) { nếu (elf bản địa bố trí() < 0) { đạt = thực thi liên kết báo lỗi("V++ native ELF: section layout failed\n"); }; };
     nếu (đạt == 0) { nếu (elf bản địa đăng ký ký hiệu() != 0) { đạt = thực thi liên kết báo lỗi("V++ native ELF: invalid or duplicate global symbol\n"); }; };
+    nếu (đạt == 0 && elf bản địa bố trí common() != 0) { đạt = thực thi liên kết báo lỗi("V++ native ELF: common symbol layout failed\n"); };
     biến điểm vào = -1;
     nếu (đạt == 0) {
         điểm vào = elf bản địa điểm vào();
         nếu (điểm vào < 4198400) { đạt = -1; };
-        nếu (điểm vào >= 4194304 + máy đọc số nguyên ba mươi hai bit(67199980)) { đạt = -1; };
+        biến cuối mã = máy đọc số nguyên ba mươi hai bit(67199980);
+        nếu (máy đọc số nguyên ba mươi hai bit(67199940) > 0) { cuối mã = máy đọc số nguyên ba mươi hai bit(67199960); };
+        nếu (điểm vào >= 4194304 + cuối mã) { đạt = -1; };
     };
     biến đầu ra = thực thi các byte mới();
     nếu (đầu ra <= 0) { đạt = -1; };
@@ -662,9 +846,9 @@ hàm thực thi liên kết elf bản địa(kho lưu trữ, kết xuất) {
     trả về đạt;
 };
 
-// Partial linking for V++ compiler objects: ELF64 ET_REL with one .text,
-// global function symbols and PLT32 RELA calls. Undefined globals survive.
-// The global-slot -> output-symbol map occupies 67310000..67318192.
+// Partial linking combines .text and optional TLS sections into ELF64 ET_REL.
+// Undefined globals survive. Scratch holds Common metadata at 67310000,
+// TLS symbol kinds at 67326400 and the output-symbol map at 67280000.
 hàm elf bản địa đối tượng đệm(đầu ra, dài) {
     biến cũ = thực thi các byte chiều dài(đầu ra);
     nếu (cũ < 0) { trả về -1; };
@@ -696,19 +880,60 @@ hàm elf bản địa đối tượng u64(đầu ra, thấp) {
     trả về thực thi các byte đẩy i32(đầu ra, 0);
 };
 
-hàm elf bản địa đối tượng bố trí(mã) {
-    nếu (máy đọc số nguyên ba mươi hai bit(67199996) != máy đọc số nguyên ba mươi hai bit(67199992)) { trả về -1; };
+hàm elf bản địa đối tượng nhóm(phần) {
+    biến cờ = elf bản địa trường đoạn(phần, 12);
+    nếu (cờ == 6 && elf bản địa trường đoạn(phần, 8) == 1) { trả về 1; };
+    nếu (cờ == 1027 && elf bản địa trường đoạn(phần, 8) == 1) { trả về 7; };
+    nếu (cờ == 1027 && elf bản địa trường đoạn(phần, 8) == 8) { trả về 8; };
+    trả về 0;
+};
+
+hàm elf bản địa đối tượng bố trí(mã, tls) {
+    máy ghi số nguyên ba mươi hai bit(67199940, 0);
+    máy ghi số nguyên ba mươi hai bit(67199944, 0);
+    máy ghi số nguyên ba mươi hai bit(67199948, 1);
+    máy ghi số nguyên ba mươi hai bit(67199952, 1);
+    máy ghi số nguyên ba mươi hai bit(67199956, 16);
     lặp (j = 0; j < máy đọc số nguyên ba mươi hai bit(67199992); j++) {
-        biến phần = elf bản địa tìm đoạn(j, 1);
-        nếu (phần < 0) { trả về -1; };
-        nếu (elf bản địa trường đoạn(phần, 8) != 1) { trả về -1; };
-        nếu (elf bản địa trường đoạn(phần, 12) != 6) { trả về -1; };
-        biến đầu = elf bản địa căn chỉnh(thực thi các byte chiều dài(mã), 16);
-        nếu (đầu < 0) { trả về -1; };
-        nếu (elf bản địa đối tượng đệm(mã, đầu) != 0) { trả về -1; };
-        máy ghi số nguyên ba mươi hai bit(67210000 + phần * 32 + 24, đầu);
-        nếu (elf bản địa đối tượng nối đoạn(mã, elf bản địa trường đối tượng(j, 0), elf bản địa trường đoạn(phần, 16), elf bản địa trường đoạn(phần, 20)) != 0) { trả về -1; };
+        biến số text = 0;
+        lặp (phần = 0; phần < máy đọc số nguyên ba mươi hai bit(67199996); phần++) {
+            nếu (elf bản địa trường đoạn(phần, 0) != j) { bỏ qua; };
+            biến nhóm = elf bản địa đối tượng nhóm(phần);
+            biến dài = elf bản địa trường đoạn(phần, 20);
+            nếu (nhóm == 0) {
+                nếu (dài != 0) { trả về -1; };
+                bỏ qua;
+            };
+            biến căn = elf bản địa trường đoạn(phần, 28);
+            biến đích = mã;
+            biến cuối = thực thi các byte chiều dài(mã);
+            biến nơi căn = 67199956;
+            nếu (nhóm == 1) {
+                số text = số text + 1;
+                nếu (số text > 1) { trả về -1; };
+                nếu (căn < 16) { căn = 16; };
+            } hoặc {
+                máy ghi số nguyên ba mươi hai bit(67199940, 1);
+                đích = tls;
+                cuối = thực thi các byte chiều dài(tls);
+                nơi căn = 67199948;
+                nếu (nhóm == 8) {
+                    cuối = máy đọc số nguyên ba mươi hai bit(67199944);
+                    nơi căn = 67199952;
+                };
+            };
+            nếu (căn > máy đọc số nguyên ba mươi hai bit(nơi căn)) { máy ghi số nguyên ba mươi hai bit(nơi căn, căn); };
+            biến đầu = elf bản địa căn chỉnh(cuối, căn);
+            nếu (đầu < 0 || dài > 2097152 - đầu) { trả về -1; };
+            máy ghi số nguyên ba mươi hai bit(67210024 + phần * 32, đầu);
+            nếu (nhóm == 8) { máy ghi số nguyên ba mươi hai bit(67199944, đầu + dài); }
+            hoặc {
+                nếu (elf bản địa đối tượng đệm(đích, đầu) != 0) { trả về -1; };
+                nếu (elf bản địa đối tượng nối đoạn(đích, elf bản địa trường đối tượng(j, 0), elf bản địa trường đoạn(phần, 16), dài) != 0) { trả về -1; };
+            };
+        };
     };
+    nếu (thực thi các byte chiều dài(mã) < 1) { trả về -1; };
     trả về 0;
 };
 
@@ -717,7 +942,7 @@ hàm elf bản địa đối tượng thêm ký hiệu(các ký hiệu, các chu
     biến mục = elf bản địa ký hiệu độ lệch(đối tượng, ký hiệu);
     nếu (mục < 0) { trả về -1; };
     biến tên = elf bản địa đọc i32(tệp, mục);
-    nếu (tên <= 0) { trả về -1; };
+    nếu (tên < 0 || (tên == 0 && thực thi các byte lấy(tệp, mục + 4) != 3)) { trả về -1; };
     nếu (tên >= elf bản địa trường đối tượng(đối tượng, 32)) { trả về -1; };
     biến đầu tên = elf bản địa trường đối tượng(đối tượng, 28) + tên;
     biến dài = 0;
@@ -726,51 +951,106 @@ hàm elf bản địa đối tượng thêm ký hiệu(các ký hiệu, các chu
         nếu (thực thi các byte lấy(tệp, đầu tên + dài) == 0) { thoát; };
         dài = dài + 1;
     };
-    nếu (dài < 1) { trả về -1; };
-    nếu (dài == 512) { trả về -1; };
-    biến tên mới = thực thi các byte chiều dài(các chuỗi);
-    nếu (elf bản địa đối tượng nối đoạn(các chuỗi, tệp, đầu tên, dài + 1) != 0) { trả về -1; };
+    nếu (dài == 512 || (dài == 0 && thực thi các byte lấy(tệp, mục + 4) != 3)) { trả về -1; };
+    biến tên mới = 0;
+    nếu (dài > 0) {
+        tên mới = thực thi các byte chiều dài(các chuỗi);
+        nếu (elf bản địa đối tượng nối đoạn(các chuỗi, tệp, đầu tên, dài + 1) != 0) { trả về -1; };
+    };
     biến giá trị = elf bản địa đọc i32(tệp, mục + 8);
     biến đoạn = elf bản địa đọc u16(tệp, mục + 6);
-    biến thông tin = 18;
-    nếu (đoạn == 1) {
-        biến phần = elf bản địa tìm đoạn(đối tượng, 1);
+    biến thông tin = elf bản địa đọc i32(tệp, mục + 4);
+    nếu (đoạn != 0 && đoạn != 65521 && đoạn != 65522) {
+        biến phần = elf bản địa tìm đoạn(đối tượng, đoạn);
         nếu (phần < 0) { trả về -1; };
+        biến nhóm = elf bản địa đối tượng nhóm(phần);
+        nếu (nhóm == 0) { trả về -1; };
+        biến dài ký hiệu = elf bản địa đọc i32(tệp, mục + 16);
+        nếu (giá trị < 0 || dài ký hiệu < 0 || dài ký hiệu > elf bản địa trường đoạn(phần, 20) - giá trị || elf bản địa đọc i32(tệp, mục + 12) != 0 || elf bản địa đọc i32(tệp, mục + 20) != 0) { trả về -1; };
         giá trị = giá trị + elf bản địa trường đoạn(phần, 24);
-        thông tin = 65554; // st_info=GLOBAL FUNC, st_shndx=1
-    } hoặc { nếu (đoạn != 0) { trả về -1; }; };
+        thông tin = thông tin + (nhóm - đoạn) * 65536;
+    };
     nếu (thực thi các byte đẩy i32(các ký hiệu, tên mới) != 0) { trả về -1; };
     nếu (thực thi các byte đẩy i32(các ký hiệu, thông tin) != 0) { trả về -1; };
     nếu (elf bản địa đối tượng u64(các ký hiệu, giá trị) != 0) { trả về -1; };
-    trả về elf bản địa đối tượng u64(các ký hiệu, 0);
+    trả về elf bản địa đối tượng u64(các ký hiệu, elf bản địa đọc i32(tệp, mục + 16));
+};
+
+// ELF visibility restrictiveness: DEFAULT < PROTECTED < HIDDEN < INTERNAL.
+// A partial link must propagate the most restrictive visibility across all
+// declarations and definitions, independently of which binding won.
+hàm elf bản địa hiển thị hạn chế(trái, phải) {
+    nếu (trái == 1 || phải == 1) { trả về 1; };
+    nếu (trái == 2 || phải == 2) { trả về 2; };
+    nếu (trái == 3 || phải == 3) { trả về 3; };
+    trả về 0;
 };
 
 hàm elf bản địa đối tượng ký hiệu(các ký hiệu, các chuỗi) {
     nếu (elf bản địa đăng ký ký hiệu() != 0) { trả về -1; };
     nếu (elf bản địa đối tượng đệm(các ký hiệu, 24) != 0) { trả về -1; };
     nếu (thực thi các byte thêm cuối(các chuỗi, 0) != 0) { trả về -1; };
-    lặp (i = 0; i < 2048; i++) { máy ghi số nguyên ba mươi hai bit(67310000 + i * 4, 0); };
+    lặp (i = 0; i < 2048; i++) { máy ghi số nguyên ba mươi hai bit(67280000 + i * 4, 0); };
+    // Emit each local independently before the external table. Select the
+    // strongest unresolved reference before publishing any external symbol.
     lặp (j = 0; j < máy đọc số nguyên ba mươi hai bit(67199992); j++) {
         biến tệp = elf bản địa trường đối tượng(j, 0);
         lặp (k = 1; k < elf bản địa trường đối tượng(j, 24); k++) {
             biến mục = elf bản địa ký hiệu độ lệch(j, k);
+            biến ràng buộc = máy chia số nguyên ba mươi hai bit(thực thi các byte lấy(tệp, mục + 4), 16);
+            nếu (ràng buộc == 0) {
+                biến chỉ mục = máy chia số nguyên ba mươi hai bit(thực thi các byte chiều dài(các ký hiệu), 24);
+                nếu (elf bản địa đối tượng thêm ký hiệu(các ký hiệu, các chuỗi, j, k) != 0) { trả về -1; };
+                máy ghi số nguyên ba mươi hai bit(67240000 + (elf bản địa trường đối tượng(j, 36) + k) * 4, chỉ mục);
+            } hoặc nếu (elf bản địa đọc u16(tệp, mục + 6) == 0) {
+                biến ô = elf bản địa ô ký hiệu(j, elf bản địa đọc i32(tệp, mục));
+                nếu (ô < 0) { trả về -1; };
+                biến khác = máy đọc số nguyên ba mươi hai bit(ô) - 1;
+                biến thay = 0;
+                nếu (khác < 0) { thay = 1; } hoặc nếu (ràng buộc == 1) {
+                    biến mục cũ = elf bản địa ký hiệu độ lệch(khác, máy đọc số nguyên ba mươi hai bit(ô + 4));
+                    biến tệp cũ = elf bản địa trường đối tượng(khác, 0);
+                    nếu (elf bản địa đọc u16(tệp cũ, mục cũ + 6) == 0 && thực thi các byte lấy(tệp cũ, mục cũ + 4) >= 32) { thay = 1; };
+                };
+                nếu (thay == 1) {
+                    máy ghi số nguyên ba mươi hai bit(ô, j + 1);
+                    máy ghi số nguyên ba mươi hai bit(ô + 4, k);
+                };
+            };
+        };
+    };
+    lặp (j = 0; j < máy đọc số nguyên ba mươi hai bit(67199992); j++) {
+        biến tệp = elf bản địa trường đối tượng(j, 0);
+        lặp (k = 1; k < elf bản địa trường đối tượng(j, 24); k++) {
+            biến mục = elf bản địa ký hiệu độ lệch(j, k);
+            nếu (thực thi các byte lấy(tệp, mục + 4) < 16) { bỏ qua; };
             biến ô = elf bản địa ô ký hiệu(j, elf bản địa đọc i32(tệp, mục));
             nếu (ô < 0) { trả về -1; };
-            // Definitions were registered first, so an undefined reference
-            // encountered early can immediately choose a later definition.
             biến khác = máy đọc số nguyên ba mươi hai bit(ô) - 1;
-            nếu (khác < 0) {
-                máy ghi số nguyên ba mươi hai bit(ô, j + 1);
-                máy ghi số nguyên ba mươi hai bit(ô + 4, k);
-                khác = j;
-            };
+            nếu (khác < 0) { trả về -1; };
             biến chỉ mục ô = máy chia số nguyên ba mươi hai bit(ô - 67290000, 8);
-            biến ánh xạ = 67310000 + chỉ mục ô * 4;
+            biến ánh xạ = 67280000 + chỉ mục ô * 4;
             biến chỉ mục = máy đọc số nguyên ba mươi hai bit(ánh xạ);
             nếu (chỉ mục == 0) {
                 chỉ mục = máy chia số nguyên ba mươi hai bit(thực thi các byte chiều dài(các ký hiệu), 24);
                 nếu (elf bản địa đối tượng thêm ký hiệu(các ký hiệu, các chuỗi, khác, máy đọc số nguyên ba mươi hai bit(ô + 4)) != 0) { trả về -1; };
+                biến mục thắng = elf bản địa ký hiệu độ lệch(khác, máy đọc số nguyên ba mươi hai bit(ô + 4));
+                nếu (elf bản địa đọc u16(elf bản địa trường đối tượng(khác, 0), mục thắng + 6) == 65522) {
+                    biến chung = 67310000 + ô - 67290000;
+                    nếu (thực thi các byte lưu i32(các ký hiệu, chỉ mục * 24 + 8, máy đọc số nguyên ba mươi hai bit(chung)) != 0 || thực thi các byte lưu i32(các ký hiệu, chỉ mục * 24 + 16, máy đọc số nguyên ba mươi hai bit(chung + 4)) != 0) { trả về -1; };
+                };
                 máy ghi số nguyên ba mươi hai bit(ánh xạ, chỉ mục);
+            };
+            biến vị trí thông tin = chỉ mục * 24 + 4;
+            nếu (elf bản địa đọc u16(các ký hiệu, vị trí thông tin + 2) == 0 && thực thi các byte lấy(tệp, mục + 4) % 16 == 6) {
+                biến thông tin tls = elf bản địa đọc i32(các ký hiệu, vị trí thông tin);
+                nếu (thực thi các byte lưu i32(các ký hiệu, vị trí thông tin, thông tin tls - thông tin tls % 16 + 6) != 0) { trả về -1; };
+            };
+            biến hiển thị cũ = thực thi các byte lấy(các ký hiệu, vị trí thông tin + 1);
+            biến hiển thị = elf bản địa hiển thị hạn chế(hiển thị cũ, thực thi các byte lấy(tệp, mục + 5));
+            nếu (hiển thị != hiển thị cũ) {
+                biến thông tin = elf bản địa đọc i32(các ký hiệu, vị trí thông tin);
+                nếu (thực thi các byte lưu i32(các ký hiệu, vị trí thông tin, thông tin + (hiển thị - hiển thị cũ) * 256) != 0) { trả về -1; };
             };
             máy ghi số nguyên ba mươi hai bit(67240000 + (elf bản địa trường đối tượng(j, 36) + k) * 4, chỉ mục);
         };
@@ -782,24 +1062,35 @@ hàm elf bản địa đối tượng tái định vị(các mục) {
     lặp (j = 0; j < máy đọc số nguyên ba mươi hai bit(67199992); j++) {
         biến tệp = elf bản địa trường đối tượng(j, 0);
         biến đầu = elf bản địa trường đối tượng(j, 4);
-        biến phần = elf bản địa tìm đoạn(j, 1);
-        biến nền = elf bản địa trường đoạn(phần, 24);
         biến bảng = đầu + elf bản địa trường đối tượng(j, 12);
-        // Inputs have the exact compiler layout, validated by thực thi elf
-        // các dịch vụ: .rela.text is section 2, and every addend is -4.
-        biến đoạn = bảng + 128;
-        biến nơi = đầu + elf bản địa đọc i32(tệp, đoạn + 24);
-        biến dài = elf bản địa đọc i32(tệp, đoạn + 32);
-        lặp (i = 0; i < dài; i = i + 24) {
-            biến chỉ số ký hiệu = elf bản địa đọc i32(tệp, nơi + i + 12);
-            biến ánh xạ = máy đọc số nguyên ba mươi hai bit(67240000 + (elf bản địa trường đối tượng(j, 36) + chỉ số ký hiệu) * 4);
-            nếu (ánh xạ <= 0) { trả về -1; };
-            biến dời = nền + elf bản địa đọc i32(tệp, nơi + i);
-            nếu (elf bản địa đối tượng u64(các mục, dời) != 0) { trả về -1; };
-            nếu (thực thi các byte đẩy i32(các mục, 4) != 0) { trả về -1; };
-            nếu (thực thi các byte đẩy i32(các mục, ánh xạ) != 0) { trả về -1; };
-            nếu (thực thi các byte đẩy i32(các mục, -4) != 0) { trả về -1; };
-            nếu (thực thi các byte đẩy i32(các mục, -1) != 0) { trả về -1; };
+        lặp (k = 1; k < elf bản địa trường đối tượng(j, 16); k++) {
+            biến đoạn = bảng + k * 64;
+            nếu (elf bản địa đọc i32(tệp, đoạn + 4) != 4) { bỏ qua; };
+            biến dài = elf bản địa đọc i32(tệp, đoạn + 32);
+            nếu (dài == 0) { bỏ qua; };
+            biến phần = elf bản địa tìm đoạn(j, elf bản địa đọc i32(tệp, đoạn + 44));
+            biến liên kết = elf bản địa đọc i32(tệp, đoạn + 40);
+            nếu (phần < 0 || elf bản địa đối tượng nhóm(phần) != 1 || liên kết < 1 || liên kết >= elf bản địa trường đối tượng(j, 16)) { trả về -1; };
+            biến bảng sym = bảng + liên kết * 64;
+            nếu (elf bản địa đọc i32(tệp, bảng sym + 4) != 2 || đầu + elf bản địa đọc i32(tệp, bảng sym + 24) != elf bản địa trường đối tượng(j, 20)) { trả về -1; };
+            nếu (elf bản địa đọc i32(tệp, đoạn + 56) != 24 || dài % 24 != 0) { trả về -1; };
+            biến nơi = đầu + elf bản địa đọc i32(tệp, đoạn + 24);
+            lặp (i = 0; i < dài; i = i + 24) {
+                biến mục = nơi + i;
+                biến dời = elf bản địa đọc i32(tệp, mục);
+                biến loại = elf bản địa đọc i32(tệp, mục + 8);
+                biến chỉ số = elf bản địa đọc i32(tệp, mục + 12);
+                biến bù = elf bản địa đọc i32(tệp, mục + 16);
+                biến cao = elf bản địa đọc i32(tệp, mục + 20);
+                nếu (dời < 0 || dời > elf bản địa trường đoạn(phần, 20) - 4 || elf bản địa đọc i32(tệp, mục + 4) != 0 || chỉ số < 1 || chỉ số >= elf bản địa trường đối tượng(j, 24)) { trả về -1; };
+                nếu (loại == 23) {
+                    nếu ((bù < 0 && cao != -1) || (bù >= 0 && cao != 0)) { trả về -1; };
+                } hoặc nếu (loại != 4 || bù != -4 || cao != -1) { trả về -1; };
+                biến ánh xạ = máy đọc số nguyên ba mươi hai bit(67240000 + (elf bản địa trường đối tượng(j, 36) + chỉ số) * 4);
+                nếu (ánh xạ <= 0) { trả về -1; };
+                nếu (elf bản địa đối tượng u64(các mục, elf bản địa trường đoạn(phần, 24) + dời) != 0) { trả về -1; };
+                nếu (thực thi các byte đẩy i32(các mục, loại) != 0 || thực thi các byte đẩy i32(các mục, ánh xạ) != 0 || thực thi các byte đẩy i32(các mục, bù) != 0 || thực thi các byte đẩy i32(các mục, cao) != 0) { trả về -1; };
+            };
         };
     };
     trả về 0;
@@ -818,7 +1109,7 @@ hàm elf bản địa đối tượng phần đầu(đầu ra, tên, loại, c�
     trả về elf bản địa đối tượng u64(đầu ra, mục);
 };
 
-hàm elf bản địa đối tượng xuất(đầu ra, mã, các ký hiệu, các chuỗi, các mục) {
+hàm elf bản địa đối tượng xuất(đầu ra, mã, tls, các ký hiệu, các chuỗi, các mục) {
     biến tên = thực thi các byte mới();
     nếu (tên <= 0) { trả về -1; };
     biến đạt = thực thi các byte thêm cuối(tên, 0);
@@ -834,15 +1125,26 @@ hàm elf bản địa đối tượng xuất(đầu ra, mã, các ký hiệu, c�
     nếu (đạt == 0) { đạt = thực thi các byte thêm cuối(tên, 0); };
     nếu (đạt == 0) { đạt = thực thi liên kết thêm cuối văn bản(tên, ".note.GNU-stack"); };
     nếu (đạt == 0) { đạt = thực thi các byte thêm cuối(tên, 0); };
+    biến có tls = máy đọc số nguyên ba mươi hai bit(67199940);
+    biến tên tdata = thực thi các byte chiều dài(tên);
+    nếu (đạt == 0 && có tls == 1) {
+        đạt = thực thi liên kết thêm cuối văn bản(tên, ".tdata");
+        nếu (đạt == 0) { đạt = thực thi các byte thêm cuối(tên, 0); };
+        nếu (đạt == 0) { đạt = thực thi liên kết thêm cuối văn bản(tên, ".tbss"); };
+        nếu (đạt == 0) { đạt = thực thi các byte thêm cuối(tên, 0); };
+    };
     biến mã dài = thực thi các byte chiều dài(mã);
-    biến r = elf bản địa căn chỉnh(64 + mã dài, 8);
+    biến đầu mã = elf bản địa căn chỉnh(64, máy đọc số nguyên ba mươi hai bit(67199956));
+    biến đầu tls = elf bản địa căn chỉnh(đầu mã + mã dài, máy đọc số nguyên ba mươi hai bit(67199948));
+    biến r = elf bản địa căn chỉnh(đầu tls + thực thi các byte chiều dài(tls), 8);
     biến s = r + thực thi các byte chiều dài(các mục);
     biến t = s + thực thi các byte chiều dài(các ký hiệu);
     biến n = t + thực thi các byte chiều dài(các chuỗi);
     biến cuối tên = n + thực thi các byte chiều dài(tên);
     biến bảng = elf bản địa căn chỉnh(cuối tên, 8);
     nếu (bảng < 0) { đạt = -1; };
-    nếu (bảng > 2097152 - 448) { đạt = -1; };
+    biến số đoạn = 7 + 2 * có tls;
+    nếu (bảng > 2097152 - số đoạn * 64) { đạt = -1; };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng đệm(đầu ra, 64); };
     nếu (đạt == 0) {
         thực thi các byte lưu i32(đầu ra, 0, 1179403647);
@@ -852,23 +1154,35 @@ hàm elf bản địa đối tượng xuất(đầu ra, mã, các ký hiệu, c�
         thực thi các byte lưu i32(đầu ra, 40, bảng);
         thực thi các byte lưu i32(đầu ra, 52, 64);
         thực thi các byte lưu i32(đầu ra, 56, 4194304); // e_shentsize=64
-        thực thi các byte lưu i32(đầu ra, 60, 327687); // e_shnum=7, e_shstrndx=5
-        đạt = thực thi các byte nối(đầu ra, mã);
+        thực thi các byte lưu i32(đầu ra, 60, 327680 + số đoạn); // e_shstrndx=5
+        đạt = elf bản địa đối tượng đệm(đầu ra, đầu mã);
+        nếu (đạt == 0) { đạt = thực thi các byte nối(đầu ra, mã); };
     };
+    nếu (đạt == 0 && có tls == 1) { đạt = elf bản địa đối tượng đệm(đầu ra, đầu tls); };
+    nếu (đạt == 0 && có tls == 1) { đạt = thực thi các byte nối(đầu ra, tls); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng đệm(đầu ra, r); };
     nếu (đạt == 0) { đạt = thực thi các byte nối(đầu ra, các mục); };
     nếu (đạt == 0) { đạt = thực thi các byte nối(đầu ra, các ký hiệu); };
     nếu (đạt == 0) { đạt = thực thi các byte nối(đầu ra, các chuỗi); };
     nếu (đạt == 0) { đạt = thực thi các byte nối(đầu ra, tên); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng đệm(đầu ra, bảng + 64); };
-    nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 1, 1, 6, 64, mã dài, 0, 0, 16, 0); };
+    nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 1, 1, 6, đầu mã, mã dài, 0, 0, máy đọc số nguyên ba mươi hai bit(67199956), 0); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 7, 4, 0, r, thực thi các byte chiều dài(các mục), 3, 1, 8, 24); };
-    nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 18, 2, 0, s, thực thi các byte chiều dài(các ký hiệu), 4, 1, 8, 24); };
+    biến đầu ký hiệu ngoài = 1;
+    khi (đầu ký hiệu ngoài * 24 < thực thi các byte chiều dài(các ký hiệu)) {
+        nếu (thực thi các byte lấy(các ký hiệu, đầu ký hiệu ngoài * 24 + 4) >= 16) { thoát; };
+        đầu ký hiệu ngoài = đầu ký hiệu ngoài + 1;
+    };
+    nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 18, 2, 0, s, thực thi các byte chiều dài(các ký hiệu), 4, đầu ký hiệu ngoài, 8, 24); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 26, 3, 0, t, thực thi các byte chiều dài(các chuỗi), 0, 0, 1, 0); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 34, 3, 0, n, thực thi các byte chiều dài(tên), 0, 0, 1, 0); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, 44, 1, 0, cuối tên, 0, 0, 0, 1, 0); };
+    nếu (đạt == 0 && có tls == 1) {
+        đạt = elf bản địa đối tượng phần đầu(đầu ra, tên tdata, 1, 1027, đầu tls, thực thi các byte chiều dài(tls), 0, 0, máy đọc số nguyên ba mươi hai bit(67199948), 0);
+        nếu (đạt == 0) { đạt = elf bản địa đối tượng phần đầu(đầu ra, tên tdata + 7, 8, 1027, r, máy đọc số nguyên ba mươi hai bit(67199944), 0, 0, máy đọc số nguyên ba mươi hai bit(67199952), 0); };
+    };
     thực thi các byte giải phóng(tên);
-    nếu (đạt == 0) { nếu (thực thi các byte chiều dài(đầu ra) != bảng + 448) { đạt = -1; }; };
+    nếu (đạt == 0) { nếu (thực thi các byte chiều dài(đầu ra) != bảng + số đoạn * 64) { đạt = -1; }; };
     trả về đạt;
 };
 
@@ -886,33 +1200,56 @@ hàm thực thi liên kết elf đối tượng bản địa(kho lưu trữ, k�
     khi (nơi < dài) {
         nếu (nơi > dài - 4) { trả về -1; };
         biến kích cỡ = elf bản địa đọc i32(kho lưu trữ, nơi);
-        nếu (kích cỡ < 448) { trả về -1; };
-        nếu (kích cỡ > dài - nơi - 4) { trả về -1; };
-        nếu (thực thi elf các dịch vụ(kho lưu trữ, nơi + 4, kích cỡ) != 0) {
+        nếu (kích cỡ < 64 || kích cỡ > dài - nơi - 4) { trả về -1; };
+        biến đầu phần = máy đọc số nguyên ba mươi hai bit(67199996);
+        biến đối tượng = elf bản địa thêm đối tượng(kho lưu trữ, nơi + 4, kích cỡ);
+        nếu (đối tượng < 0) { trả về -1; };
+        biến có tls = 0;
+        lặp (i = đầu phần; i < máy đọc số nguyên ba mươi hai bit(67199996); i++) {
+            nếu (elf bản địa trường đoạn(i, 12) == 1027) { có tls = 1; };
+        };
+        lặp (i = 1; i < elf bản địa trường đối tượng(đối tượng, 24); i++) {
+            nếu (thực thi các byte lấy(kho lưu trữ, elf bản địa ký hiệu độ lệch(đối tượng, i) + 4) % 16 == 6) { có tls = 1; thoát; };
+        };
+        nếu (có tls == 0) {
+            biến bảng = nơi + 4 + elf bản địa trường đối tượng(đối tượng, 12);
+            lặp (i = 1; i < elf bản địa trường đối tượng(đối tượng, 16); i++) {
+                biến phần = bảng + i * 64;
+                nếu (elf bản địa đọc i32(kho lưu trữ, phần + 4) != 4) { bỏ qua; };
+                biến đầu rel = nơi + 4 + elf bản địa đọc i32(kho lưu trữ, phần + 24);
+                biến dài rel = elf bản địa đọc i32(kho lưu trữ, phần + 32);
+                lặp (j = 0; j <= dài rel - 24; j = j + 24) {
+                    nếu (elf bản địa đọc i32(kho lưu trữ, đầu rel + j + 8) == 23) { có tls = 1; thoát; };
+                };
+                nếu (có tls == 1) { thoát; };
+            };
+        };
+        nếu (có tls == 0 && thực thi elf các dịch vụ(kho lưu trữ, nơi + 4, kích cỡ) != 0) {
             trả về thực thi liên kết báo lỗi("V++ native ELF merge: unsupported compiler object\n");
         };
-        nếu (elf bản địa thêm đối tượng(kho lưu trữ, nơi + 4, kích cỡ) < 0) { trả về -1; };
         nơi = nơi + 4 + kích cỡ;
     };
     nếu (nơi != dài) { trả về -1; };
     nếu (máy đọc số nguyên ba mươi hai bit(67199992) < 1) { trả về -1; };
     biến mã = thực thi các byte mới();
+    biến tls = thực thi các byte mới();
     biến các ký hiệu = thực thi các byte mới();
     biến các chuỗi = thực thi các byte mới();
     biến các mục = thực thi các byte mới();
     biến đầu ra = thực thi các byte mới();
     biến đạt = 0;
-    nếu (mã <= 0) { đạt = -1; };
+    nếu (mã <= 0 || tls <= 0) { đạt = -1; };
     nếu (các ký hiệu <= 0) { đạt = -1; };
     nếu (các chuỗi <= 0) { đạt = -1; };
     nếu (các mục <= 0) { đạt = -1; };
     nếu (đầu ra <= 0) { đạt = -1; };
-    nếu (đạt == 0) { đạt = elf bản địa đối tượng bố trí(mã); };
+    nếu (đạt == 0) { đạt = elf bản địa đối tượng bố trí(mã, tls); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng ký hiệu(các ký hiệu, các chuỗi); };
     nếu (đạt == 0) { đạt = elf bản địa đối tượng tái định vị(các mục); };
-    nếu (đạt == 0) { đạt = elf bản địa đối tượng xuất(đầu ra, mã, các ký hiệu, các chuỗi, các mục); };
+    nếu (đạt == 0) { đạt = elf bản địa đối tượng xuất(đầu ra, mã, tls, các ký hiệu, các chuỗi, các mục); };
     nếu (đạt == 0) { đạt = elf bản địa công bố theo chế độ(đầu ra, kết xuất, 0); };
     nếu (mã > 0) { thực thi các byte giải phóng(mã); };
+    nếu (tls > 0) { thực thi các byte giải phóng(tls); };
     nếu (các ký hiệu > 0) { thực thi các byte giải phóng(các ký hiệu); };
     nếu (các chuỗi > 0) { thực thi các byte giải phóng(các chuỗi); };
     nếu (các mục > 0) { thực thi các byte giải phóng(các mục); };

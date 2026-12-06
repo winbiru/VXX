@@ -4,7 +4,7 @@
 // Validate an archived object before extracting or publishing it. The Mach-O
 // and ELF archive reader intentionally rejects COFF headers, so COFF needs
 // its own bounded reader. All offsets are relative to the 20-byte COFF header.
-hàm coff kho lưu trữ điểm vào(kho, độ lệch) {
+hàm coff kho văn bản điểm vào(kho, độ lệch) {
     biến tổng = byte dài(kho);
     nếu (độ lệch < 0) { trả về -1; };
     nếu (độ lệch > tổng - 4) { trả về -1; };
@@ -260,9 +260,91 @@ hàm coff xuất hợp nhất(đối tượng, mã máy, các mục tái định
     trả về byte dài(đối tượng);
 };
 
+// IMAGE_SYM_CLASS_WEAK_EXTERNAL with IMAGE_WEAK_EXTERN_SEARCH_ALIAS.
+// Auxiliary records occupy real symbol indices and must never be relocation targets.
+hàm coff mục chính(kho, sym, số, mục) {
+    nếu (mục < 0 || mục >= số) { trả về 0; };
+    biến i = 0;
+    khi (i < mục) {
+        i = i + 1 + byte lấy(kho, sym + i * 18 + 17);
+    };
+    nếu (i == mục) { trả về 1; };
+    trả về 0;
+};
+
+// An unreferenced fallback need not have a definition if its alias wins.
+hàm coff đích alias(kho, sym, số, mục) {
+    lặp (i = 0; i < số; i++) {
+        biến q = sym + i * 18;
+        nếu (byte lấy(kho, q + 16) == 105 && byte đọc số nguyên ba mươi hai bit(kho, q + 18) == mục) { trả về 1; };
+        i = i + byte lấy(kho, q + 17);
+    };
+    trả về 0;
+};
+
+hàm coff phần ký hiệu(kho, tại) {
+    trả về byte lấy(kho, tại + 12) + byte lấy(kho, tại + 13) * 256;
+};
+
+hàm coff rộng tái định vị(loại) {
+    nếu (loại == 1) { trả về 8; }; // ADDR64
+    nếu (loại >= 2 && loại <= 9) { trả về 4; };
+    nếu (loại == 11) { trả về 4; }; // SECREL
+    trả về 0;
+};
+
+hàm coff kiểm tra bảng(kho, sym, số, kích thước mã, dài chuỗi) {
+    biến có phụ = 0;
+    biến đầu chuỗi = sym + số * 18;
+    lặp (i = 0; i < số; i++) {
+        biến q = sym + i * 18;
+        biến lớp = byte lấy(kho, q + 16);
+        biến phụ = byte lấy(kho, q + 17);
+        biến đoạn = coff phần ký hiệu(kho, q);
+        biến giá trị = byte đọc số nguyên ba mươi hai bit(kho, q + 8);
+        biến loại = byte lấy(kho, q + 14);
+        nếu (byte lấy(kho, q + 15) != 0 || (đoạn > 1 && đoạn != 65535) || (loại != 0 && loại != 32)) { trả về -1; };
+        nếu (byte đọc số nguyên ba mươi hai bit(kho, q) == 0) {
+            biến tên tại = byte đọc số nguyên ba mươi hai bit(kho, q + 4);
+            nếu (tên tại < 4 || tên tại >= dài chuỗi) { trả về -1; };
+            biến cuối = tên tại;
+            khi (cuối < dài chuỗi && byte lấy(kho, đầu chuỗi + cuối) != 0) { cuối = cuối + 1; };
+            nếu (cuối == dài chuỗi || cuối == tên tại) { trả về -1; };
+        };
+        nếu (lớp == 105) {
+            nếu (phụ != 1 || i + 1 >= số || đoạn != 0 || giá trị != 0 || byte đọc số nguyên ba mươi hai bit(kho, q + 22) != 3) { trả về -1; };
+            lặp (j = 26; j < 36; j++) { nếu (byte lấy(kho, q + j) != 0) { trả về -1; }; };
+            có phụ = 1;
+            i = i + 1;
+        } hoặc {
+            nếu (phụ != 0 || (lớp != 2 && (lớp != 3 || (đoạn != 1 && đoạn != 65535)))) { trả về -1; };
+            nếu (đoạn == 1 && (giá trị < 0 || giá trị >= kích thước mã)) { trả về -1; };
+            nếu (đoạn == 0 && (giá trị < 0 || giá trị > 2097152 || (giá trị > 0 && loại != 0))) { trả về -1; };
+        };
+    };
+    nếu (có phụ == 1) {
+        lặp (i = 0; i < số; i++) {
+            biến q = sym + i * 18;
+            nếu (byte lấy(kho, q + 16) == 105) {
+                biến đích = byte đọc số nguyên ba mươi hai bit(kho, q + 18);
+                biến bước = 0;
+                khi (đúng) {
+                    nếu (coff mục chính(kho, sym, số, đích) != 1 || đích == i || bước >= số) { trả về -1; };
+                    biến vị trí đích = sym + đích * 18;
+                    nếu (byte lấy(kho, vị trí đích + 16) != 105) { thoát; };
+                    đích = byte đọc số nguyên ba mươi hai bit(kho, vị trí đích + 18);
+                    bước = bước + 1;
+                };
+                i = i + 1;
+            };
+        };
+    };
+    trả về có phụ;
+};
+
 // Read a packed COFF archive (length + bytes for each source object). The
 // existing caller already removed implicit runtime objects from the archive.
-hàm coff hợp nhất mô đun(kho, đối tượng) {
+hàm coff hợp nhất văn bản(kho, đối tượng) {
     nếu (kho == đối tượng) { trả về -1; };
     biến mã máy = byte mới();
     biến tái định vị = byte mới();
@@ -278,7 +360,7 @@ hàm coff hợp nhất mô đun(kho, đối tượng) {
     khi (trạng thái == 0) {
         nếu (vị trí >= byte dài(kho)) { thoát; };
         nếu (số mô đun >= 128) { trạng thái = -1; thoát; };
-        biến n = coff kho lưu trữ điểm vào(kho, vị trí);
+        biến n = coff kho văn bản điểm vào(kho, vị trí);
         nếu (n <= 0) { trạng thái = -1; thoát; };
         biến gốc = vị trí + 4;
         biến kích thước mã = byte đọc số nguyên ba mươi hai bit(kho, gốc + 36);
@@ -288,6 +370,8 @@ hàm coff hợp nhất mô đun(kho, đối tượng) {
         biến số ký hiệu = byte đọc số nguyên ba mươi hai bit(kho, gốc + 12);
         biến bắt đầu chuỗi = gốc + độ dời ký hiệu + số ký hiệu * 18;
         biến kích thước chuỗi = byte đọc số nguyên ba mươi hai bit(kho, bắt đầu chuỗi);
+        biến có phụ = coff kiểm tra bảng(kho, gốc + độ dời ký hiệu, số ký hiệu, kích thước mã, kích thước chuỗi);
+        nếu (có phụ < 0) { trạng thái = -1; thoát; };
         biến cơ sở ký hiệu = byte dài(bảng ký hiệu) / 18;
         biến cơ sở chuỗi = byte dài(chuỗi);
         khi (byte dài(mã máy) % 16 != 0) {
@@ -311,25 +395,28 @@ hàm coff hợp nhất mô đun(kho, đối tượng) {
                 nếu (coff nối vùng(bảng ký hiệu, kho, mục ký hiệu, 8) != 0) { trạng thái = -1; thoát; };
             };
             biến giá trị = byte đọc số nguyên ba mươi hai bit(kho, mục ký hiệu + 8);
-            biến đoạn = byte lấy(kho, mục ký hiệu + 12);
-            nếu (byte lấy(kho, mục ký hiệu + 13) != 0) { trạng thái = -1; thoát; };
-            nếu (đoạn > 1) { trạng thái = -1; thoát; };
-            nếu (byte lấy(kho, mục ký hiệu + 14) != 32) { trạng thái = -1; thoát; };
+            biến đoạn = coff phần ký hiệu(kho, mục ký hiệu);
+            biến loại ký hiệu = byte lấy(kho, mục ký hiệu + 14);
+            nếu (loại ký hiệu != 0 && loại ký hiệu != 32) { trạng thái = -1; thoát; };
             nếu (byte lấy(kho, mục ký hiệu + 15) != 0) { trạng thái = -1; thoát; };
-            nếu (byte lấy(kho, mục ký hiệu + 16) != 2) { trạng thái = -1; thoát; };
-            nếu (byte lấy(kho, mục ký hiệu + 17) != 0) { trạng thái = -1; thoát; };
+            biến lớp ký hiệu = byte lấy(kho, mục ký hiệu + 16);
+            biến phụ = byte lấy(kho, mục ký hiệu + 17);
             nếu (đoạn == 1) {
                 nếu (giá trị < 0) { trạng thái = -1; thoát; };
                 nếu (giá trị >= kích thước mã) { trạng thái = -1; thoát; };
                 giá trị = giá trị + cơ sở mã;
-            } hoặc nếu (giá trị != 0) { trạng thái = -1; thoát; };
+            };
             nếu (đối tượng i32(bảng ký hiệu, giá trị) != 0) { trạng thái = -1; thoát; };
-            nếu (byte thêm(bảng ký hiệu, đoạn) != 0) { trạng thái = -1; thoát; };
+            nếu (coff nối vùng(bảng ký hiệu, kho, mục ký hiệu + 12, 2) != 0) { trạng thái = -1; thoát; };
+            nếu (byte thêm(bảng ký hiệu, loại ký hiệu) != 0) { trạng thái = -1; thoát; };
             nếu (byte thêm(bảng ký hiệu, 0) != 0) { trạng thái = -1; thoát; };
-            nếu (byte thêm(bảng ký hiệu, 32) != 0) { trạng thái = -1; thoát; };
-            nếu (byte thêm(bảng ký hiệu, 0) != 0) { trạng thái = -1; thoát; };
-            nếu (byte thêm(bảng ký hiệu, 2) != 0) { trạng thái = -1; thoát; };
-            nếu (byte thêm(bảng ký hiệu, 0) != 0) { trạng thái = -1; thoát; };
+            nếu (byte thêm(bảng ký hiệu, lớp ký hiệu) != 0) { trạng thái = -1; thoát; };
+            nếu (byte thêm(bảng ký hiệu, phụ) != 0) { trạng thái = -1; thoát; };
+            nếu (phụ == 1) {
+                biến đích = byte đọc số nguyên ba mươi hai bit(kho, mục ký hiệu + 18);
+                nếu (đối tượng i32(bảng ký hiệu, cơ sở ký hiệu + đích) != 0 || coff nối vùng(bảng ký hiệu, kho, mục ký hiệu + 22, 14) != 0) { trạng thái = -1; thoát; };
+                i = i + 1;
+            };
         };
         nếu (trạng thái != 0) { thoát; };
         lặp (i = 0; i < số tái định vị; i++) {
@@ -337,12 +424,13 @@ hàm coff hợp nhất mô đun(kho, đối tượng) {
             biến tại = byte đọc số nguyên ba mươi hai bit(kho, mục tái định vị);
             biến tham chiếu = byte đọc số nguyên ba mươi hai bit(kho, mục tái định vị + 4);
             nếu (tại < 0) { trạng thái = -1; thoát; };
-            nếu (tại > kích thước mã - 4) { trạng thái = -1; thoát; };
+            biến loại = byte lấy(kho, mục tái định vị + 8) + byte lấy(kho, mục tái định vị + 9) * 256;
+            biến rộng = coff rộng tái định vị(loại);
+            nếu (rộng == 0 || tại > kích thước mã - rộng) { trạng thái = -1; thoát; };
             nếu (tham chiếu < 0) { trạng thái = -1; thoát; };
             nếu (tham chiếu >= số ký hiệu) { trạng thái = -1; thoát; };
-            nếu (byte lấy(kho, mục tái định vị + 8) != 4) { trạng thái = -1; thoát; };
-            nếu (byte lấy(kho, mục tái định vị + 9) != 0) { trạng thái = -1; thoát; };
-            nếu (coff thêm tái định vị(tái định vị, cơ sở mã + tại, cơ sở ký hiệu + tham chiếu) != 0) { trạng thái = -1; thoát; };
+            nếu (có phụ == 1 && coff mục chính(kho, gốc + độ dời ký hiệu, số ký hiệu, tham chiếu) != 1) { trạng thái = -1; thoát; };
+            nếu (đối tượng i32(tái định vị, cơ sở mã + tại) != 0 || đối tượng i32(tái định vị, cơ sở ký hiệu + tham chiếu) != 0 || coff nối vùng(tái định vị, kho, mục tái định vị + 8, 2) != 0) { trạng thái = -1; thoát; };
         };
         nếu (trạng thái != 0) { thoát; };
         nếu (coff nối vùng(chuỗi, kho, bắt đầu chuỗi + 4, kích thước chuỗi - 4) != 0) { trạng thái = -1; thoát; };
@@ -362,4 +450,198 @@ hàm coff hợp nhất mô đun(kho, đối tượng) {
     nếu (chuỗi > 0) { byte hủy(chuỗi); };
     nếu (trạng thái != 0) { byte làm rỗng(đối tượng); trả về -1; };
     trả về byte dài(đối tượng);
+};
+
+// Extended COFF objects preserve section numbers, auxiliary records and the
+// section order of each member. The PE linker selects COMDATs after merging.
+hàm coff phần tên dài(kho, tại) {
+    nếu (byte lấy(kho, tại) != 47) { trả về 0; };
+    biến tên = 0;
+    lặp (i = 1; i < 8; i++) {
+        biến số = byte lấy(kho, tại + i);
+        nếu (số == 0) { thoát; };
+        nếu (số < 48 || số > 57) { trả về -1; };
+        tên = tên * 10 + số - 48;
+    };
+    nếu (tên < 4) { trả về -1; };
+    trả về tên;
+};
+
+hàm coff tên phần ghi(kho, tại, tên) {
+    biến chia = 1000000;
+    khi (chia > tên) { chia = chia / 10; };
+    nếu (byte thêm(kho, 47) != 0) { trả về -1; };
+    khi (chia > 0) {
+        nếu (byte thêm(kho, 48 + tên / chia % 10) != 0) { trả về -1; };
+        chia = chia / 10;
+    };
+    trả về đối tượng đệm(kho, tại + 8);
+};
+
+hàm coff phần tên vị trí(kho, tại, str, dài) {
+    biến tên = coff phần tên dài(kho, tại);
+    nếu (tên == 0) { trả về tại; };
+    nếu (tên < 4 || tên >= dài) { trả về -1; };
+    lặp (i = tên; i < dài; i++) {
+        nếu (byte lấy(kho, str + i) == 0) {
+            nếu (i == tên) { trả về -1; };
+            trả về str + tên;
+        };
+    };
+    trả về -1;
+};
+
+hàm coff đầu mở rộng(kho, gốc, dài) {
+    nếu (dài < 64 || gốc < 0 || dài > byte dài(kho) - gốc) { trả về -1; };
+    nếu ((byte lấy(kho, gốc) != 100 || byte lấy(kho, gốc + 1) != 134) || byte lấy(kho, gốc + 16) != 0 || byte lấy(kho, gốc + 17) != 0) { trả về -1; };
+    biến phần = byte lấy(kho, gốc + 2) + byte lấy(kho, gốc + 3) * 256;
+    biến sym = byte đọc số nguyên ba mươi hai bit(kho, gốc + 8);
+    biến số = byte đọc số nguyên ba mươi hai bit(kho, gốc + 12);
+    nếu (phần < 1 || phần > 64 || sym < 20 + phần * 40 || sym > dài - 4 || số < 1 || số > (dài - sym - 4) / 18) { trả về -1; };
+    biến str = sym + số * 18;
+    nếu (byte đọc số nguyên ba mươi hai bit(kho, gốc + str) != dài - str) { trả về -1; };
+    trả về phần;
+};
+
+hàm coff nối mở rộng(kho, đích, tổng phần, bảng, chuỗi) {
+    biến gốc = 4;
+    biến cơ sở phần = 0;
+    khi (gốc <= byte dài(kho)) {
+        biến dài = byte đọc số nguyên ba mươi hai bit(kho, gốc - 4);
+        biến phần = coff đầu mở rộng(kho, gốc, dài);
+        nếu (phần < 0) { trả về -1; };
+        biến sym = byte đọc số nguyên ba mươi hai bit(kho, gốc + 8);
+        biến ns = byte đọc số nguyên ba mươi hai bit(kho, gốc + 12);
+        biến str = sym + ns * 18;
+        biến nstr = dài - str;
+        biến cơ sở ký hiệu = byte dài(bảng) / 18;
+        biến cơ sở chuỗi = byte dài(chuỗi);
+        nếu (coff nối vùng(chuỗi, kho, gốc + str + 4, nstr - 4) != 0) { trả về -1; };
+        lặp (i = 0; i < phần; i++) {
+            biến h = gốc + 20 + i * 40;
+            biến đích h = byte dài(đích);
+            biến tên dài = coff phần tên dài(kho, h);
+            nếu (coff phần tên vị trí(kho, h, gốc + str, nstr) < 0) { trả về -1; };
+            nếu (tên dài > 0) {
+                nếu (coff tên phần ghi(đích, đích h, tên dài + cơ sở chuỗi) != 0) { trả về -1; };
+            } hoặc nếu (coff nối vùng(đích, kho, h, 8) != 0) { trả về -1; };
+            nếu (coff nối vùng(đích, kho, h + 8, 32) != 0) { trả về -1; };
+            biến kích cỡ = byte đọc số nguyên ba mươi hai bit(kho, h + 16);
+            biến off = byte đọc số nguyên ba mươi hai bit(kho, h + 20);
+            biến rel = byte đọc số nguyên ba mươi hai bit(kho, h + 24);
+            biến nr = byte lấy(kho, h + 32) + byte lấy(kho, h + 33) * 256;
+            nếu (kích cỡ < 0 || kích cỡ > 2097152 || off < 0 || rel < 0 || byte đọc số nguyên ba mươi hai bit(kho, h + 28) != 0 || byte lấy(kho, h + 34) != 0 || byte lấy(kho, h + 35) != 0) { trả về -1; };
+            nếu (off != 0) {
+                nếu (off < 20 + phần * 40 || off > sym - kích cỡ) { trả về -1; };
+            } hoặc nếu (kích cỡ > 0 && byte lấy(kho, h + 36) != 128) { trả về -1; };
+            nếu (nr > 0 && (rel < 20 + phần * 40 || rel > sym - nr * 10)) { trả về -1; };
+        };
+        lặp (i = 0; i < ns; i++) {
+            biến tại = gốc + sym + i * 18;
+            biến q = byte dài(bảng);
+            biến phụ = byte lấy(kho, tại + 17);
+            biến đoạn = coff phần ký hiệu(kho, tại);
+            biến lớp = byte lấy(kho, tại + 16);
+            nếu (phụ > ns - i - 1 || (đoạn > phần && đoạn != 65535 && đoạn != 65534)) { trả về -1; };
+            nếu (coff nối vùng(bảng, kho, tại, 18 + phụ * 18) != 0) { trả về -1; };
+            nếu (byte đọc số nguyên ba mươi hai bit(kho, tại) == 0) {
+                biến tên = byte đọc số nguyên ba mươi hai bit(kho, tại + 4);
+                nếu (tên < 4 || tên >= nstr || byte ghi số nguyên ba mươi hai bit(bảng, q + 4, tên + cơ sở chuỗi) != 0) { trả về -1; };
+            };
+            nếu (đoạn > 0 && đoạn <= phần) {
+                nếu (byte ghi số nguyên ba mươi hai bit(bảng, q + 12, đoạn + cơ sở phần + byte lấy(bảng, q + 14) * 65536 + byte lấy(bảng, q + 15) * 16777216) != 0) { trả về -1; };
+                nếu (lớp == 3 && phụ == 1 && byte lấy(kho, tại + 32) == 5) {
+                    biến cha = coff phần ký hiệu(kho, tại + 18);
+                    nếu (cha < 1 || cha > phần || byte lấy(kho, tại + 34) != 0 || byte lấy(kho, tại + 35) != 0) { trả về -1; };
+                    nếu (byte ghi số nguyên ba mươi hai bit(bảng, q + 30, cha + cơ sở phần + 5 * 65536 + byte lấy(bảng, q + 33) * 16777216) != 0) { trả về -1; };
+                };
+            };
+            nếu (lớp == 105 && phụ == 1) {
+                biến đích alias = byte đọc số nguyên ba mươi hai bit(kho, tại + 18);
+                nếu (coff mục chính(kho, gốc + sym, ns, đích alias) != 1 || byte ghi số nguyên ba mươi hai bit(bảng, q + 18, đích alias + cơ sở ký hiệu) != 0) { trả về -1; };
+            };
+            i = i + phụ;
+        };
+        cơ sở phần = cơ sở phần + phần;
+        gốc = gốc + dài + 4;
+    };
+    nếu (gốc != byte dài(kho) + 4 || cơ sở phần != tổng phần) { trả về -1; };
+    gốc = 4;
+    cơ sở phần = 0;
+    biến cơ sở ký hiệu = 0;
+    khi (gốc <= byte dài(kho)) {
+        biến dài = byte đọc số nguyên ba mươi hai bit(kho, gốc - 4);
+        biến phần = coff đầu mở rộng(kho, gốc, dài);
+        biến sym = byte đọc số nguyên ba mươi hai bit(kho, gốc + 8);
+        biến ns = byte đọc số nguyên ba mươi hai bit(kho, gốc + 12);
+        lặp (i = 0; i < phần; i++) {
+            biến h = gốc + 20 + i * 40;
+            biến đích h = 20 + (cơ sở phần + i) * 40;
+            biến kích cỡ = byte đọc số nguyên ba mươi hai bit(kho, h + 16);
+            biến off = byte đọc số nguyên ba mươi hai bit(kho, h + 20);
+            biến rel = byte đọc số nguyên ba mươi hai bit(kho, h + 24);
+            biến nr = byte lấy(kho, h + 32) + byte lấy(kho, h + 33) * 256;
+            nếu (off != 0) {
+                nếu (byte ghi số nguyên ba mươi hai bit(đích, đích h + 20, byte dài(đích)) != 0 || coff nối vùng(đích, kho, gốc + off, kích cỡ) != 0) { trả về -1; };
+            };
+            nếu (nr > 0 && byte ghi số nguyên ba mươi hai bit(đích, đích h + 24, byte dài(đích)) != 0) { trả về -1; };
+            lặp (j = 0; j < nr; j++) {
+                biến tại = gốc + rel + j * 10;
+                biến mục = byte đọc số nguyên ba mươi hai bit(kho, tại + 4);
+                nếu (mục < 0 || mục >= ns || coff nối vùng(đích, kho, tại, 4) != 0 || đối tượng i32(đích, mục + cơ sở ký hiệu) != 0 || coff nối vùng(đích, kho, tại + 8, 2) != 0) { trả về -1; };
+            };
+        };
+        cơ sở phần = cơ sở phần + phần;
+        cơ sở ký hiệu = cơ sở ký hiệu + ns;
+        gốc = gốc + dài + 4;
+    };
+    nếu (byte ghi số nguyên ba mươi hai bit(đích, 8, byte dài(đích)) != 0 || byte ghi số nguyên ba mươi hai bit(đích, 12, cơ sở ký hiệu) != 0 || byte nối(đích, bảng) != 0 || đối tượng i32(đích, 4 + byte dài(chuỗi)) != 0 || byte nối(đích, chuỗi) != 0) { trả về -1; };
+    trả về byte dài(đích);
+};
+
+hàm coff hợp nhất mở rộng(kho, đích, số phần) {
+    biến bảng = byte mới();
+    biến chuỗi = byte mới();
+    biến đạt = -1;
+    nếu (bảng > 0 && chuỗi > 0 && số phần > 0 && số phần <= 64 && byte làm rỗng(đích) == 0) {
+        nếu (đối tượng i32(đích, 34404 + số phần * 65536) == 0 && đối tượng đệm(đích, 20) == 0) { đạt = coff nối mở rộng(kho, đích, số phần, bảng, chuỗi); };
+    };
+    nếu (bảng > 0) { byte hủy(bảng); };
+    nếu (chuỗi > 0) { byte hủy(chuỗi); };
+    nếu (đạt < 0) { byte làm rỗng(đích); };
+    trả về đạt;
+};
+
+hàm coff cần phần mở rộng(kho, gốc) {
+    nếu (byte lấy(kho, gốc + 2) != 1 || byte lấy(kho, gốc + 3) != 0) { trả về 1; };
+    nếu (byte lấy(kho, gốc + 57) % 32 >= 16) { trả về 1; }; // IMAGE_SCN_LNK_COMDAT
+    nếu (byte lấy(kho, gốc + 20) != 46 || byte lấy(kho, gốc + 21) != 116 || byte lấy(kho, gốc + 22) != 101 || byte lấy(kho, gốc + 23) != 120 || byte lấy(kho, gốc + 24) != 116 || byte lấy(kho, gốc + 25) != 0) { trả về 1; };
+    trả về 0;
+};
+
+hàm coff hợp nhất mô đun(kho, đích) {
+    nếu (kho == đích) { trả về -1; };
+    biến nơi = 0;
+    biến mở rộng = 0;
+    biến tổng phần = 0;
+    khi (nơi < byte dài(kho)) {
+        nếu (nơi > byte dài(kho) - 4) { trả về -1; };
+        biến dài = byte đọc số nguyên ba mươi hai bit(kho, nơi);
+        biến phần = coff đầu mở rộng(kho, nơi + 4, dài);
+        nếu (phần < 0) { trả về -1; };
+        tổng phần = tổng phần + phần;
+        nếu (coff cần phần mở rộng(kho, nơi + 4) == 1) { mở rộng = 1; };
+        nơi = nơi + 4 + dài;
+    };
+    nếu (mở rộng == 1) { trả về coff hợp nhất mở rộng(kho, đích, tổng phần); };
+    trả về coff hợp nhất văn bản(kho, đích);
+};
+
+hàm coff kho lưu trữ điểm vào(kho, độ lệch) {
+    nếu (độ lệch < 0 || độ lệch > byte dài(kho) - 4) { trả về -1; };
+    biến dài = byte đọc số nguyên ba mươi hai bit(kho, độ lệch);
+    biến gốc = độ lệch + 4;
+    nếu (coff đầu mở rộng(kho, gốc, dài) < 0) { trả về -1; };
+    nếu (coff cần phần mở rộng(kho, gốc) == 1) { trả về dài; };
+    trả về coff kho văn bản điểm vào(kho, độ lệch);
 };

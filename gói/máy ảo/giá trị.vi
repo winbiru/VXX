@@ -126,6 +126,13 @@ hàm vm_slice(s, start, n) {
 };
 hàm vm_equal(a, b) {
     biến ta = vm_tag(a); biến tb = vm_tag(b);
+    nếu (ta == 22 || tb == 22) {
+        nếu (ta != tb) { trả về 0; };
+        nếu ((vm_get(a, 1) & -268435456) == -2147483648) {
+            trả về vm_get(a, 1) == vm_get(b, 1) && vm_get(a, 2) == vm_get(b, 2);
+        };
+        trả về a == b;
+    };
     nếu (ta == 11 || tb == 11) {
         nếu (ta == 11 && tb == 11) { trả về vm_get(a, 1) == vm_get(b, 1); };
         trả về 0;
@@ -385,6 +392,7 @@ hàm vm_text(v) {
     nếu (t == 0) { trả về vm_literal("rỗng"); };
     nếu (t == 1) { trả về vm_integer_text(vm_get(v, 1)); };
     nếu (t == 11) { trả về vm_unsigned_text(vm_get(v, 1)); };
+    nếu (t == 22) { trả về vm_literal("<tài nguyên>"); };
     nếu (vm_is_real_tag(t)) {
         biến raw = vm_alloc(512, 0); nếu (raw == 0) { trả về 0; };
         biến n = máy thực văn bản(v, raw); biến s = vm_string(n);
@@ -484,6 +492,10 @@ hàm vm_binary_body(op, a, b) {
     nếu (op == 8) { trả về vm_int(1 - vm_equal(a, b)); };
     nếu (op == 4) { trả về vm_int(vm_truth(a) && vm_truth(b)); };
     nếu (op == 5) { trả về vm_int(vm_truth(a) || vm_truth(b)); };
+    nếu (vm_tag(a) == 22 || vm_tag(b) == 22) {
+        nếu (op == 0 && (vm_tag(a) == 3 || vm_tag(b) == 3)) { trả về vm_concat(vm_text(a), vm_text(b)); };
+        trả về vm_error(2);
+    };
     // UID/GID u32 is intentionally not narrowed to signed i32 for arithmetic.
     // Tag 11 is only allocated for the upper half [2^31, 2^32-1]; an
     // ordinary signed i32 always compares lower than it. When both values

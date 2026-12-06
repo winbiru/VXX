@@ -8,14 +8,14 @@ hàm macho rt trường(mục, trường) {
 hàm macho rt căn(n, a) { trả về (n + a - 1) / a * a; };
 
 hàm macho rt tìm(kho, sym, nsym, str, nguồn, tên) {
-    lặp (i = 0; i < nsym; i++) {
-        biến tại = sym + i * 16;
-        biến loại = byte lấy(kho, tại + 4);
-        nếu (loại == 14 || loại == 15) {
-            nếu (macho tên bằng(kho, str + byte đọc số nguyên ba mươi hai bit(kho, tại), nguồn, tên) == 1) { trả về i; };
-        };
-    };
-    trả về -1;
+    trả về macho tìm định nghĩa(kho, sym, nsym, kho, str, nguồn, tên);
+};
+
+// Program objects precede the platform boundary for equal weak definitions.
+hàm macho rt chọn đối tượng(đối tượng, osym, chỉ mục, runtime, sym, chỉ mục runtime) {
+    nếu (chỉ mục < 0) { trả về 0; };
+    nếu (chỉ mục runtime < 0) { trả về 1; };
+    trả về !macho ký hiệu yếu(đối tượng, osym + chỉ mục * 16) || macho ký hiệu yếu(runtime, sym + chỉ mục runtime * 16);
 };
 
 hàm macho rt uleb(đích, n) {
@@ -47,6 +47,10 @@ hàm macho rt nhập hợp lệ(kho, tại) {
 
 // Patch only instruction relocations; reject nonzero encoded addends.
 hàm macho rt vá(mã, tại, đích, loại) {
+    trả về macho vá lệnh(mã, tại, tại, đích, loại);
+};
+
+hàm macho vá lệnh(mã, tại, địa chỉ, đích, loại) {
     nếu (tại < 0 || tại > byte dài(mã) - 4 || tại % 4 != 0 || đích < 0) { trả về -1; };
     biến lệnh = byte đọc số nguyên ba mươi hai bit(mã, tại);
     biến b0 = byte lấy(mã, tại);
@@ -55,7 +59,7 @@ hàm macho rt vá(mã, tại, đích, loại) {
     biến b3 = byte lấy(mã, tại + 3);
     nếu (loại == 2) {
         nếu (lệnh != -1811939328 && lệnh != 335544320) { trả về -1; };
-        biến d = đích - tại;
+        biến d = đích - địa chỉ;
         nếu (d % 4 != 0 || d < -134217728 || d >= 134217728) { trả về -1; };
         d = d / 4;
         nếu (d < 0) { d = d + 67108864; };
@@ -63,7 +67,7 @@ hàm macho rt vá(mã, tại, đích, loại) {
     };
     nếu (loại == 3) {
         nếu (lệnh != -1879048192 + b0 % 32) { trả về -1; };
-        biến trang = đích / 4096 - tại / 4096;
+        biến trang = đích / 4096 - địa chỉ / 4096;
         nếu (trang < -1048576 || trang >= 1048576) { trả về -1; };
         nếu (trang < 0) { trang = trang + 2097152; };
         trả về byte ghi số nguyên ba mươi hai bit(mã, tại, -1879048192 + trang % 4 * 536870912 + trang / 4 * 32 + b0 % 32);
@@ -169,7 +173,7 @@ hàm macho rt tạo(đối tượng, runtime, kết quả) {
     biến onsym = byte đọc số nguyên ba mươi hai bit(đối tượng, 196);
     biến ostr = byte đọc số nguyên ba mươi hai bit(đối tượng, 200);
     biến n = byte đọc số nguyên ba mươi hai bit(đối tượng, 144);
-    nếu (onsym < 1 || onsym > 16384 || n < 1 || n > 1800000) { trả về -1; };
+    nếu (onsym < 1 || onsym > 16384 || n < 1 || n > 1800000 || n > byte dài(đối tượng) - 232 || osym < 232 + n || osym > byte dài(đối tượng) || onsym > (byte dài(đối tượng) - osym) / 16 || ostr != osym + onsym * 16 || ostr >= byte dài(đối tượng)) { trả về -1; };
     biến mã = byte mới(); biến bind = byte mới();
     nếu (mã <= 0 || bind <= 0) { nếu (mã > 0) { byte hủy(mã); }; nếu (bind > 0) { byte hủy(bind); }; trả về -1; };
     biến trạng thái = 0;
@@ -191,23 +195,40 @@ hàm macho rt tạo(đối tượng, runtime, kết quả) {
         biến độ dời tên runtime = byte đọc số nguyên ba mươi hai bit(runtime, vị trí ký hiệu runtime);
         biến loại ký hiệu runtime = byte lấy(runtime, vị trí ký hiệu runtime + 4);
         biến phần ký hiệu runtime = byte lấy(runtime, vị trí ký hiệu runtime + 5);
-        nếu (độ dời tên runtime < 0 || độ dời tên runtime >= nstr) { trạng thái = -1; thoát; };
+        nếu (độ dời tên runtime < 0 || độ dời tên runtime >= nstr || macho thuộc tính ký hiệu hợp lệ(runtime, vị trí ký hiệu runtime) == 0) { trạng thái = -1; thoát; };
         biến cuối = str + độ dời tên runtime;
         khi (cuối < str + nstr && byte lấy(runtime, cuối) != 0) { cuối = cuối + 1; };
         nếu (cuối == str + nstr || byte đọc số nguyên ba mươi hai bit(runtime, vị trí ký hiệu runtime + 12) != 0) { trạng thái = -1; thoát; };
         biến giá trị ký hiệu runtime = byte đọc số nguyên ba mươi hai bit(runtime, vị trí ký hiệu runtime + 8);
         nếu (loại ký hiệu runtime == 1 && phần ký hiệu runtime == 0 && giá trị ký hiệu runtime == 0) {
             biến chỉ mục ký hiệu đối tượng = macho rt tìm(đối tượng, osym, onsym, ostr, runtime, str + độ dời tên runtime);
-            nếu (chỉ mục ký hiệu đối tượng >= 0) { giá trị ký hiệu runtime = 1024 + byte đọc số nguyên ba mươi hai bit(đối tượng, osym + chỉ mục ký hiệu đối tượng * 16 + 8); }
+            biến chỉ mục định nghĩa runtime = macho rt tìm(runtime, sym, nsym, str, runtime, str + độ dời tên runtime);
+            nếu (chỉ mục ký hiệu đối tượng >= 0 || chỉ mục định nghĩa runtime >= 0) { giá trị ký hiệu runtime = 0; }
             hoặc {
                 nếu (macho rt nhập hợp lệ(runtime, str + độ dời tên runtime) != 1) { trạng thái = -1; thoát; };
-                máy ghi số nguyên ba mươi hai bit(67310000 + số nhập * 4, i);
-                giá trị ký hiệu runtime = -1 - số nhập;
-                số nhập = số nhập + 1;
+                biến ô nhập = -1;
+                lặp (j = 0; j < số nhập; j++) {
+                    biến trước = máy đọc số nguyên ba mươi hai bit(67310000 + j * 4);
+                    biến tên trước = str + byte đọc số nguyên ba mươi hai bit(runtime, sym + trước * 16);
+                    nếu (macho tên bằng(runtime, tên trước, runtime, str + độ dời tên runtime) == 1) {
+                        ô nhập = j;
+                        nếu (byte lấy(runtime, vị trí ký hiệu runtime + 6) == 0) { máy ghi số nguyên ba mươi hai bit(67310000 + j * 4, i); };
+                        thoát;
+                    };
+                };
+                nếu (ô nhập < 0) {
+                    nếu (số nhập >= 512) { trạng thái = -1; thoát; };
+                    ô nhập = số nhập;
+                    máy ghi số nguyên ba mươi hai bit(67310000 + số nhập * 4, i);
+                    số nhập = số nhập + 1;
+                };
+                giá trị ký hiệu runtime = -1 - ô nhập;
             };
-        } hoặc nếu ((loại ký hiệu runtime == 14 || loại ký hiệu runtime == 15) && phần ký hiệu runtime >= 1 && phần ký hiệu runtime <= số phần) {
-            nếu (loại ký hiệu runtime == 15) {
-                nếu (macho rt tìm(runtime, sym, i, str, runtime, str + độ dời tên runtime) >= 0 || macho rt tìm(đối tượng, osym, onsym, ostr, runtime, str + độ dời tên runtime) >= 0) { trạng thái = -1; thoát; };
+        } hoặc nếu (macho ký hiệu định nghĩa(loại ký hiệu runtime) && phần ký hiệu runtime >= 1 && phần ký hiệu runtime <= số phần) {
+            nếu (macho ký hiệu ngoài(loại ký hiệu runtime) && !macho ký hiệu yếu(runtime, vị trí ký hiệu runtime)) {
+                biến trước = macho rt tìm(runtime, sym, i, str, runtime, str + độ dời tên runtime);
+                biến ngoài = macho rt tìm(đối tượng, osym, onsym, ostr, runtime, str + độ dời tên runtime);
+                nếu ((trước >= 0 && !macho ký hiệu yếu(runtime, sym + trước * 16)) || (ngoài >= 0 && !macho ký hiệu yếu(đối tượng, osym + ngoài * 16))) { trạng thái = -1; thoát; };
             };
             nếu (giá trị ký hiệu runtime < macho rt trường(phần ký hiệu runtime - 1, 0) || giá trị ký hiệu runtime >= macho rt trường(phần ký hiệu runtime - 1, 0) + macho rt trường(phần ký hiệu runtime - 1, 4)) { trạng thái = -1; thoát; };
             giá trị ký hiệu runtime = giá trị ký hiệu runtime - macho rt trường(phần ký hiệu runtime - 1, 0) + macho rt trường(phần ký hiệu runtime - 1, 24);
@@ -229,18 +250,47 @@ hàm macho rt tạo(đối tượng, runtime, kết quả) {
         };
         máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, giá trị đã ánh xạ);
     };
+    // After BSS and import stubs have their final addresses, redirect weak
+    // definitions and internally resolved undefined references to the winner.
+    nếu (trạng thái == 0) {
+        lặp (i = 0; i < nsym; i++) {
+            biến tại = sym + i * 16;
+            biến loại = byte lấy(runtime, tại + 4);
+            nếu (loại != 1 && !macho ký hiệu yếu(runtime, tại)) { bỏ qua; };
+            biến tên = str + byte đọc số nguyên ba mươi hai bit(runtime, tại);
+            biến trong = macho rt tìm(runtime, sym, nsym, str, runtime, tên);
+            biến ngoài = macho rt tìm(đối tượng, osym, onsym, ostr, runtime, tên);
+            nếu (macho rt chọn đối tượng(đối tượng, osym, ngoài, runtime, sym, trong)) {
+                máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, 1024 + byte đọc số nguyên ba mươi hai bit(đối tượng, osym + ngoài * 16 + 8));
+            } hoặc nếu (trong >= 0) {
+                máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, máy đọc số nguyên ba mươi hai bit(67210000 + trong * 4));
+            };
+        };
+    };
     biến main = -1; biến tên main = "_main"; byte thêm(tên main, 0);
     lặp (i = 0; i < onsym; i++) {
         biến vị trí ký hiệu đối tượng = osym + i * 16;
         biến vị trí tên đối tượng = ostr + byte đọc số nguyên ba mươi hai bit(đối tượng, vị trí ký hiệu đối tượng);
         biến loại ký hiệu đối tượng = byte lấy(đối tượng, vị trí ký hiệu đối tượng + 4);
         biến giá trị ký hiệu đối tượng = 1024 + byte đọc số nguyên ba mươi hai bit(đối tượng, vị trí ký hiệu đối tượng + 8);
+        nếu (trạng thái != 0 || macho thuộc tính ký hiệu hợp lệ(đối tượng, vị trí ký hiệu đối tượng) == 0 || vị trí tên đối tượng <= ostr || vị trí tên đối tượng >= byte dài(đối tượng) || byte đọc số nguyên ba mươi hai bit(đối tượng, vị trí ký hiệu đối tượng + 12) != 0) { trạng thái = -1; thoát; };
         nếu (loại ký hiệu đối tượng == 1) {
-            biến chỉ mục ký hiệu runtime = macho rt tìm(runtime, sym, nsym, str, đối tượng, vị trí tên đối tượng);
-            nếu (chỉ mục ký hiệu runtime < 0) { trạng thái = -1; thoát; };
-            giá trị ký hiệu đối tượng = máy đọc số nguyên ba mươi hai bit(67210000 + chỉ mục ký hiệu runtime * 4);
-        } hoặc nếu (loại ký hiệu đối tượng != 15 || byte lấy(đối tượng, vị trí ký hiệu đối tượng + 5) != 1 || giá trị ký hiệu đối tượng < 1024 || giá trị ký hiệu đối tượng >= 1024 + n) { trạng thái = -1; thoát; };
-        nếu (macho tên bằng(đối tượng, vị trí tên đối tượng, tên main, 0) == 1) { main = giá trị ký hiệu đối tượng; };
+            nếu (byte lấy(đối tượng, vị trí ký hiệu đối tượng + 5) != 0 || giá trị ký hiệu đối tượng != 1024) { trạng thái = -1; thoát; };
+        } hoặc nếu (!macho ký hiệu định nghĩa(loại ký hiệu đối tượng) || byte lấy(đối tượng, vị trí ký hiệu đối tượng + 5) != 1 || giá trị ký hiệu đối tượng < 1024 || giá trị ký hiệu đối tượng >= 1024 + n) { trạng thái = -1; thoát; };
+        nếu (macho ký hiệu ngoài(loại ký hiệu đối tượng) && !macho ký hiệu yếu(đối tượng, vị trí ký hiệu đối tượng)) {
+            biến trước = macho rt tìm(đối tượng, osym, i, ostr, đối tượng, vị trí tên đối tượng);
+            nếu (trước >= 0 && !macho ký hiệu yếu(đối tượng, osym + trước * 16)) { trạng thái = -1; thoát; };
+        };
+        nếu (loại ký hiệu đối tượng == 1 || macho ký hiệu yếu(đối tượng, vị trí ký hiệu đối tượng)) {
+            biến trong = macho rt tìm(đối tượng, osym, onsym, ostr, đối tượng, vị trí tên đối tượng);
+            biến ngoài = macho rt tìm(runtime, sym, nsym, str, đối tượng, vị trí tên đối tượng);
+            nếu (macho rt chọn đối tượng(đối tượng, osym, trong, runtime, sym, ngoài)) {
+                giá trị ký hiệu đối tượng = 1024 + byte đọc số nguyên ba mươi hai bit(đối tượng, osym + trong * 16 + 8);
+            } hoặc nếu (ngoài >= 0) {
+                giá trị ký hiệu đối tượng = máy đọc số nguyên ba mươi hai bit(67210000 + ngoài * 4);
+            } hoặc { trạng thái = -1; thoát; };
+        };
+        nếu (macho ký hiệu ngoài(loại ký hiệu đối tượng) && macho tên bằng(đối tượng, vị trí tên đối tượng, tên main, 0) == 1) { main = giá trị ký hiệu đối tượng; };
         máy ghi số nguyên ba mươi hai bit(67240000 + i * 4, giá trị ký hiệu đối tượng);
     };
     byte hủy(tên main);
@@ -291,7 +341,9 @@ hàm macho rt tạo(đối tượng, runtime, kết quả) {
             nếu (macho rt vá(mã, vị trí stub, đích, 3) != 0 || macho rt vá(mã, vị trí stub + 4, đích, 4) != 0) { trạng thái = -1; thoát; };
             biến chỉ mục ký hiệu nhập = máy đọc số nguyên ba mươi hai bit(67310000 + i * 4);
             biến vị trí tên nhập = str + byte đọc số nguyên ba mươi hai bit(runtime, sym + chỉ mục ký hiệu nhập * 16);
-            byte thêm(bind, 64);
+            biến cờ nhập = 64;
+            nếu (byte lấy(runtime, sym + chỉ mục ký hiệu nhập * 16 + 6) == 64) { cờ nhập = 65; };
+            byte thêm(bind, cờ nhập);
             khi (byte lấy(runtime, vị trí tên nhập) != 0) { byte thêm(bind, byte lấy(runtime, vị trí tên nhập)); vị trí tên nhập = vị trí tên nhập + 1; };
             byte thêm(bind, 0); byte thêm(bind, 114);
             macho rt uleb(bind, got + i * 8); byte thêm(bind, 144);

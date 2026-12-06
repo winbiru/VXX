@@ -770,6 +770,111 @@ Kiểm thử loopback chưa chứng minh thời hạn `connect` trên mạng b�
 hoặc mọi trường hợp `EINTR` khi thực hiện `connect`.
 Tầng socket đơn thuần không tự mã hóa dữ liệu.
 
+## Resource Manager dùng handle 64 bit (28/11/2026)
+
+VM và AOT dùng chung registry trong `gói/máy ảo/bộ nhớ.vi`. Giá trị
+`tài nguyên` mang hai word i32: word thấp chứa loại (4 bit) và slot
+(28 bit), word cao chứa generation không dấu (32 bit) của slot. Registry
+tăng theo segment 64 slot, dùng FIFO cho slot trống và loại vĩnh viễn
+slot khi generation đạt `0xffffffff`. Lookup kiểm tra loại, generation,
+state sở hữu và định danh token. GC giữ registry và resource còn sống;
+đường đóng thu hồi token, đường kết thúc state dọn tài nguyên còn mở.
+Mỗi worker có arena riêng, do đó các registry này không chia sẻ bộ nhớ.
+
+`vm_resource_close_all(state)` trong `gói/máy ảo/host ABI.vi` điều phối
+vòng đời của loại 1–7 cho VM, AOT, VM lồng nhau và worker. Dispatcher
+duyệt các slot thuộc state, thu hồi token trước khi đóng tài nguyên OS,
+giải phóng buffer, đóng file/process/socket/TLS/directory và unmap RX/RW;
+resolver được GC thu hồi. Không cấp phát trong đường dọn dẹp, giữ lỗi
+VM đã có và cho phép gọi lại sau khi đóng. AOT vẫn hoàn tất báo cáo JIT
+trước khi dọn các mapping còn lại. Registry worker native chịu trách
+nhiệm hủy, join và giải phóng worker ở cấp root.
+
+Segment registry dùng chế độ quét GC 3, chỉ đánh dấu hai trường resource
+và owner. Generation và liên kết FIFO là số nguyên, không được xem như
+địa chỉ heap. Lookup và cập nhật registry trong arena chạy trên thread
+sở hữu arena; đồng bộ giữa các worker thực hiện tại registry native.
+
+| Loại | Tài nguyên |
+| --- | --- |
+| 1 | Buffer có kích thước và dung lượng động |
+| 2 | File descriptor |
+| 3 | Process |
+| 4 | Socket và TLS |
+| 5 | Resolver |
+| 6 | Directory |
+| 7 | Mapping RX của JIT, mapping dữ liệu RW và file RO/RW |
+| 8 | Worker (slot 20 bit, generation 8 bit và epoch 32 bit của root) |
+
+API buffer managed là `máy đệm mới`, `máy đệm dài`, `máy đệm đọc`,
+`máy đệm ghi`, `máy đệm đổi cỡ`, `máy đệm hủy`. Buffer tăng dung lượng
+theo nhu cầu trong heap của arena; bộ nhớ mới được khởi tạo bằng 0.
+Token còn hiệu lực khi resize. Token arena-local không được serialize
+sang worker khác. Token worker được phép truyền trong cùng root.
+
+API ánh xạ dữ liệu ẩn danh gồm `máy ánh xạ mới`, `máy ánh xạ dài`,
+`máy ánh xạ đọc`, `máy ánh xạ ghi`, `máy ánh xạ hủy` (opcode 242–246).
+Mỗi vùng từ 1 byte đến 16 MiB, cấp phát trang RW bằng OS và khởi tạo bằng 0.
+Token chỉ dùng trong state sở hữu, đọc/ghi theo byte, thao tác sai biên hoặc
+sai handle trả -1. Kích thước tạo sai trả lỗi 2; OS từ chối cấp phát hoặc
+backend không hỗ trợ trả lỗi 22. Các trang dữ liệu không có quyền thực thi
+và không dùng được với các thao tác publish/invoke của JIT.
+
+`máy ánh xạ tệp(tệp, offset, size, writable)` (opcode 248) tạo ánh xạ
+tệp thường, chỉ đọc khi writable=0 hoặc chia sẻ đọc/ghi khi writable=1.
+Offset không âm, căn 64 KiB để tương thích Windows; size từ 1 byte đến
+16 MiB, offset + size không vượt INT32_MAX hoặc kích thước tệp hiện có.
+Tệp phải được mở đọc (RO) hoặc đọc/ghi (RW). Vùng ánh xạ có vòng đời
+riêng, còn hiệu lực sau khi đóng file descriptor. Các thao tác đọc/ghi,
+độ dài và hủy dùng chung API với vùng ẩn danh. Ghi vào vùng RO trả -1.
+Thay đổi RW được chia sẻ qua hệ điều hành; API chưa cung cấp flush bảo
+đảm độ bền sau sự cố. Không cắt ngắn tệp trong khi vùng ánh xạ còn sống
+(ví dụ POSIX có thể báo SIGBUS khi truy cập phần đã bị cắt).
+Backend triển khai: macOS ARM64, Linux x86-64, Windows x86-64 và
+Linux ARM64 ở tầng ASM native. Linux ARM64 dùng syscall mmap/munmap/fstat,
+registry phân đoạn 64 slot, FIFO, ID i32 không tái sử dụng và quyền sở hữu
+theo arena. Worker thu hồi vùng ánh xạ trước khi kết thúc hoặc giải phóng
+arena khi compact kết quả. Kiểm thử Docker Linux ARM64 xác nhận ánh xạ
+ẩn danh/tệp RO/RW, giới hạn, handle cũ, đồng thời và cleanup worker.
+Harness dùng byte ABI fixture; chưa kiểm chứng toàn bộ VM/AOT với runtime
+V++ biên dịch trên Linux ARM64. Host JIT trả 0 (chưa hỗ trợ thực thi mã JIT).
+Đến 29/11/2026, các fixture buffer,
+mapping ẩn danh và mapping tệp đã chạy thành công trên VM/AOT macOS ARM64,
+Linux x86-64 trong Docker và Windows x86-64 qua Wine (locale UTF-8).
+macOS ARM64 cũng đã kiểm tra AOT với linker hệ thống, linker Mach-O V++
+và JIT. Windows native và JIT x86-64 chưa được kiểm chứng đầy đủ.
+Bộ kiểm tra JIT trên macOS bao gồm
+worker release và các trường hợp mapping sai căn chỉnh, vượt EOF,
+sai quyền, handle hết hiệu lực, sai loại và kích thước không hợp lệ.
+
+Registry native worker và JIT mở rộng bằng segment cấp phát từ OS và
+khóa đồng bộ metadata. JIT tái dùng record theo FIFO, kiểm tra arena sở
+hữu và dọn mapping khi arena kết thúc. Registry worker giữ kết quả để
+hỗ trợ nhiều lần chờ, cho đến khi gọi `giải phóng luồng(mã)`
+(intrinsic `luồng máy ảo giải phóng`, opcode 247) hoặc root shutdown.
+Thu hồi trả 0 khi thành công, -1 khi mã không còn hợp lệ, -2 khi worker
+còn chạy hoặc có waiter đang giữ snapshot, -3 khi OS cleanup thất bại.
+Wait pin tồn tại đến khi sao chép và giải mã xong kết quả.
+ID native worker dùng slot một-based 20 bit (tối đa 1.048.575 slot),
+generation 8 bit và FIFO tái sử dụng; slot nghỉ vĩnh viễn sau generation
+255. Word cao của token managed giữ epoch root, bảo vệ qua các root
+lifecycle. `Luồng Công Việc.đóng()` hủy, chờ rồi giải phóng worker.
+Token sau khi đóng phạm vi không còn hợp lệ, kể cả khi callback ném lỗi.
+Nếu khởi tạo worker thất bại trước khi báo sẵn sàng, registry thu hồi
+slot sau khi join thành công; nếu join thất bại, giữ record cho root shutdown.
+Khi thu hồi worker, pin chờ mà worker còn giữ cũng được giải phóng.
+Worker machine đã được kiểm tra trên macOS ARM64, Linux x86-64 và ARM64;
+fixture worker managed đã chạy trên VM/AOT macOS ARM64, Linux x86-64
+và Windows x86-64 qua Wine.
+
+ABI i32 nội bộ của compiler vẫn có bảng 64 raw byte/file slot, byte
+buffer thô có giới hạn 2 MiB; generation 24 bit được quản lý theo slot.
+Raw JIT ID tăng đơn điệu; worker ID là i32 mã hóa slot và generation,
+còn token managed là 64 bit. Các giới hạn này độc lập với dung lượng động của registry VM;
+khả năng cấp phát thực tế còn phụ thuộc heap, bộ nhớ OS và quota OS.
+Nếu OS từ chối unmap JIT trong lúc hủy arena, mapping bị thu hồi quyền
+lookup nhưng OS có thể vẫn giữ vùng nhớ đến khi tiến trình kết thúc.
+
 ## Resolver IP dạng số và vòng đời token (28/10/2026)
 
 `gói/máy ảo/phân giải máy.vi` thực hiện `RESOLVE_OPEN` (203),

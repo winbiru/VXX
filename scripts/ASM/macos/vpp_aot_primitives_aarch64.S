@@ -7,6 +7,9 @@
 #include "../common/vpp_vietnamese_runtime_symbols.inc"
 
 #include "aot_arm64/bo_nho.inc"
+#define VPP_RESOURCE_TRACE_ENABLED 1
+#include "aot_arm64/resource_trace.inc"
+#define VPP_JIT_REGISTRY_ENABLED 1
 #include "aot_arm64/worker.inc"
 #include "aot_arm64/jit.inc"
 #include "aot_arm64/tep.inc"

@@ -18,7 +18,7 @@ _\ten:
     uxtw x2, w2
     add x10, x1, x2
     mov x11, #0x1400
-    movk x11, #0x810, lsl #16
+    movk x11, #0x1010, lsl #16
     cmp x10, x11
     b.hi Lnhap_xuat_loi
     add x1, x9, x1
@@ -93,7 +93,7 @@ _vpp_native_os_rename:
     cmp w20, #0
     b.lt Ldoi_ten_loi
     mov w9, #0x400
-    movk w9, #0x810, lsl #16 // Kích thước vùng nhớ trừ 4096
+    movk w9, #0x1010, lsl #16 // Kích thước vùng nhớ trừ 4096
     cmp w19, w9
     b.hi Ldoi_ten_loi
     cmp w20, w9
