@@ -89,7 +89,8 @@ hàm riêng tư macho kế hoạch ký hiệu(o, toàn cục, số đối tượ
                 lặp(j = 0; j < mô tả / 256; j += 1) { thêm *= 2; };
             };
         } hoặc {
-            bỏ kết quả = macho kế hoạch cần(loại == 1 && s["section"] == 0 && s["valueHigh"] == 0 && lệch == 0 && (mô tả == 0 || mô tả == 64) && tên != "", "loại ký hiệu chưa hỗ trợ");
+            bỏ kết quả = macho kế hoạch cần(loại == 1 && s["section"] == 0 && s["valueHigh"] == 0 && lệch == 0 && tên != "", "loại ký hiệu chưa hỗ trợ");
+            bỏ kết quả = macho kế hoạch cần(mô tả == 0 || mô tả == 64, "thuộc tính ký hiệu chưa hỗ trợ");
             bỏ kết quả = máy ảo thêm cuối danh sách(ra, [-1, tên, mô tả == 64]);
             bỏ qua;
         };
