@@ -36,6 +36,17 @@
 #endif
 .text
 .p2align 2
+.macro VMSOCK_SETFL
+#ifdef __APPLE__
+    // Darwin ARM64 passes variadic fcntl arguments on the stack.
+    sub sp, sp, #16
+    str x2, [sp]
+#endif
+    bl VMSOCK_LIB(fcntl)
+#ifdef __APPLE__
+    add sp, sp, #16
+#endif
+.endm
 .globl VMSOCK_SYM(vpp_native_os_socket)
 VMSOCK_SYM(vpp_native_os_socket):
     stp x19, x20, [sp, #-96]!
@@ -237,7 +248,7 @@ Lo_cam_ket_noi_a:
     orr w2, w0, #VMSOCK_NONBLOCK
     ldr w0, [x20]
     mov w1, #4 // F_SETFL
-    bl VMSOCK_LIB(fcntl)
+    VMSOCK_SETFL
     cmp w0, #0
     b.lt Lo_cam_errno_dong_a
     ldr w0, [x20]
@@ -308,14 +319,14 @@ Lo_cam_ket_noi_khoi_phuc_loi_a:
     ldr w0, [x20]
     mov w1, #4
     ldr w2, [x20, #104]
-    bl VMSOCK_LIB(fcntl)
+    VMSOCK_SETFL
     mov w0, w23
     b Lo_cam_dong_loi_a
 Lo_cam_da_noi_a:
     ldr w0, [x20]
     mov w1, #4
     ldr w2, [x20, #104]
-    bl VMSOCK_LIB(fcntl)
+    VMSOCK_SETFL
     cmp w0, #0
     b.lt Lo_cam_errno_dong_a
     ldr w0, [x20]
