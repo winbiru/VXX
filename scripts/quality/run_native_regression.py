@@ -798,19 +798,22 @@ RESOURCE_SNAPSHOT = None
 
 def resource_process_tree(output, root_pid):
     """Include child processes and members of the isolated command group."""
-    processes = []
-    for line in output.splitlines():
-        fields = line.split(None, 7)
-        if len(fields) != 8:
-            continue
-        try:
-            pid, ppid, pgid, rss, vsz = map(int, fields[:5])
-            cpu = float(fields[5])
-        except ValueError:
-            continue
-        processes.append(dict(pid=pid, ppid=ppid, pgid=pgid, rss_kib=rss,
-                              vsz_kib=vsz, cpu_percent=cpu, state=fields[6],
-                              executable=fields[7]))
+    if isinstance(output, str):
+        processes = []
+        for line in output.splitlines():
+            fields = line.split(None, 7)
+            if len(fields) != 8:
+                continue
+            try:
+                pid, ppid, pgid, rss, vsz = map(int, fields[:5])
+                cpu = float(fields[5])
+            except ValueError:
+                continue
+            processes.append(dict(pid=pid, ppid=ppid, pgid=pgid, rss_kib=rss,
+                                  vsz_kib=vsz, cpu_percent=cpu, state=fields[6],
+                                  executable=fields[7]))
+    else:
+        processes = output
     selected = {root_pid}
     while True:
         expanded = selected | {p['pid'] for p in processes
@@ -821,17 +824,75 @@ def resource_process_tree(output, root_pid):
     return sorted((p for p in processes if p['pid'] in selected), key=lambda p: p['pid'])
 
 
-def resource_snapshot():
+def darwin_resource_processes():
+    """Read actual resident sizes with libproc when launching ps is restricted."""
+    import ctypes
+
+    lib = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
+    lib.proc_listallpids.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.proc_listallpids.restype = ctypes.c_int
+    lib.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64,
+                                ctypes.c_void_p, ctypes.c_int]
+    lib.proc_pidinfo.restype = ctypes.c_int
+    count = lib.proc_listallpids(None, 0)
+    if count <= 0:
+        raise OSError(ctypes.get_errno(), 'proc_listallpids failed')
+    while True:
+        pids = (ctypes.c_int * (count + 128))()
+        count = lib.proc_listallpids(pids, ctypes.sizeof(pids))
+        if count <= 0:
+            raise OSError(ctypes.get_errno(), 'proc_listallpids failed')
+        if count < len(pids):
+            break
+    processes = []
+    bsd = ctypes.create_string_buffer(64)  # struct proc_bsdshortinfo
+    task = ctypes.create_string_buffer(96)  # struct proc_taskinfo
+    for pid in pids[:count]:
+        if pid <= 0 or lib.proc_pidinfo(pid, 13, 0, bsd, len(bsd)) != len(bsd):
+            continue
+        actual_pid, ppid, pgid, state, name = struct.unpack_from('=4I16s', bsd.raw)
+        if actual_pid != pid:
+            continue
+        rss = vsz = None
+        if lib.proc_pidinfo(pid, 4, 0, task, len(task)) == len(task):
+            virtual, resident = struct.unpack_from('=2Q', task.raw)
+            rss, vsz = resident // 1024, virtual // 1024
+        processes.append(dict(pid=pid, ppid=ppid, pgid=pgid, rss_kib=rss,
+                              vsz_kib=vsz, cpu_percent=None, state=str(state),
+                              executable=name.split(b'\0', 1)[0].decode(errors='replace')))
+    if not processes:
+        raise OSError('proc_pidinfo returned no process metadata')
+    return processes
+
+
+def resource_total(processes, field):
+    values = [p[field] for p in processes if p[field] is not None]
+    return sum(values) if values else None
+
+
+def resource_snapshot(root_pid=None):
     # Concurrent workers can reuse a recent snapshot instead of each running ps.
     global RESOURCE_SNAPSHOT
     with RESOURCE_SNAPSHOT_LOCK:
         if RESOURCE_SNAPSHOT is not None and time.monotonic() - RESOURCE_SNAPSHOT[0] < 1:
-            return RESOURCE_SNAPSHOT[1:]
-        output = subprocess.check_output(
-            ['/bin/ps', '-ww', '-axo', 'pid=,ppid=,pgid=,rss=,vsz=,%cpu=,state=,comm='],
-            text=True, errors='replace', timeout=3, stderr=subprocess.STDOUT,
-            env={**os.environ, 'LC_ALL': 'C'})
+            # A new regression subprocess may have started after the snapshot.
+            # Refresh for an unseen PID so short cases can capture RSS too.
+            if root_pid is None or any(p['pid'] == root_pid for p in
+                                       resource_process_tree(RESOURCE_SNAPSHOT[1], root_pid)):
+                return RESOURCE_SNAPSHOT[1:]
         fields = dict(host_load=os.getloadavg())
+        try:
+            output = subprocess.check_output(
+                ['/bin/ps', '-ww', '-axo', 'pid=,ppid=,pgid=,rss=,vsz=,%cpu=,state=,comm='],
+                text=True, errors='replace', timeout=3, stderr=subprocess.STDOUT,
+                env={**os.environ, 'LC_ALL': 'C'})
+            fields['process_sample_source'] = 'ps'
+        except (OSError, subprocess.SubprocessError) as exc:
+            if sys.platform != 'darwin':
+                raise
+            fields['host_ps_error'] = str(exc)
+            output = darwin_resource_processes()
+            fields['process_sample_source'] = 'libproc'
         if sys.platform == 'darwin':
             try:
                 fields['host_vm_stat'] = subprocess.check_output(
@@ -852,6 +913,7 @@ class ResourceDiagnostics:
         self.name = name
         self.case = env.get('VPP_REGRESSION_CASE_ID', logs.name)
         self.profile = env.get('VPP_COMPILER_PROFILE_FILE')
+        self.trace = env.get('VPP_REGRESSION_TRACE_FILE')
         self.start = time.monotonic()
         self.peak_rss_kib = None
         self.peak_cpu_percent = None
@@ -889,14 +951,16 @@ class ResourceDiagnostics:
         while not self.stop.is_set():
             try:
                 self.sample_ticks += 1
-                output, host_fields = resource_snapshot()
+                output, host_fields = resource_snapshot(self.process.pid)
                 processes = resource_process_tree(output, self.process.pid)
-                rss = sum(p['rss_kib'] for p in processes) if processes else None
-                cpu = round(sum(p['cpu_percent'] for p in processes), 1) if processes else None
-                if processes:
+                rss = resource_total(processes, 'rss_kib')
+                cpu = resource_total(processes, 'cpu_percent')
+                if rss is not None:
                     self.peak_rss_kib = max(self.peak_rss_kib or 0, rss)
-                    self.peak_cpu_percent = max(self.peak_cpu_percent or 0, cpu)
                     self.samples += 1
+                if cpu is not None:
+                    cpu = round(cpu, 1)
+                    self.peak_cpu_percent = max(self.peak_cpu_percent or 0, cpu)
                 runner_processes = resource_process_tree(output, os.getpid())
                 with RESOURCE_ACTIVE_LOCK:
                     active = list(RESOURCE_ACTIVE.values())
@@ -904,8 +968,10 @@ class ResourceDiagnostics:
                               peak_rss_kib=self.peak_rss_kib,
                               peak_cpu_percent=self.peak_cpu_percent,
                               active_stages=active,
-                              runner_tree_rss_kib=sum(p['rss_kib'] for p in runner_processes),
-                              runner_tree_cpu_percent=round(sum(p['cpu_percent'] for p in runner_processes), 1),
+                              rss_sampled_process_count=sum(p['rss_kib'] is not None for p in processes),
+                              runner_tree_rss_kib=resource_total(runner_processes, 'rss_kib'),
+                              runner_tree_cpu_percent=resource_total(runner_processes, 'cpu_percent'),
+                              runner_tree_rss_sampled_process_count=sum(p['rss_kib'] is not None for p in runner_processes),
                               runner_process_count=len(runner_processes), **host_fields)
                 if self.profile:
                     try:
@@ -914,20 +980,45 @@ class ResourceDiagnostics:
                             fields['compiler_profile_tail'] = profile.read(1024).decode('utf-8', errors='replace')
                     except OSError:
                         pass
+                fields.update(self.trace_tail())
                 for suffix in ('stdout', 'stderr'):
                     fields[suffix + '_bytes'] = (self.logs / (self.name + '.' + suffix)).stat().st_size
                 self.emit('sample', **fields)
             except (OSError, subprocess.SubprocessError) as exc:
                 self.emit('sampling_error', error=str(exc),
-                          output=str(getattr(exc, 'output', '') or '')[-1000:])
+                          output=str(getattr(exc, 'output', '') or '')[-1000:],
+                          **self.trace_tail())
             self.stop.wait(RESOURCE_SAMPLE_INTERVAL)
+
+    def trace_tail(self):
+        if not self.trace:
+            return {}
+        try:
+            with Path(self.trace).open('rb') as stream:
+                size = os.fstat(stream.fileno()).st_size
+                start = max(0, size - 4096)
+                stream.seek(start)
+                data = stream.read(size - start)
+            lines = data.splitlines()
+            if start:
+                lines = lines[1:]
+            events = []
+            for line in lines:
+                try:
+                    events.append(json.loads(line))
+                except (UnicodeDecodeError, ValueError):
+                    continue  # a concurrent append or interrupted write
+            return dict(runtime_trace_bytes=size, runtime_trace_tail=events[-8:])
+        except OSError as exc:
+            return dict(runtime_trace_error=str(exc))
 
     def finish(self, status, error):
         self.stop.set()
         self.thread.join()
         try:
             self.emit('finish', exit_code=status, error=error, samples=self.samples,
-                      peak_rss_kib=self.peak_rss_kib, peak_cpu_percent=self.peak_cpu_percent)
+                      peak_rss_kib=self.peak_rss_kib, peak_cpu_percent=self.peak_cpu_percent,
+                      **self.trace_tail())
         finally:
             with RESOURCE_ACTIVE_LOCK:
                 RESOURCE_ACTIVE.pop(self.process.pid, None)
@@ -1249,8 +1340,8 @@ def jit_i32_codegen(jit, source, cwd, env, logs, timeout):
         raise RuntimeError(f"native JIT codegen failed: {status}")
     obj = cwd / "native-codegen-output.o"
     sections, symbols = parse(obj)
-    if len(sections) != 1 or sections[0][:2] != (0, 0) or sections[0][2] <= 0 or sections[0][4] or symbols != [("_main", 15, 0, 0)]:
-        raise RuntimeError("unexpected native codegen Mach-O layout")
+    if len(sections) != 1 or sections[0][:2] != (0, 0) or sections[0][2] <= 0 or sections[0][4] or symbols != [("_main", 15, 0, 0, 0)]:
+        raise RuntimeError(f"unexpected native codegen Mach-O layout: {sections!r}, {symbols!r}")
     # The executable is an output of the linker feature under test, not a
     # compiled test harness. No external assembler or linker participates.
     result = cwd / "native-codegen-result"
@@ -1280,11 +1371,22 @@ def run_case(case, compiler, logs, env, timeout, vm=None, *, phase="both", work=
     logs.mkdir(parents=True, exist_ok=True)
     env = dict(env)
     env.update(case.get("env", {}))
+    if env.pop('VPP_REGRESSION_VM_DIAGNOSTICS', None) == '1' and is_vm_test(case):
+        env['VPP_REGRESSION_RESOURCE_DIAGNOSTICS'] = '1'
+        env['VPP_COMPILER_PROFILE_FILE'] = str(logs / 'compiler.profile')
     if env.get('VPP_REGRESSION_VM_LOGS_ONLY') == '1' and not is_vm_test(case):
         env.pop('VPP_REGRESSION_RESOURCE_DIAGNOSTICS', None)
         env.pop('VPP_COMPILER_PROFILE_FILE', None)
     if env.get('VPP_REGRESSION_RESOURCE_DIAGNOSTICS') == '1':
         env['VPP_REGRESSION_CASE_ID'] = case['id']
+    # The macOS native boundary appends directly to a separate case file.
+    # Nested VM/CMake processes inherit the same absolute path.
+    env.pop('VPP_REGRESSION_TRACE_FILE', None)
+    if (sys.platform == 'darwin' and is_vm_test(case) and
+            env.get('VPP_REGRESSION_RESOURCE_DIAGNOSTICS') == '1'):
+        trace = (logs / 'runtime.trace.jsonl').resolve()
+        trace.touch(mode=0o600)
+        env['VPP_REGRESSION_TRACE_FILE'] = str(trace)
     if case.get("python_fixture"):
         env["VPP_TEST_PYTHON"] = sys.executable
     if env.get("VPP_COMPILER_PROFILE_FILE"):
@@ -2176,6 +2278,8 @@ def main():
     parser.add_argument("--profile", action="store_true", help="save a separate compiler.profile for each case")
     parser.add_argument("--resource-diagnostics", action="store_true",
                         help="stream process-tree RSS, CPU and host memory diagnostics on POSIX")
+    parser.add_argument("--vm-diagnostics", action="store_true",
+                        help="enable resource diagnostics and compiler profiles for VM cases only; retain all regression logs")
     parser.add_argument("--vm-logs-only", action="store_true",
                         help="retain per-test logs only for VM source and standalone VM cases")
     parser.add_argument("--shard-count", type=int, default=1)
@@ -2303,6 +2407,8 @@ def main():
     env = dict(os.environ)
     if args.resource_diagnostics:
         env['VPP_REGRESSION_RESOURCE_DIAGNOSTICS'] = '1'
+    if args.vm_diagnostics:
+        env['VPP_REGRESSION_VM_DIAGNOSTICS'] = '1'
     if args.vm_logs_only:
         env['VPP_REGRESSION_VM_LOGS_ONLY'] = '1'
     # SQLite is a runtime dependency of the database driver, not a compiler.

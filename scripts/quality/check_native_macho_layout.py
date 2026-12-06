@@ -40,6 +40,7 @@ def catalog():
 
 
 def parse(path):
+    """Return sections and (name, n_type, section index, n_value, n_desc) symbols."""
     data = path.read_bytes()
     magic, cpu, subtype, kind, count, _, _, _ = struct.unpack_from('<8I', data)
     assert (magic, cpu, subtype, kind) == (0xfeedfacf, 0x100000c, 0, 1)

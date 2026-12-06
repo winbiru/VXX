@@ -23,6 +23,24 @@ _vpp_native_jit_service:
     mov w19, w0
     mov w20, w1
     mov w21, w2
+    // Trusted VM GC markers use reserved selectors with no allocation.
+    cmp w19, #90
+    b.eq Ljit_trace_gc_begin
+    cmp w19, #91
+    b.eq Ljit_trace_gc_end
+    // Trace lifecycle calls only (publish, release, staging, seal, mappings).
+    cmp w19, #22
+    b.hi 1f
+    movz w9, #0x042a
+    movk w9, #0x65, lsl #16
+    lsr w9, w9, w19
+    tbz w9, #0, 1f
+    mov w1, w19
+    sxtw x2, w20
+    sxtw x3, w21
+    mov x4, #0
+    VPP_RESOURCE_TRACE jit_begin
+1:
     cmp w19, #21
     b.eq Ljit_file_new
     cmp w19, #22
@@ -244,6 +262,11 @@ Ljit_file_new:
     bl _vpp_jit_reserve_slot_internal
     cbz x0, Ljit_resource
     mov x22, x0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    mov x4, #0
+    VPP_RESOURCE_TRACE jit_reserve
     mov x0, #0
     mov w1, w23
     mov w2, #1
@@ -261,6 +284,11 @@ Ljit_file_new:
     str wzr, [x22, #12]
     str w19, [x22, #20]
     str w23, [x22, #24]
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    ldr x4, [x22]
+    VPP_RESOURCE_TRACE jit_map
     ldr w0, [x22, #16]
     b Ljit_done
 Ljit_publish:
@@ -305,6 +333,11 @@ Ljit_image_size_ready:
     bl _vpp_jit_reserve_slot_internal
     cbz x0, Ljit_resource
     mov x22, x0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    mov x4, #0
+    VPP_RESOURCE_TRACE jit_reserve
     mov x0, #0
     mov w1, w23
     mov w2, #3
@@ -315,6 +348,11 @@ Ljit_image_size_ready:
     cmn x0, #1
     b.eq Ljit_abandon_slot
     mov x24, x0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    mov x4, x24
+    VPP_RESOURCE_TRACE jit_map
     cmp w19, #10
     b.eq 2f
     cmp w19, #18
@@ -373,6 +411,13 @@ Ljit_image_relocated:
     mov w2, #5
     mov x16, #74                 // Darwin SYS_mprotect
     svc #0x80
+    str w0, [sp, #120]
+    sxtw x4, w0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    VPP_RESOURCE_TRACE jit_seal
+    ldr w0, [sp, #120]
     cbnz w0, Ljit_rollback
     ldr w0, [x22, #16]
     str x24, [x22]
@@ -384,6 +429,13 @@ Ljit_rollback:
     mov x0, x24
     mov w1, w23
     bl _munmap
+    str w0, [sp, #120]
+    sxtw x4, w0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    VPP_RESOURCE_TRACE jit_rollback
+    ldr w0, [sp, #120]
     cbz w0, Ljit_abandon_slot
     // Keep a failed rollback mapping reachable for a later orphan sweep.
     str x24, [x22]
@@ -396,6 +448,11 @@ Ljit_rollback:
     bl _vpp_jit_orphan_slot_internal
     b Ljit_resource
 Ljit_abandon_slot:
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w23
+    mov x4, #-2
+    VPP_RESOURCE_TRACE jit_abandon
     mov x0, x22
     bl _vpp_jit_free_slot_internal
     b Ljit_resource
@@ -531,6 +588,13 @@ Ljit_stage_protect:
     mov w2, #5
     mov x16, #74
     svc #0x80
+    str w0, [sp, #120]
+    sxtw x4, w0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    mov w3, w21
+    VPP_RESOURCE_TRACE jit_seal
+    ldr w0, [sp, #120]
     cbnz w0, Ljit_resource
     str w21, [x22, #8]
     mov w9, #5
@@ -544,6 +608,15 @@ Ljit_release:
     ldr w1, [x22, #8]
 1:  mov x16, #73
     svc #0x80
+    str w0, [sp, #120]
+    sxtw x4, w0
+    mov w1, w19
+    ldr w2, [x22, #16]
+    ldr w3, [x22, #24]
+    cbnz w3, 2f
+    ldr w3, [x22, #8]
+2:  VPP_RESOURCE_TRACE jit_unmap
+    ldr w0, [sp, #120]
     cbnz w0, Ljit_resource
     mov x0, x22
     bl _vpp_jit_free_slot_internal
@@ -998,6 +1071,36 @@ Ljit_invalid:
 Ljit_resource:
     mov w0, #-2
 Ljit_done:
+    cmp w19, #22
+    b.hi Ljit_trace_return
+    movz w9, #0x042a
+    movk w9, #0x65, lsl #16
+    lsr w9, w9, w19
+    tbz w9, #0, Ljit_trace_return
+    str w0, [sp, #120]
+    sxtw x4, w0
+    mov w1, w19
+    sxtw x2, w20
+    sxtw x3, w21
+    VPP_RESOURCE_TRACE jit_end
+    ldr w0, [sp, #120]
+    b Ljit_trace_return
+Ljit_trace_gc_begin:
+    mov w1, w19
+    mov w2, w20
+    mov w3, w21
+    mov x4, #0
+    VPP_RESOURCE_TRACE gc_begin
+    mov w0, #0
+    b Ljit_trace_return
+Ljit_trace_gc_end:
+    mov w1, w19
+    mov w2, w20
+    mov w3, w21
+    mov x4, #0
+    VPP_RESOURCE_TRACE gc_end
+    mov w0, #0
+Ljit_trace_return:
     ldp x25, x26, [sp, #64]
     ldp x23, x24, [sp, #48]
     ldp x21, x22, [sp, #32]
@@ -1162,8 +1265,11 @@ _vpp_jit_free_slot_locked_internal:
 // Detach an unreleased mapping from a departing arena. A later reservation
 // retries munmap before returning its slot to the free list.
 _vpp_jit_orphan_slot_internal:
-    stp x19, x30, [sp, #-16]!
+    stp x19, x20, [sp, #-32]!
+    stp x21, x30, [sp, #16]
     mov x19, x0
+    ldr w20, [x19, #16]
+    ldr w21, [x19, #24]
     bl _vpp_jit_lock_internal
     str xzr, [x19, #32]
     adrp x9, _vpp_jit_orphan_count@PAGE
@@ -1171,15 +1277,23 @@ _vpp_jit_orphan_slot_internal:
     add w10, w10, #1
     str w10, [x9, _vpp_jit_orphan_count@PAGEOFF]
     bl _vpp_jit_unlock_internal
-    ldp x19, x30, [sp], #16
+    mov w1, #3
+    mov w2, w20
+    mov w3, w21
+    mov x4, #-2
+    VPP_RESOURCE_TRACE jit_orphan
+    ldp x21, x30, [sp, #16]
+    ldp x19, x20, [sp], #32
     ret
 
 // Orphans have no guest-visible owner. Sweep them under the registry lock so
 // concurrent reservations cannot reuse a record while munmap is in flight.
 _vpp_jit_reap_orphans_internal:
-    stp x19, x20, [sp, #-48]!
+    stp x19, x20, [sp, #-64]!
     stp x21, x22, [sp, #16]
     stp x23, x30, [sp, #32]
+    mov w22, #0
+    mov w23, #0
     bl _vpp_jit_lock_internal
     adrp x9, _vpp_jit_segments@PAGE
     ldr x19, [x9, _vpp_jit_segments@PAGEOFF]
@@ -1197,7 +1311,19 @@ Ljit_reap_slot:
     cbnz w1, 1f
     ldr w1, [x20, #8]
 1:  bl _munmap
-    cbnz w0, Ljit_reap_next
+    str w0, [sp, #48]
+    sxtw x4, w0
+    mov w1, #3
+    ldr w2, [x20, #16]
+    ldr w3, [x20, #24]
+    cbnz w3, 3f
+    ldr w3, [x20, #8]
+3:  VPP_RESOURCE_TRACE jit_reap_slot
+    ldr w0, [sp, #48]
+    cbz w0, 2f
+    add w23, w23, #1
+    b Ljit_reap_next
+2:  add w22, w22, #1
     mov x0, x20
     bl _vpp_jit_free_slot_locked_internal
     adrp x9, _vpp_jit_orphan_count@PAGE
@@ -1212,9 +1338,17 @@ Ljit_reap_next:
     b Ljit_reap_segment
 Ljit_reap_done:
     bl _vpp_jit_unlock_internal
+    orr w9, w22, w23
+    cbz w9, 1f
+    mov w1, #3
+    mov w2, w22
+    mov w3, w23
+    mov x4, #0
+    VPP_RESOURCE_TRACE jit_reap
+1:
     ldp x23, x30, [sp, #32]
     ldp x21, x22, [sp, #16]
-    ldp x19, x20, [sp], #48
+    ldp x19, x20, [sp], #64
     ret
 
 // w0 = ID, or zero to find any mapping of the current arena for cleanup.
@@ -1291,6 +1425,11 @@ Ljit_guest_cleanup:
     bl _vpp_jit_find_owned_internal
     cbz x0, Ljit_guest_done
     mov x19, x0
+    mov w1, #3
+    ldr w2, [x19, #16]
+    ldr w3, [x19, #24]
+    mov x4, #0
+    VPP_RESOURCE_TRACE jit_cleanup
     ldr w1, [x19, #16]
     mov w0, #3
     mov w2, #0

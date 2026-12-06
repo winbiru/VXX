@@ -2377,7 +2377,7 @@ hàm aot_native_core_call(id, a, b, c) {
         nếu (máy aot thông tin(110, 0, 0) == 1) {
             // Guest staging is scoped by the native boundary. Publishing,
             // invoking raw entries and querying host addresses stay disabled.
-            nếu (a == 3 || (a >= 10 && a <= 16)) { trả về máy JIT thô(a, b, c); };
+            nếu (a == 3 || (a >= 10 && a <= 16) || a == 90 || a == 91) { trả về máy JIT thô(a, b, c); };
             trả về -1;
         };
         nếu (a == 8 || a == 9) { trả về máy aot thông tin(100 + a, b, c); };

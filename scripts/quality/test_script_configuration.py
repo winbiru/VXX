@@ -37,6 +37,31 @@ class ResourceDiagnosticsTests(unittest.TestCase):
         self.assertEqual(sum(p['rss_kib'] for p in processes), 1000)
         self.assertEqual(processes[-1]['executable'], 'group member')
 
+    def test_snapshot_refreshes_for_a_new_process(self):
+        stale = ('10 1 10 100 1000 1.0 S old', {})
+        fresh = '11 1 11 200 2000 1.0 R new'
+        with mock.patch.object(self.runner, 'RESOURCE_SNAPSHOT', (self.runner.time.monotonic(), *stale)), \
+             mock.patch.object(self.runner.sys, 'platform', 'linux'), \
+             mock.patch.object(self.runner.os, 'getloadavg', return_value=(1, 2, 3)), \
+             mock.patch.object(self.runner.subprocess, 'check_output', return_value=fresh) as sample:
+            self.assertEqual(self.runner.resource_snapshot(10), stale)
+            output, fields = self.runner.resource_snapshot(11)
+            self.assertEqual(output, fresh)
+            self.assertEqual(fields['process_sample_source'], 'ps')
+            sample.assert_called_once()
+
+    def test_partial_resource_samples_and_trace_tail(self):
+        self.assertIsNone(self.runner.resource_total([{'rss_kib': None}], 'rss_kib'))
+        self.assertEqual(self.runner.resource_total([{'rss_kib': 4096}, {'rss_kib': None}], 'rss_kib'), 4096)
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / 'runtime.trace.jsonl'
+            trace.write_text(''.join(json.dumps({'event': 'gc.begin', 'op': i, 'rss_bytes': 8192}) + '\n' for i in range(200)) + '{incomplete')
+            diagnostics = self.runner.ResourceDiagnostics.__new__(self.runner.ResourceDiagnostics)
+            diagnostics.trace = str(trace)
+            tail = diagnostics.trace_tail()
+            self.assertEqual(tail['runtime_trace_bytes'], trace.stat().st_size)
+            self.assertEqual([event['op'] for event in tail['runtime_trace_tail']], list(range(192, 200)))
+
     @unittest.skipUnless(os.name == 'posix', 'resource monitoring is POSIX only')
     def test_monitor_writes_case_samples_and_exit_status(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -108,6 +133,67 @@ class DNSMockOutputTests(unittest.TestCase):
 
 
 class VMLogRetentionTests(unittest.TestCase):
+    def test_vm_diagnostics_preserve_normal_logs_and_scope_profiling(self):
+        spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        manifest = runner.load_manifest()
+        by_id = {case['id']: case for case in manifest['cases']}
+        vm_ids = ('kiem_tra_bien_dich_chuong_trinh_vm', 'kiem_tra_bien_dich_khi_vm',
+                  'kiem_tra_embedded_vm', 'kiem_tra_luong_vm', 'standalone-vm-socket')
+        for name in vm_ids:
+            self.assertTrue(runner.is_vm_test(by_id[name]), name)
+        cases = [
+            {'id': 'ordinary', 'suite': 'full', 'source': 'scripts/test/ordinary.vi'},
+            {'id': 'vm-source', 'suite': 'full', 'source': 'scripts/test/kiem_tra_vm_ieee754.vi'},
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            observed = {}
+
+            def build(compiler, source, binary, cwd, env, logs, timeout):
+                observed[logs.name] = dict(env)
+                (logs / 'build.stdout').write_text(logs.name)
+                binary.touch()
+                return 0
+
+            def direct(selected, compiler, jit, logs, env, timeout, jobs, record, **kwargs):
+                self.assertNotIn('VPP_REGRESSION_RESOURCE_DIAGNOSTICS', env)
+                self.assertNotIn('VPP_COMPILER_PROFILE_FILE', env)
+                for case in selected:
+                    directory = logs / case['id']
+                    self.assertTrue(runner.run_case(case, sys.executable, directory, env, timeout, phase='build'))
+                    record(case, 'PASS', '', 0)
+
+            argv = ['runner', '--backend', 'jit', '--jit', sys.executable,
+                    '--vm-diagnostics', '--logs', temporary]
+            output = io.StringIO()
+            with mock.patch.dict(os.environ, {}, clear=True), \
+                 mock.patch.object(sys, 'argv', argv), \
+                 mock.patch.object(sys, 'stdout', output), \
+                 mock.patch.object(runner, 'load_manifest', return_value={'cases': cases}), \
+                 mock.patch.object(runner, 'direct_regression', side_effect=direct), \
+                 mock.patch.object(runner, 'build', side_effect=build):
+                self.assertEqual(runner.main(), 0)
+            logs, = Path(temporary).glob('run-*')
+            self.assertEqual({p.name for p in logs.iterdir()}, {'ordinary', 'vm-source', 'results.json'})
+            self.assertIn('PASS ordinary', output.getvalue())
+            self.assertIn('PASS vm-source', output.getvalue())
+            self.assertNotIn('VPP_REGRESSION_RESOURCE_DIAGNOSTICS', observed['ordinary'])
+            self.assertNotIn('VPP_COMPILER_PROFILE_FILE', observed['ordinary'])
+            self.assertEqual(observed['vm-source']['VPP_REGRESSION_RESOURCE_DIAGNOSTICS'], '1')
+            self.assertEqual(observed['vm-source']['VPP_REGRESSION_CASE_ID'], 'vm-source')
+            self.assertEqual(Path(observed['vm-source']['VPP_COMPILER_PROFILE_FILE']),
+                             (logs / 'vm-source/compiler.profile').resolve())
+            self.assertNotIn('VPP_REGRESSION_TRACE_FILE', observed['ordinary'])
+            if sys.platform == 'darwin':
+                trace = logs / 'vm-source/runtime.trace.jsonl'
+                self.assertEqual(Path(observed['vm-source']['VPP_REGRESSION_TRACE_FILE']), trace.resolve())
+                self.assertTrue(trace.is_file())
+                self.assertEqual(trace.stat().st_mode & 0o777, 0o600)
+            else:
+                self.assertNotIn('VPP_REGRESSION_TRACE_FILE', observed['vm-source'])
+            self.assertEqual(len(json.loads((logs / 'results.json').read_text())), 2)
+
     def test_keep_only_registered_vm_test_directories(self):
         spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
         runner = importlib.util.module_from_spec(spec)
@@ -172,6 +258,29 @@ class MachoProbeTimeoutTests(unittest.TestCase):
         self.assertEqual(module.probe_timeout(['vpp-jit', '--dynamic', 'probe.vi'], 30), 900)
         self.assertEqual(module.probe_timeout(['vpp-jit', '--dynamic', 'probe.vi'], 1800), 1800)
         self.assertEqual(module.probe_timeout(Path('probe'), 30), 30)
+
+
+class MachoSymbolLayoutTests(unittest.TestCase):
+    def test_symbol_records_preserve_description_for_all_supported_bindings(self):
+        from check_native_macho_layout import object_file, parse
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = object_file(Path(temporary) / 'symbols.o', [(0, 16, 2, [])], [
+                ('_main', 15, 1, 0),
+                ('_local', 14, 1, 4),
+                ('_private', 31, 1, 8, 0x20),
+                ('_weak', 15, 1, 12, 0x80),
+                ('_optional', 1, 0, 0, 0x40),
+            ])
+            sections, symbols = parse(path)
+            self.assertEqual(sections, [(0, 0, 16, 4, [])])
+            self.assertEqual(symbols, [
+                ('_main', 15, 0, 0, 0),
+                ('_local', 14, 0, 4, 0),
+                ('_private', 31, 0, 8, 0x20),
+                ('_weak', 15, 0, 12, 0x80),
+                ('_optional', 1, -1, 0, 0x40),
+            ])
 
 
 class HTTPFixtureTests(unittest.TestCase):

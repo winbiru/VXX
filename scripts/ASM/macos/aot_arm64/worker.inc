@@ -52,7 +52,7 @@ Lworker_start_invalid:
 
 .p2align 2
 _vpp_worker_entry_callback:
-    stp x19, x30, [sp, #-16]!
+    stp x19, x30, [sp, #-32]!
     mov x19, x0
     bl _vpp_native_memory_base
     cbz x0, Lworker_entry_failed
@@ -62,6 +62,13 @@ _vpp_worker_entry_callback:
     mov x1, x19
     bl _pthread_setspecific
     cbnz w0, Lworker_entry_failed
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    mov w1, #1
+    mov x2, x19
+    ldr x3, [x19, #24]
+    mov x4, #0
+    VPP_RESOURCE_TRACE worker_entry
+#endif
     ldp x9, x1, [x19]
     mov x0, x19
     blr x9
@@ -83,10 +90,21 @@ Lworker_entry_publish:
     cbnz w12, 1b
     b 3f
 2:  clrex
-3:  add x9, x19, #32
+3:
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    // Log before publishing terminal state, while the record is still owned.
+    str w10, [sp, #16]
+    sxtw x4, w10
+    mov w1, #1
+    mov x2, x19
+    ldrsw x3, [x19, #40]
+    VPP_RESOURCE_TRACE worker_finish
+    ldr w10, [sp, #16]
+#endif
+    add x9, x19, #32
     stlr w10, [x9]
     mov x0, #0
-    ldp x19, x30, [sp], #16
+    ldp x19, x30, [sp], #32
     ret
 
 .globl _vpp_native_worker_state
@@ -97,6 +115,10 @@ _vpp_native_worker_state:
 
 .globl _vpp_native_worker_request_cancel
 _vpp_native_worker_request_cancel:
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    stp x19, x30, [sp, #-32]!
+    mov x19, x0
+#endif
     add x9, x0, #36
 1:  ldaxr w10, [x9]
     cbnz w10, 2f
@@ -104,9 +126,20 @@ _vpp_native_worker_request_cancel:
     stlxr w11, w10, [x9]
     cbnz w11, 1b
     mov w0, #1
-    ret
+    b Lworker_cancel_return
 2:  clrex
     mov w0, #0
+Lworker_cancel_return:
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    str w0, [sp, #16]
+    mov w4, w0
+    mov w1, #3
+    mov x2, x19
+    mov x3, #0
+    VPP_RESOURCE_TRACE worker_cancel
+    ldr w0, [sp, #16]
+    ldp x19, x30, [sp], #32
+#endif
     ret
 
 .globl _vpp_native_worker_cancelled
@@ -120,7 +153,7 @@ _vpp_native_worker_cancelled:
 // Join once, by registry owner. Do not release the arena if joining fails.
 .globl _vpp_native_worker_join
 _vpp_native_worker_join:
-    stp x19, x30, [sp, #-16]!
+    stp x19, x30, [sp, #-32]!
     mov x19, x0
     ldr w9, [x19, #44]
     cbnz w9, Lworker_join_done
@@ -133,7 +166,16 @@ _vpp_native_worker_join:
 Lworker_join_done:
     mov w0, #0
 Lworker_join_return:
-    ldp x19, x30, [sp], #16
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    str w0, [sp, #16]
+    sxtw x4, w0
+    mov w1, #0
+    mov x2, x19
+    mov x3, #0
+    VPP_RESOURCE_TRACE worker_join
+    ldr w0, [sp, #16]
+#endif
+    ldp x19, x30, [sp], #32
     ret
 
 // Caller holds record lifetime; read only after completion (acquire).
@@ -183,7 +225,7 @@ _vpp_native_worker_result:
 
 .globl _vpp_native_worker_dispose
 _vpp_native_worker_dispose:
-    stp x19, x30, [sp, #-16]!
+    stp x19, x30, [sp, #-32]!
     mov x19, x0
     ldr w9, [x19, #44]
     cbz w9, Lworker_dispose_failed
@@ -204,7 +246,16 @@ Lworker_dispose_record:
 Lworker_dispose_failed:
     mov w0, #-1
 Lworker_dispose_return:
-    ldp x19, x30, [sp], #16
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    str w0, [sp, #16]
+    sxtw x4, w0
+    mov w1, #0
+    mov x2, x19
+    mov x3, #0
+    VPP_RESOURCE_TRACE worker_dispose
+    ldr w0, [sp, #16]
+#endif
+    ldp x19, x30, [sp], #32
     ret
 
 // Called only after a trusted guest entry returns, before terminal publication.
@@ -297,6 +348,13 @@ Lworker_compact_fallback:
     mov w1, w23
     bl _munmap
 Lworker_compact_return:
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    mov w1, #1
+    mov x2, x19
+    ldr w3, [x19, #60]
+    sxtw x4, w20
+    VPP_RESOURCE_TRACE worker_compact
+#endif
     mov w0, w20
     ldr x30, [sp, #48]
     ldp x23, x24, [sp, #32]
@@ -883,6 +941,13 @@ Lworker_start_copy_wait:
     b Lworker_start_copy_wait
 Lworker_start_copy_done:
     bl _vpp_worker_registry_unlock_internal
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    mov w1, #1
+    mov x2, x20
+    mov w3, w19
+    mov w4, w19
+    VPP_RESOURCE_TRACE worker_spawn
+#endif
     mov w0, w19
     b Lworker_start_copy_return
 Lworker_start_copy_locked_fail:
@@ -910,6 +975,13 @@ _vpp_worker_copy_entry_callback:
     bl _memcpy
     // No further access to the parent's packet or source arena.
     str xzr, [x19, #8]
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    mov w1, #1
+    mov x2, x19
+    mov w3, w21
+    mov x4, #0
+    VPP_RESOURCE_TRACE worker_ready
+#endif
     add x9, x19, #56
     mov w10, #1
     stlr w10, [x9]
@@ -1053,6 +1125,20 @@ _vpp_native_worker_service:
     mov w19, w0
     mov w20, w1
     mov w21, w2
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    // Exclude polling, self queries and byte copying from the trace.
+    cmp w19, #14
+    b.hi 1f
+    mov w9, #0x5cca
+    lsr w9, w9, w19
+    tbz w9, #0, 1f
+    mov w1, w19
+    sxtw x2, w20
+    sxtw x3, w21
+    mov x4, #0
+    VPP_RESOURCE_TRACE worker_begin
+1:
+#endif
 #ifdef VPP_STANDALONE_VM_WORKER
     cmp w19, #12
     b.eq Lworker_service_vm_register
@@ -1228,6 +1314,21 @@ Lworker_service_locked_return:
 Lworker_service_invalid:
     mov w0, #-1
 Lworker_service_return:
+#ifdef VPP_RESOURCE_TRACE_ENABLED
+    cmp w19, #14
+    b.hi 1f
+    mov w9, #0x5cca
+    lsr w9, w9, w19
+    tbz w9, #0, 1f
+    str w0, [sp, #40]
+    sxtw x4, w0
+    mov w1, w19
+    sxtw x2, w20
+    sxtw x3, w21
+    VPP_RESOURCE_TRACE worker_end
+    ldr w0, [sp, #40]
+1:
+#endif
     ldp x21, x30, [sp, #16]
     ldp x19, x20, [sp], #48
     ret

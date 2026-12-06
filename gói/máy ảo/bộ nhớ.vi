@@ -481,6 +481,9 @@ hàm vm_collect(root) {
     nếu (vm_get(4198464, 12) == 1) { vm_set(4198464, 15, vm_get(4198464, 15) + 1); };
     biến epoch = vm_get(4198464, 6) + 1;
     nếu (epoch <= 0) { epoch = 1; };
+    // Reserved native diagnostic selectors are no-ops on older hosts.
+    // The trace boundary does not allocate from the guest heap.
+    máy JIT thô(90, epoch, vm_get(4198464, 0));
     vm_set(4198464, 6, epoch);
     vm_set(4198464, 11, 0);
     vm_mark(root, epoch);
@@ -555,5 +558,6 @@ hàm vm_collect(root) {
         vm_set(127000000, 1, budget);
     };
     vm_set(4198464, 9, 0);
+    máy JIT thô(91, live, vm_get(4198464, 0));
     trả về 0;
 };

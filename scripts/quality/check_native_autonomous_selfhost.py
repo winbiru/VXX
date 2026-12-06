@@ -100,9 +100,9 @@ def verify_paged_object(path):
             for f in range(3) for i in range(1500)]
     data = [(8 * i, 0x0e000001) for i in range(4500)]
     assert parts == [(0, 0, 18020, 4, text), (2, 18024, 36000, 8, data)], parts[:1]
-    assert symbols == [('_caller0', 15, 0, 0), ('_callee', 15, 0, 18012),
-                       ('_caller1', 15, 0, 6004), ('_caller2', 15, 0, 12008),
-                       ('_table', 15, 1, 18024)], symbols
+    assert symbols == [('_caller0', 15, 0, 0, 0), ('_callee', 15, 0, 18012, 0),
+                       ('_caller1', 15, 0, 6004, 0), ('_caller2', 15, 0, 12008, 0),
+                       ('_table', 15, 1, 18024, 0)], symbols
     print(f'PAGED OBJECT RELOCATIONS PASS count=9000 sha256={digest(path)}', flush=True)
 
 
@@ -271,8 +271,8 @@ def direct_object_smoke(compiler, root, out, env, *, jit=None):
     parts, symbols = parse_macho_object(first)
     assert parts == [(0, 0, 16, 4, [(0, 0x2d000001)]),
                      (2, 16, 24, 8, [(8, 0x0e000002), (16, 0x0e000001)])]
-    assert symbols == [('_caller', 15, 0, 0), ('_callee', 15, 0, 8),
-                       ('.local', 14, 1, 16), ('_table', 15, 1, 24)]
+    assert symbols == [('_caller', 15, 0, 0, 0), ('_callee', 15, 0, 8, 0),
+                       ('.local', 14, 1, 16, 0), ('_table', 15, 1, 24, 0)], symbols
     print(f'DIRECT OBJECT PASS sha256={digest(first)}', flush=True)
     paged_probe = prepare_probe(compiler, root, out, env, 'native_macho_paged_relocations', jit=jit)
     paged = out / 'paged-relocations.o'
