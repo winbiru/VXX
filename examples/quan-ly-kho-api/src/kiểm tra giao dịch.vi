@@ -1,0 +1,65 @@
+nhập hằng.trường dữ liệu.*;
+nhập hằng.giao dịch.*;
+nhập lõi;
+nhập nhập xuất;
+nhập kho lưu trữ.hợp đồng.*;
+nhập kho lưu trữ.sản phẩm.*;
+nhập dịch vụ.đơn hàng.*;
+
+lớp Kho Đơn Hàng Lỗi triển khai Kho Đơn Hàng {
+    hàm tất cả() {
+        trả về [];
+    }
+
+    hàm tìm theo mã(mã định danh) {
+        trả về rỗng;
+    }
+
+    hàm lưu(đơn hàng) {
+        ném "transaction-check: lưu đơn thất bại";
+    }
+
+    hàm tạo mới(đơn hàng) {
+        ném "transaction-check: tạo đơn thất bại";
+    }
+
+    hàm số lượng() {
+        trả về 0;
+    }
+};
+
+hàm yêu cầu giao dịch(điều kiện, nhãn) {
+    nếu (!điều kiện) {
+        ném "transaction-check thất bại: " + nhãn;
+    };
+    trả về đúng;
+}
+
+hàm chính() {
+    dữ liệu = [
+        {KHÓA MÃ ĐỊNH DANH: "SP-TX", KHÓA TÊN: "San pham transaction", KHÓA GIÁ: 100, KHÓA TỒN KHO: 5, KHÓA ĐÃ BÁN: 0, KHÓA PHIÊN BẢN: 1}
+    ];
+    ghi tệp(TỆP GIAO DỊCH, json tạo(dữ liệu));
+
+    kho sản phẩm = tạo kho sản phẩm tệp(TỆP GIAO DỊCH);
+    kho đơn hàng = Kho Đơn Hàng Lỗi();
+    dịch vụ = tạo dịch vụ đơn hàng(kho sản phẩm, kho đơn hàng);
+
+    bắt được = sai;
+    thử {
+        dịch vụ.đặt hàng("Khach transaction", [
+            {KHÓA MÃ SẢN PHẨM: "SP-TX", KHÓA SỐ LƯỢNG: 2}
+        ]);
+    } bắt lỗi (e) {
+        bắt được = đúng;
+    };
+
+    yêu cầu giao dịch(bắt được, "order repository phải phát sinh lỗi");
+    sau lỗi = kho sản phẩm.tìm theo mã("SP-TX");
+    yêu cầu giao dịch(sau lỗi.tồn kho == 5, "tồn kho phải rollback");
+    yêu cầu giao dịch(sau lỗi.đã bán == 0, "đã bán phải rollback");
+    yêu cầu giao dịch(sau lỗi.phiên bản == 1, "phiên bản phải rollback");
+
+    xóa đường dẫn(TỆP GIAO DỊCH);
+    in "transaction rollback: PASS";
+};

@@ -1,6 +1,6 @@
 // Built once as vpp-jit. User source is compiled and executed in this process.
-nhập gói.biên dịch.JIT.Bộ Biên Dịch JIT;
-nhập gói.biên dịch.JIT động.jit động tệp;
+nhập gói.biên dịch.biên dịch tức thời.Bộ Biên Dịch JIT;
+nhập gói.biên dịch.biên dịch tức thời động.jit động tệp;
 nhập gói.biên dịch.dòng lệnh VM.biên dịch dòng lệnh VM;
 nhập gói.biên dịch.chương trình.biên dịch phân tích chương trình thuần;
 nhập gói.biên dịch.thông dịch.thông dịch nguồn;

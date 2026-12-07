@@ -1,0 +1,97 @@
+// DTO cho request/response trong api_project.
+
+lớp công khai Dữ Liệu Người Dùng {
+    // Schema DTO đầy đủ theo danh sách field nghiệp vụ.
+    hàm công khai lấy lược đồ() {
+        trả về {
+            "id": 0,
+            "address": "",
+            "city": "",
+            "country": "",
+            "country_code": "",
+            "created_at": "",
+            "delete_flag": 0,
+            "email": "",
+            "first_names": "",
+            "is_active": 1,
+            "last_name": "",
+            "password": "",
+            "phone_number": "",
+            "postal_code": "",
+            "updated_at": "",
+            "user_code": "",
+            "username": "",
+            "vatnumber": "",
+            "company_code": "",
+            "role_id": 0
+        };
+    };
+};
+
+// Các DTO chuyên biệt kế thừa schema chung của UserDto, tương tự mô hình DTO base
+// trong project OOP thực tế.
+lớp công khai Dữ Liệu Yêu Cầu Tạo Người Dùng kế thừa Dữ Liệu Người Dùng {
+    hàm công khai kiểm tra hợp lệ(payload) {
+        nếu (payload == "") {
+            trả về "DTO_ERR|missing-body";
+        };
+        trả về "DTO_OK|create";
+    };
+
+    // DTO mẫu cho request tạo user.
+    hàm công khai lấy mẫu() {
+        trả về Dữ Liệu Người Dùng.lấy lược đồ();
+    };
+};
+
+lớp công khai Dữ Liệu Yêu Cầu Cập Nhật Người Dùng kế thừa Dữ Liệu Người Dùng {
+    hàm công khai kiểm tra hợp lệ(userId, payload) {
+        nếu (userId == "") {
+            trả về "DTO_ERR|missing-user-id";
+        };
+        nếu (payload == "") {
+            trả về "DTO_ERR|missing-body";
+        };
+        trả về "DTO_OK|update";
+    };
+
+    // DTO mẫu cho request cập nhật user.
+    hàm công khai lấy mẫu() {
+        trả về Dữ Liệu Người Dùng.lấy lược đồ();
+    };
+};
+
+lớp công khai Dữ Liệu Yêu Cầu Tìm Người Dùng kế thừa Dữ Liệu Người Dùng {
+    hàm công khai kiểm tra hợp lệ(keyword) {
+        nếu (keyword == "") {
+            trả về "DTO_ERR|missing-keyword";
+        };
+        trả về "DTO_OK|search";
+    };
+};
+
+lớp công khai Dữ Liệu Phản Hồi Người Dùng kế thừa Dữ Liệu Người Dùng {
+    // DTO mẫu cho response user.
+    hàm công khai lấy mẫu() {
+        trả về Dữ Liệu Người Dùng.lấy lược đồ();
+    };
+
+    hàm công khai chuẩn hóa phản hồi người dùng(dbRes) {
+        nếu (dbRes == "DB_OK|users=[an]") {
+            trả về "DB_OK|users=[an]";
+        };
+        nếu (dbRes == "DB_OK|users=[binh]") {
+            trả về "DB_OK|users=[binh]";
+        };
+        nếu (dbRes == "DB_OK|users=[chi]") {
+            trả về "DB_OK|users=[chi]";
+        };
+        nếu (dbRes == "DB_OK|users=[an-nguyen]") {
+            trả về "DB_OK|users=[an-nguyen]";
+        };
+        nếu (dbRes == "DB_OK|users=[]") {
+            trả về "DB_OK|users=[]";
+        };
+        trả về dbRes;
+    };
+};

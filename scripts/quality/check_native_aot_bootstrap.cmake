@@ -56,13 +56,13 @@ endif()
 
 run_native_stage("Stage 3 native code generation"
     "${CMAKE_COMMAND}" -E env "VPP_HOME=${VPP_HOME}"
-    "${stage3}" build "${VPP_SOURCE_ROOT}/scripts/test/nativeaotprint.vi" -o "${probe}")
+    "${stage3}" build "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra in biên dịch trước bản địa.vi" -o "${probe}")
 if (NOT EXISTS "${probe}")
     message(FATAL_ERROR "Stage 3 did not produce a native probe")
 endif()
 execute_process(COMMAND "${probe}"
     RESULT_VARIABLE probe_status OUTPUT_VARIABLE probe_output ERROR_VARIABLE probe_error TIMEOUT 30)
-# nativeaotprint.vi deliberately returns 7 to verify the program exit ABI.
+# kiểm tra in biên dịch trước bản địa.vi deliberately returns 7 to verify the program exit ABI.
 if (NOT probe_status STREQUAL "7" OR NOT probe_output STREQUAL "-2147483648\n42\n0\n")
     message(FATAL_ERROR "Stage 3 probe mismatch (${probe_status}): ${probe_output} ${probe_error}")
 endif()
@@ -93,42 +93,42 @@ endfunction()
 
 # Imported foreign declarations, buffers, descriptor IDs, and lexical shadowing.
 check_stage3_fixture("FFI sleep"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_ngu.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại ngủ.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_ngu.expected" "ffi-probe")
 check_stage3_fixture("FFI lexical binding"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_native_ffi_binding.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra bản địa giao diện hàm ngoại ràng buộc.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_native_ffi_binding.expected" "ffi-binding")
 
 # Bare-name package imports (phân giải dns -> gói/mạng/phân giải tên miền.vi).
 check_stage3_fixture("FFI DNS package alias"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_dns.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại DNS.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_dns.expected" "ffi-dns")
 check_stage3_fixture("package facade re-export"
-    "${VPP_SOURCE_ROOT}/scripts/test/fixtures/native_aot_facade/entry.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/fixtures/giao diện biên dịch trước bản địa/điểm vào.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_native_facade.expected" "facade")
 
 # Compile the original fixture from outside the checkout, forcing package
 # lookup through the installed VPP_HOME SDK with its unmodified facade import.
 set(installed_file_fixture "${VPP_OUTPUT_DIR}/ffi-file-facade.vi")
-configure_file("${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_tep.vi"
+configure_file("${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại tệp.vi"
     "${installed_file_fixture}" COPYONLY)
 check_stage3_fixture("FFI file IO"
     "${installed_file_fixture}"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_tep.expected" "ffi-file")
 check_stage3_fixture("FFI directory IO"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_thu_muc.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại thư mục.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_thu_muc.expected" "ffi-directory")
 check_stage3_fixture("FFI TLS validation"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_tls.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại TLS.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_tls.expected" "ffi-tls")
 check_stage3_fixture("FFI socket error handling"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_socket_loi.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại ổ cắm lỗi.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_socket_loi.expected" "ffi-socket-error")
 check_stage3_fixture("FFI UTC"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_utc.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại UTC.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_utc.expected" "ffi-utc")
 check_stage3_fixture("FFI entropy"
-    "${VPP_SOURCE_ROOT}/scripts/test/kiem_tra_ffi_entropy.vi"
+    "${VPP_SOURCE_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại độ hỗn loạn.vi"
     "${VPP_SOURCE_ROOT}/scripts/test/expected/kiem_tra_ffi_entropy.expected" "ffi-entropy")
 
 # Exercise the remaining public Process, clock, environment and time Machine

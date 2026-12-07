@@ -72,7 +72,7 @@ status=$?
 set -e
 [[ "$status" -eq 42 ]]
 echo 'NATIVE_ELF_SMOKE_EXIT=42'
-compile "$seed" "$ROOT_DIR/scripts/test/fixtures/native_elf_linker_runtime.vi" \
+compile "$seed" "$ROOT_DIR/scripts/test/fixtures/môi trường thực thi trình liên kết ELF bản địa.vi" \
     "$output_dir/runtime-smoke" "$output_dir/runtime-smoke.log"
 set +e
 timeout --kill-after=5 30 "$output_dir/runtime-smoke"

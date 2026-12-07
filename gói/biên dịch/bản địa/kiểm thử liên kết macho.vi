@@ -18,7 +18,7 @@ nhập liên kết pe runtime.*;
 nhập nạp mô đun.*;
 nhập biên dịch mô đun.*;
 nhập bộ nhớ đệm.*;
-nhập assembler.*;
+nhập trình hợp dịch.*;
 nhập trình xuất đối tượng.*;
 
 hàm chính() {

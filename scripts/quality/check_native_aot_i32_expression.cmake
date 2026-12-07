@@ -15,7 +15,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_expression.vi" -o "${output}"
+        "${VPP_ROOT}/scripts/test/fixtures/biểu thức số nguyên bản địa.vi" -o "${output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được biểu thức i32/${runtime}: ${stdout}\n${stderr}")
@@ -44,7 +44,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_backend_calls.vi" -o "${backend_calls}"
+        "${VPP_ROOT}/scripts/test/fixtures/lời gọi tầng sinh mã số nguyên bản địa.vi" -o "${backend_calls}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được backend i32 dùng chung/${runtime}: ${stdout}\n${stderr}")
@@ -65,7 +65,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_expression_error.vi" -o "${output}-error"
+        "${VPP_ROOT}/scripts/test/fixtures/lỗi biểu thức số nguyên bản địa.vi" -o "${output}-error"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được kiểm tra lỗi chia: ${stdout}\n${stderr}")
@@ -80,7 +80,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_direct_calls.vi" -o "${calls_output}"
+        "${VPP_ROOT}/scripts/test/fixtures/lời gọi số nguyên trực tiếp bản địa.vi" -o "${calls_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được lời gọi i32 tĩnh/${runtime}: ${stdout}\n${stderr}")
@@ -124,7 +124,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_expression_calls.vi"
+        "${VPP_ROOT}/scripts/test/fixtures/lời gọi biểu thức số nguyên bản địa.vi"
         -o "${expr_calls_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
@@ -162,7 +162,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_nested_calls.vi" -o "${nested_output}"
+        "${VPP_ROOT}/scripts/test/fixtures/lời gọi số nguyên lồng nhau bản địa.vi" -o "${nested_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được lời gọi i32 lồng nhau/${runtime}: ${stdout}\n${stderr}")
@@ -208,7 +208,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_i32_call_chain.vi" -o "${chain_output}"
+        "${VPP_ROOT}/scripts/test/fixtures/chuỗi lời gọi số nguyên bản địa.vi" -o "${chain_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được chuỗi hàm i32/${runtime}: ${stdout}\n${stderr}")
@@ -280,7 +280,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_aot_private_method.vi" -o "${private_output}"
+        "${VPP_ROOT}/scripts/test/fixtures/phương thức riêng biên dịch trước bản địa.vi" -o "${private_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được private method trực tiếp/${runtime}: ${stdout}\n${stderr}")
@@ -306,7 +306,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_aot_indirect_slot.vi" -o "${indirect_slot_output}"
+        "${VPP_ROOT}/scripts/test/fixtures/ô gián tiếp biên dịch trước bản địa.vi" -o "${indirect_slot_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được indirect slot/${runtime}: ${stdout}\n${stderr}")
@@ -334,7 +334,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_aot_indirect_slot_error.vi"
+        "${VPP_ROOT}/scripts/test/fixtures/lỗi ô gián tiếp biên dịch trước bản địa.vi"
         -o "${indirect_slot_error_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
@@ -355,7 +355,7 @@ foreach(runtime IN LISTS runtimes)
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/fixtures/native_aot_private_shadow.vi" -o "${shadow_output}"
+        "${VPP_ROOT}/scripts/test/fixtures/che khuất riêng biên dịch trước bản địa.vi" -o "${shadow_output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được kiểm tra private method bị che/${runtime}: ${stdout}\n${stderr}")
@@ -375,7 +375,7 @@ foreach(runtime IN LISTS runtimes)
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}"
         "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
-        "${VPP_NATIVE_COMPILER}" build "${VPP_ROOT}/scripts/test/fixtures/native_aot_index_error.vi" -o "${output}"
+        "${VPP_NATIVE_COMPILER}" build "${VPP_ROOT}/scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi" -o "${output}"
         RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Không dựng được kiểm tra lỗi chỉ số/${runtime}: ${stdout}\n${stderr}")

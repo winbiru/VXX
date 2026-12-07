@@ -18,13 +18,13 @@ from pathlib import Path
 # conservative Unix policy in run_tests.sh. The Unix runner also has a shell
 # fallback when Python is unavailable.
 IN_MEMORY_EXCEPTIONS = {
-    "kiem_tra_su_kien.vi", "kiem_tra_khai_bao_kieu_ffi_tu_chu.vi",
-    "kiem_tra_goi_mang.vi", "kiem_tra_goi_luong_tu.vi",
-    "kiem_tra_mang_3_chieu.vi", "kiem_tra_so_nguyen.vi",
-    "kiem_tra_http_thuan_vpp.vi", "kiem_tra_http_response_vpp.vi",
-    "kiem_tra_http_may_chu_thuan_vpp.vi", "kiem_tra_goi_may_chu_http.vi",
-    "kiem_tra_process_quote_windows.vi", "kiem_tra_socket_ip.vi",
-    "kiem_tra_dns_goi_tin.vi",
+    "kiểm tra sự kiện.vi", "kiểm tra khai báo kiểu giao diện hàm ngoại tự chủ.vi",
+    "kiểm tra gói mảng.vi", "kiểm tra gói lượng tử.vi",
+    "kiểm tra mảng ba chiều.vi", "kiểm tra số nguyên.vi",
+    "kiểm tra HTTP thuần VPP.vi", "kiểm tra HTTP phản hồi VPP.vi",
+    "kiểm tra máy chủ HTTP thuần VPP.vi", "kiểm tra gói máy chủ HTTP.vi",
+    "kiểm tra trích dẫn lệnh tiến trình Windows.vi", "kiểm tra ổ cắm IP.vi",
+    "kiểm tra DNS gói tin.vi",
 }
 EXTERNAL_STATE_PATTERNS = (
     "*file*", "*tep*", "*thumuc*", "*thu_muc*", "*luu_tru*", "*zip*",

@@ -6,7 +6,7 @@ set(artifact "${VPP_OUTPUT_DIR}/compiler.vbc")
 execute_process(
     COMMAND "${CMAKE_COMMAND}" -E env "VPP_HOME=${VPP_ROOT}"
         "${VPP_EXEC}" build --compiler=vpp
-        "${VPP_ROOT}/scripts/test/kiemtrabootstrapvpp.vi" -o "${artifact}"
+        "${VPP_ROOT}/scripts/test/kiểm tra khởi tạo VPP.vi" -o "${artifact}"
     WORKING_DIRECTORY "${VPP_OUTPUT_DIR}"
     RESULT_VARIABLE build_status OUTPUT_VARIABLE build_output ERROR_VARIABLE build_error
     TIMEOUT 1200)

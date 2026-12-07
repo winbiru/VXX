@@ -45,7 +45,7 @@ python3 "$root/scripts/quality/check_native_executable_layout.py" "$out/stage1" 
 # The dynamic AOT compiler consumes the relocatable V++ runtime separately
 # from the platform ASM boundary. Require the direct-linked compiler to
 # reproduce it across both generations, without the module cache.
-runtime_source="$root/gói/máy ảo/runtime AOT.vi"
+runtime_source="$root/gói/máy ảo/môi trường chạy biên dịch trước.vi"
 for stage in 1 2; do
     "$out/stage$stage" runtime-object "$runtime_source" -o "$out/runtime-stage$stage.o"
     test -s "$out/runtime-stage$stage.o"

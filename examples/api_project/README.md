@@ -12,32 +12,32 @@ cd examples/api_project
 Hoặc, khi `vpp` đã có trong `PATH`:
 
 ```bash
-vpp examples/api_project/application.vi
+vpp examples/api_project/ứng dụng.vi
 ```
 
-Server đọc cổng từ `application.properties`; mặc định là `8080`. Thay đổi
+Server đọc cổng từ `cấu hình.thuộc tính`; mặc định là `8080`. Thay đổi
 `port=8080` trong file đó trước khi chạy để dùng cổng khác.
 
 ## Kiến trúc OOP
 
 `chính` là composition root: chỉ tạo object và nối dependency. Request được xử lý bằng
-các instance chuyên trách, còn `ApiApplication` chỉ sở hữu vòng đời server:
+các instance chuyên trách, còn `Ứng Dụng Giao Diện Lập Trình` chỉ sở hữu vòng đời server:
 
 ```text
-CấuHìnhApi
+Cấu Hình Giao Diện Lập Trình
      │
-     └──> MáyChủApi ──> BộĐịnhTuyến ──> HealthController
+     └──> Máy Chủ Giao Diện Lập Trình ──> Bộ Định Tuyến ──> Bộ Xử Lý Sức Khỏe
              │              │
-             │              └──────────> NotFoundController
+             │              └──────────> Bộ Xử Lý Không Tìm Thấy
              │
-             └──> ApiApplication
+             └──> Ứng Dụng Giao Diện Lập Trình
 ```
 
-- `config.vi`: bao đóng nguồn cấu hình.
-- `controller.vi`: interface và các HTTP controller.
-- `router.vi`: định tuyến request, nhận controller qua constructor.
-- `server.vi`: adapter vòng đời HTTP server, nhận router qua constructor.
-- `application.vi`: composition root dựng object graph; `ApiApplication` nhận server qua constructor.
+- `cấu hình.vi`: bao đóng nguồn cấu hình.
+- `bộ xử lý.vi`: interface và các HTTP controller.
+- `bộ định tuyến.vi`: định tuyến request, nhận controller qua constructor.
+- `máy chủ.vi`: adapter vòng đời HTTP server, nhận router qua constructor.
+- `ứng dụng.vi`: composition root dựng object graph; `Ứng Dụng Giao Diện Lập Trình` nhận server qua constructor.
 
 Ví dụ hiện có một endpoint nghiệp vụ; route không tồn tại đi qua controller 404 riêng.
 

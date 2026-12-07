@@ -1,0 +1,21 @@
+lớp Base {
+    hàm lấy giá trị() {
+        trả về 10;
+    }
+
+    hàm lấy giá trị kế thừa() {
+        trả về 3;
+    }
+};
+
+lớp Child kế thừa Base {
+    hàm lấy giá trị() {
+        trả về gốc.lấy giá trị() + 5;
+    }
+};
+
+hàm chính() {
+    c = Child();
+    in c.lấy giá trị();
+    in c.lấy giá trị kế thừa();
+};

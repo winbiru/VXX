@@ -37,7 +37,7 @@ def display_helper(platform):
 
 def required(platform):
     paths = [layout(platform)[k] for k in ('vpp', 'native', 'i32', 'vm', 'jit', 'tools')] + [
-        'share/vpp/templates/application/src/chính.vi', 'share/vpp/templates/backend/application.vi',
+        'share/vpp/templates/application/src/chính.vi', 'share/vpp/templates/backend/ứng dụng.vi',
         'bin/dns-provider.vmb', 'share/vpp/vpp-language.json',
         'vpp-install-manifest.tsv', 'bin/uninstall-native.ps1' if platform == 'windows-x64' else 'bin/uninstall-native.sh',
         'share/vpp/vpp-libraries.json', 'share/vpp/native-vpp-runtime/runtime.o',

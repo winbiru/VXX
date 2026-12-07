@@ -1,0 +1,10 @@
+// Hai đường import tới cùng math phải dùng chung initializer/function ID,
+// nhưng cả hai tên api.số.cộng và toán.cộng đều gọi được tại runtime.
+nhập fixtures.đối chiếu bộ biên dịch.thư viện.tính năng.* như api;
+nhập fixtures.đối chiếu bộ biên dịch.thư viện.toán.* như toán;
+
+hàm chính() {
+    in api.tính();
+    in toán.cộng();
+    in api.số.cộng();
+};

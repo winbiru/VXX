@@ -1,0 +1,157 @@
+nhập hằng.trường dữ liệu.*;
+nhập lõi;
+nhập mã đơn hàng;
+nhập ..miền.sản phẩm.*;
+
+lớp công khai Dịch Vụ Kho {
+    // Warehouse Showcase 1.0 service surface.
+    hàm khởi tạo(kho sản phẩm) {
+        mình.kho sản phẩm = kho sản phẩm;
+    }
+
+    hàm tất cả() {
+        kho = mình.kho sản phẩm;
+        danh sách = kho.tất cả();
+        kết quả = [];
+        lặp(i = 0; i < độ dài(danh sách); i = i + 1) {
+            sản phẩm = danh sách[i];
+            thêm(kết quả, sản phẩm.thành bản đồ());
+        };
+        trả về kết quả;
+    }
+
+    hàm tìm theo mã(mã định danh) {
+        kho = mình.kho sản phẩm;
+        sản phẩm = kho.tìm theo mã(mã định danh);
+        nếu (sản phẩm == rỗng) {
+            ném "Dịch vụ kho: không tìm thấy sản phẩm " + mã định danh;
+        };
+        trả về sản phẩm;
+    }
+
+    hàm chi tiết(mã định danh) {
+        sản phẩm = mình.tìm theo mã(mã định danh);
+        trả về sản phẩm.thành bản đồ();
+    }
+
+    hàm tạo(mã định danh, tên, giá, tồn kho) {
+        kho = mình.kho sản phẩm;
+        mã = mã định danh;
+        nếu (mã == "") {
+            mã = tạo mã sản phẩm(độ dài(kho.tất cả()) + 1);
+        };
+        sản phẩm = Sản Phẩm(mã, tên, giá, tồn kho, 0, 1);
+        sản phẩm.kiểm tra hợp lệ();
+        kho.tạo mới(sản phẩm);
+        trả về sản phẩm;
+    }
+
+    hàm nhập kho(mã định danh, số lượng) {
+        sản phẩm = mình.tìm theo mã(mã định danh);
+        sản phẩm.nhập kho(số lượng);
+        kho = mình.kho sản phẩm;
+        kho.lưu(sản phẩm);
+        trả về sản phẩm;
+    }
+
+    hàm cập nhật(mã định danh, tên, giá, tồn kho) {
+        sản phẩm = mình.tìm theo mã(mã định danh);
+        nếu (tên != "") {
+            sản phẩm.tên = tên;
+        };
+        nếu (giá >= 0) {
+            sản phẩm.giá = giá;
+        };
+        nếu (tồn kho >= 0) {
+            sản phẩm.tồn kho = tồn kho;
+        };
+        sản phẩm.phiên bản = sản phẩm.phiên bản + 1;
+        sản phẩm.kiểm tra hợp lệ();
+        kho = mình.kho sản phẩm;
+        kho.lưu(sản phẩm);
+        trả về sản phẩm;
+    }
+
+    hàm loại bỏ(mã định danh) {
+        sản phẩm = mình.tìm theo mã(mã định danh);
+        kho = mình.kho sản phẩm;
+        kho.loại bỏ(mã định danh);
+        trả về sản phẩm;
+    }
+
+    hàm tìm kiếm(từ khóa, trang, kích thước) {
+        nếu (trang < 1) {
+            trang = 1;
+        };
+        nếu (kích thước < 1) {
+            kích thước = 10;
+        };
+        nếu (kích thước > 100) {
+            kích thước = 100;
+        };
+
+        kho = mình.kho sản phẩm;
+        danh sách = kho.tất cả();
+        đã lọc = [];
+        từ khóa chuẩn = chuỗi thường(từ khóa);
+        lặp(i = 0; i < độ dài(danh sách); i = i + 1) {
+            sản phẩm = danh sách[i];
+            tên chuẩn = chuỗi thường(sản phẩm.tên);
+            mã chuẩn = chuỗi thường(sản phẩm.mã định danh);
+            nếu (từ khóa chuẩn == "" || chứa chuỗi(tên chuẩn, từ khóa chuẩn) || chứa chuỗi(mã chuẩn, từ khóa chuẩn)) {
+                thêm(đã lọc, sản phẩm.thành bản đồ());
+            };
+        };
+
+        bắt đầu = (trang - 1) * kích thước;
+        kết thúc = bắt đầu + kích thước;
+        nếu (kết thúc > độ dài(đã lọc)) {
+            kết thúc = độ dài(đã lọc);
+        };
+        kết quả = [];
+        nếu (bắt đầu < độ dài(đã lọc)) {
+            lặp(i = bắt đầu; i < kết thúc; i = i + 1) {
+                thêm(kết quả, đã lọc[i]);
+            };
+        };
+
+        trả về {
+            KHÓA DỮ LIỆU: kết quả,
+            "tong": độ dài(đã lọc),
+            KHÓA TRANG: trang,
+            KHÓA KÍCH THƯỚC: kích thước
+        };
+    }
+
+    hàm thống kê() {
+        kho = mình.kho sản phẩm;
+        danh sách = kho.tất cả();
+        tổng mặt hàng = độ dài(danh sách);
+        tổng số lượng = 0;
+        tổng giá trị = 0;
+        tổng đã bán = 0;
+        sắp hết = [];
+
+        lặp(i = 0; i < độ dài(danh sách); i = i + 1) {
+            sản phẩm = danh sách[i];
+            tổng số lượng = tổng số lượng + sản phẩm.tồn kho;
+            tổng giá trị = tổng giá trị + sản phẩm.giá trị tồn kho();
+            tổng đã bán = tổng đã bán + sản phẩm.đã bán;
+            nếu (sản phẩm.tồn kho <= 5) {
+                thêm(sắp hết, sản phẩm.thành bản đồ());
+            };
+        };
+
+        trả về {
+            "tongMatHang": tổng mặt hàng,
+            "tongSoLuongTon": tổng số lượng,
+            "tongGiaTriTon": tổng giá trị,
+            "tongDaBan": tổng đã bán,
+            "sapHetHang": sắp hết
+        };
+    }
+};
+
+hàm công khai tạo dịch vụ kho(kho sản phẩm) {
+    trả về Dịch Vụ Kho(kho sản phẩm);
+};

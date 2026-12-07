@@ -1,0 +1,115 @@
+nhập hằng.trường dữ liệu.*;
+nhập lõi;
+nhập mạng;
+nhập nhập xuất;
+nhập hợp đồng;
+nhập ..miền.sản phẩm.*;
+
+lớp công khai Kho Sản Phẩm Tệp triển khai Kho Sản Phẩm {
+    hàm khởi tạo(đường dẫn) {
+        mình.đường dẫn = đường dẫn;
+        mình.khởi tạo nếu thiếu();
+    }
+
+    hàm khởi tạo nếu thiếu() {
+        đường dẫn = mình.đường dẫn;
+        nếu (!đường dẫn tồn tại(đường dẫn)) {
+            thư mục = đường dẫn cha(đường dẫn);
+            nếu (thư mục != "" && !đường dẫn tồn tại(thư mục)) {
+                tạo thư mục(thư mục);
+            };
+            ghi tệp(đường dẫn, "[]");
+        };
+        trả về đúng;
+    }
+
+    hàm đọc bản đồ() {
+        nội dung = đọc tệp(mình.đường dẫn);
+        nếu (nội dung == "") {
+            trả về [];
+        };
+        dữ liệu = json phân tích(nội dung);
+        nếu (loại của(dữ liệu) != "danh sách") {
+            ném "Kho sản phẩm: tệp JSON gốc phải là mảng";
+        };
+        trả về dữ liệu;
+    }
+
+    hàm ghi bản đồ(danh sách) {
+        nội dung = json tạo(danh sách);
+        ghi tệp(mình.đường dẫn, nội dung);
+        trả về độ dài(danh sách);
+    }
+
+    hàm tất cả() {
+        dữ liệu thô = mình.đọc bản đồ();
+        kết quả = [];
+        lặp(i = 0; i < độ dài(dữ liệu thô); i = i + 1) {
+            thêm(kết quả, sản phẩm từ bản đồ(dữ liệu thô[i]));
+        };
+        trả về kết quả;
+    }
+
+    hàm tìm theo mã(mã định danh) {
+        danh sách sản phẩm = mình.tất cả();
+        lặp(i = 0; i < độ dài(danh sách sản phẩm); i = i + 1) {
+            sản phẩm = danh sách sản phẩm[i];
+            nếu (sản phẩm.mã định danh == mã định danh) {
+                trả về sản phẩm;
+            };
+        };
+        trả về rỗng;
+    }
+
+    hàm tạo mới(sản phẩm) {
+        sản phẩm.kiểm tra hợp lệ();
+        nếu (mình.tìm theo mã(sản phẩm.mã định danh) != rỗng) {
+            ném "Kho sản phẩm: id đã tồn tại: " + sản phẩm.mã định danh;
+        };
+        dữ liệu thô = mình.đọc bản đồ();
+        thêm(dữ liệu thô, sản phẩm.thành bản đồ());
+        mình.ghi bản đồ(dữ liệu thô);
+        trả về sản phẩm;
+    }
+
+    hàm lưu(sản phẩm) {
+        sản phẩm.kiểm tra hợp lệ();
+        dữ liệu thô = mình.đọc bản đồ();
+        tìm thấy = sai;
+        lặp(i = 0; i < độ dài(dữ liệu thô); i = i + 1) {
+            mục = dữ liệu thô[i];
+            nếu (lấy từ điển(mục, KHÓA MÃ ĐỊNH DANH, "") == sản phẩm.mã định danh) {
+                dữ liệu thô[i] = sản phẩm.thành bản đồ();
+                tìm thấy = đúng;
+            };
+        };
+        nếu (!tìm thấy) {
+            ném "Kho sản phẩm: không tìm thấy " + sản phẩm.mã định danh;
+        };
+        mình.ghi bản đồ(dữ liệu thô);
+        trả về sản phẩm;
+    }
+
+    hàm loại bỏ(mã định danh) {
+        dữ liệu thô = mình.đọc bản đồ();
+        kết quả = [];
+        đã bỏ = sai;
+        lặp(i = 0; i < độ dài(dữ liệu thô); i = i + 1) {
+            mục = dữ liệu thô[i];
+            nếu (lấy từ điển(mục, KHÓA MÃ ĐỊNH DANH, "") == mã định danh) {
+                đã bỏ = đúng;
+            } hoặc {
+                thêm(kết quả, mục);
+            };
+        };
+        nếu (!đã bỏ) {
+            ném "Kho sản phẩm: không tìm thấy " + mã định danh;
+        };
+        mình.ghi bản đồ(kết quả);
+        trả về đúng;
+    }
+};
+
+hàm công khai tạo kho sản phẩm tệp(đường dẫn) {
+    trả về Kho Sản Phẩm Tệp(đường dẫn);
+};

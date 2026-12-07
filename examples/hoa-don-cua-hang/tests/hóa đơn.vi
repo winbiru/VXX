@@ -1,0 +1,8 @@
+nhập ..src.hóa đơn.*;
+
+hàm chính() {
+    hóa đơn = Hóa Đơn(120000, 15000, 10000);
+    nếu (hóa đơn.tổng thanh toán() != 125000) {
+        ném "tổng thanh toán không đúng";
+    };
+};

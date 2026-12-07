@@ -1,0 +1,7 @@
+nhập giá trị.VALUE như SỐ;
+nhập giá trị.* như DB;
+hàm chính() {
+    in SỐ;
+    in DB.SQL_SELECT;
+    in DB.VALUE;
+};

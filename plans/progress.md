@@ -138,7 +138,7 @@ hai revision độc lập, GC allocation/RSS/p95 evidence, runner/comparator và
 - [x] **Object model:** runtime substrate đã có `RuntimeClass`/`RuntimeInstance`, method
   table + superclass lookup, instance fields và identity equality trong `StackValue`.
   Semantic/IR/bytecode/VM hiện đã chạy end-to-end `Class(...)`, field read/write
-  và bound method call; `.vi` regression `kiem_tra_object_model.vi` khóa contract này.
+  và bound method call; `.vi` regression `kiểm tra đối tượng mô hình.vi` khóa contract này.
   Implicit receiver đã chốt dùng `mình` cho current instance và `gốc` cho superclass receiver:
   semantic khai báo cả hai trong method, direct emitter chỉ bind receiver được tham chiếu,
   VM chuyển instance + defining class qua call frame; `gốc.method(...)` bắt đầu lookup từ
@@ -149,17 +149,17 @@ hai revision độc lập, GC allocation/RSS/p95 evidence, runner/comparator và
   (dấu `:` vẫn là alias tương thích mã cũ):
   parser giữ superclass metadata, semantic phân giải type + chặn superclass không tồn tại,
   tự kế thừa và chu trình; direct emitter phát lớp cha trước cả khi khai báo source nằm sau,
-  VM tạo `RuntimeClass` với superclass thực. Regression `kiem_tra_ke_thua.vi` khóa cả
+  VM tạo `RuntimeClass` với superclass thực. Regression `kiểm tra kế thừa.vi` khóa cả
   override qua `gốc` và method kế thừa không override. Constructor có tham số hiện dùng
   `hàm khởi tạo(...)`: class call đẩy đối số vào `OP_TAO_DOI_TUONG`, VM bind `mình`, hỗ trợ
   tham số mặc định và giữ instance làm kết quả biểu thức sau khi constructor chạy. Constructor
   lớp cha không tự chạy; lớp con gọi tường minh `gốc.khởi tạo(...)` khi cần. Regression
-  `kiem_tra_constructor_tham_so.vi` khóa constructor nhiều tham số, mặc định, hai instance độc
+  `kiểm tra hàm khởi tạo tham số.vi` khóa constructor nhiều tham số, mặc định, hai instance độc
   lập và gọi constructor lớp cha. Visibility qua instance đã hoàn tất cho method: semantic
   suy luận lớp từ constructor/alias và hierarchy để chặn private/protected khi có thể, đồng
   thời VM giữ visibility trong runtime method table để chặn cả receiver động truyền qua
   parameter. Private chỉ gọi trong lớp sở hữu; protected cho lớp sở hữu và subclass.
-  Regression `kiem_tra_visibility_instance.vi` khóa đường gọi hợp lệ. Field hiện là thuộc tính
+  Regression `kiểm tra khả năng truy cập thể hiện.vi` khóa đường gọi hợp lệ. Field hiện là thuộc tính
   động, không có declaration/modifier riêng nên theo contract hiện tại là public/dynamic.
 - [x] **Interface / triển khai:** `giao diện` khai báo chữ ký method không có thân;
   interface có thể kế thừa nhiều interface qua `kế thừa`, còn class giữ đơn kế thừa class và dùng
@@ -167,7 +167,7 @@ hai revision độc lập, GC allocation/RSS/p95 evidence, runner/comparator và
   target sai/không tồn tại, duplicate và cycle, đồng thời yêu cầu class cung cấp method cùng
   tên + số tham số với visibility công khai. Method kế thừa từ superclass được tính là một
   implementation hợp lệ. Interface là contract compile-time ở milestone này nên không thêm
-  runtime vtable/dispatch mới. Regression `kiem_tra_giao_dien_trien_khai.vi` khóa interface
+  runtime vtable/dispatch mới. Regression `kiểm tra giao diện triển khai.vi` khóa interface
   inheritance, class inheritance và nhiều hợp đồng trong một chương trình chạy thật.
 - [x] **Override contract 1.0:** semantic coi method cùng tên ở subclass là override của
   method không-private gần nhất trong hierarchy; override phải giữ cùng arity và không được
@@ -179,27 +179,27 @@ hai revision độc lập, GC allocation/RSS/p95 evidence, runner/comparator và
   value/identity, ordering và implicit coercion. Runtime dùng chung `stackValueTruthy()` cho
   branch, `!`, `&&`, `||`; `==/!=` dùng chung `sameStackValue()` nên null/reference/mixed-type
   không còn lệch giữa collection helper và toán tử ngôn ngữ. Regression
-  `kiem_tra_semantics_gia_tri.vi` khóa các trường hợp biên end-to-end qua runtime hiện hành.
+  `kiểm tra ngữ nghĩa giá trị.vi` khóa các trường hợp biên end-to-end qua runtime hiện hành.
 - [x] **Runtime error contract 1.0:** `docs/runtime-errors.md` phân biệt exception do
   chương trình `ném` với lỗi VM fatal. `LanguageException` giữ nguyên `StackValue` qua child
   VM/function boundary; handler unwind data/block/switch/control state về snapshot của `thử`,
   còn failed child call luôn pop call frame trước khi truyền lỗi. `RuntimeError` mang kind
   `VmFault`/`CallBoundary`/`ModuleInitialization`; lỗi module giữ trạng thái `failed` và không
   chạy initializer lần hai. `OP_BAT_LOI` bind biến lỗi vào local frame/capture cell hiện tại
-  thay vì ghi nhầm global khi catch nằm trong hàm. Regression `kiem_tra_ngoai_le_xuyen_ham.vi`
+  thay vì ghi nhầm global khi catch nằm trong hàm. Regression `kiểm tra ngoại lệ xuyên hàm.vi`
   khóa catch + rethrow xuyên nhiều hàm và closure capture biến catch. Direct handler unit
   từng khóa control-stack/call-frame/module-state cleanup đã bị xóa ở `473a8e4`.
 - [x] **Type policy 1.0:** ADR `docs/adr/0001-type-policy.md` chốt V++ dùng dynamic typing.
   Binding/parameter/field/return không có kiểu tĩnh bắt buộc; semantic chỉ kiểm tra arity khi
   callable đích biết chắc. Function/method/constructor có biên đối số tối thiểu/tối đa theo
   default parameter; dynamic/indirect/imported call được kiểm tra lại ở VM và không còn tự bù
-  `0` cho đối số bắt buộc thiếu. Regression `kiem_tra_kieu_dong_call_boundary.vi` khóa đổi kiểu
+  `0` cho đối số bắt buộc thiếu. Regression `kiểm tra ranh giới gọi kiểu động.vi` khóa đổi kiểu
   binding + default parameter; runtime arity error tiếp tục nằm trong corpus regression `.vi`.
 - [x] **Closure/finalizer semantics 1.0:** closure capture dùng shared cell theo tham chiếu;
   mutation nhìn thấy hai chiều, captured value sống sau khi outer function trả về và nested
   closure dùng chung cell. V++ 1.0 không có destructor/finalizer do người dùng định nghĩa;
   hành vi chương trình không được phụ thuộc thời điểm GC. Regression
-  `kiem_tra_closure_capture.vi` cùng GC regression `.vi` khóa contract quan sát được từ source.
+  `kiểm tra bao đóng nắm giữ.vi` cùng GC regression `.vi` khóa contract quan sát được từ source.
 - [x] **Tracing GC:** `RuntimeHeap` theo từng VM đăng ký map/list/tuple/class/instance bằng
   weak registry, mark từ stack, biến global/local, call frame, receiver, class table và
   switch value rồi sweep bằng cách cắt cạnh của graph không reachable. Child VM dùng chung
@@ -207,7 +207,7 @@ hai revision độc lập, GC allocation/RSS/p95 evidence, runner/comparator và
   mất giá trị còn nằm trên stack bên ngoài. GC chạy mặc định với interval 2048 opcode và
   `VPP_GC_INTERVAL` có thể hạ interval cho stress test. Marker và `trackValue()` đã chuyển
   sang worklist lặp để graph sâu không phụ thuộc native C++ recursion. Unit stress khóa cycle
-  4.096 node + burst 1.024 self-cycle; `kiem_tra_gc_mvp.vi` khóa self-cycle list/map,
+  4.096 node + burst 1.024 self-cycle; `kiểm tra thu gom rác tối thiểu khả dụng.vi` khóa self-cycle list/map,
   instance cycle, graph sâu, allocation burst và nested-call caller root ở interval 1.
 
 ## Khoảng trống nền tảng đã chốt
@@ -305,12 +305,12 @@ Long-term: 20/41
     Git source đã chạy end-to-end qua transport tách khỏi solver: manifest giữ symbolic `ref`,
     lock pin exact commit `revision`, restore cache-miss checkout đúng commit, offline restore
     dùng cache khi repository đã mất, graph hỗn hợp path -> Git chạy thật và `.git/` không bị
-    vendored. Regression `scripts/test/kiem_tra_package_git.vi` chạy package Git thật sau
+    vendored. Regression `scripts/test/kiểm tra gói Git.vi` chạy package Git thật sau
     install/update/restore/offline. `vpp khóa` chặn trường hợp ref đã di chuyển nhưng installed
     bytes còn cũ để không tạo revision/fingerprint bất nhất. File `.vi` trong project có lock
     chỉ chạy khi installed package khớp fingerprint đã khóa. Filesystem registry v1 đã có
     immutable publish, metadata từ `vpp.json`, chọn SemVer cao nhất theo range, `VPP_REGISTRY`,
-    exact-version restore và offline cache. Regression `kiem_tra_package_registry.vi` chạy
+    exact-version restore và offline cache. Regression `kiểm tra gói bộ đăng ký.vi` chạy
     package registry thật sau install/update/restore/offline; package source unit khóa cả
     transitive same-registry selection. Hosted registry/auth/signing chưa thuộc contract 0.9.
 17. [ ] **Stdlib 1.0:** phần UTF-8 nền tảng đã khóa `độ dài`, `đảo ngược` và truy cập
@@ -323,7 +323,7 @@ Long-term: 20/41
     `là palindrome` và `là anagram` cũng dùng NFC + case tiếng Việt thay cho ASCII-only;
     `đếm ký tự`/`chứa chuỗi`/`thay thế` chuẩn hóa NFC hai phía nên input dựng sẵn và tách dấu
     có cùng kết quả. Unit corpus khóa toàn bộ 67 chữ thường tiếng Việt từ NFD -> NFC.
-    `kiem_tra_stdlib_nen_tang.vi` và regression corpus hiện hành khóa tiếng Việt + Unicode ngoài BMP
+    `kiểm tra thư viện chuẩn nền tảng.vi` và regression corpus hiện hành khóa tiếng Việt + Unicode ngoài BMP
     end-to-end. Native filesystem/path
     hiện kiểm tra UTF-8 ngay tại runtime boundary, không truyền malformed path xuống
     `std::filesystem`; output path dùng separator `/` ổn định và regression khóa tên thư mục/tệp
@@ -358,7 +358,7 @@ Long-term: 20/41
     permission model tương ứng được chốt.
 18. [x] **Compiler re-entrant:** production compiler không còn dựa vào active registry ẩn;
     state đi qua `CompilationContext`/`CompilationRegistryState` tường minh, kể cả recursive import.
-19. [x] **Compiler hardening:** `scripts/test/kiem_tra_rc_hardening.vi` và `rc-malformed.vi` chạy qua public CLI và đã PASS
+19. [x] **Compiler hardening:** `scripts/test/kiểm tra đếm tham chiếu gia cố.vi` và `rc-malformed.vi` chạy qua public CLI và đã PASS
     local với 528 malformed/fuzz input seed `0x56505031`, deterministic AST/IR/disassembly qua
     3 lượt, source 800 hàm và project 24 module × 24 hàm biên dịch lặp 5 lần; peak RSS local
     17.0 MiB dưới budget 1 GiB. `vpp-rc-internal-hardening` bổ sung trực tiếp các invariant không

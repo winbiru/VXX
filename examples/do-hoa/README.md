@@ -1,10 +1,10 @@
 # Đồ họa V++
 
 - `chính.vi`: HTML/SVG và thành phần giao diện.
-- `macos.vi`: cửa sổ Cocoa/WKWebView (HTML).
-- `desktop.vi`: cửa sổ SDL2 trên Windows/Linux x86-64, hiển thị BMP24,
+- `cửa sổ macOS.vi`: cửa sổ Cocoa/WKWebView (HTML).
+- `màn hình máy tính.vi`: cửa sổ SDL2 trên Windows/Linux x86-64, hiển thị BMP24,
   thu sự kiện bàn phím và nút chuột. Mã phím SDL là số, tọa độ theo cửa sổ.
-- `gpu.vi`: xóa màu và đọc điểm ảnh RGBA8 bằng OpenGL, Vulkan hoặc Metal.
+- `bộ xử lý đồ họa.vi`: xóa màu và đọc điểm ảnh RGBA8 bằng OpenGL, Vulkan hoặc Metal.
 
 ## Linux / Windows x86-64
 
@@ -17,8 +17,8 @@ hoặc `-DVPP_GRAPHICS_VULKAN=OFF`.
 cmake -S scripts/graphics -B build-graphics
 cmake --build build-graphics
 ctest --test-dir build-graphics --output-on-failure
-./VPP run examples/do-hoa/desktop.vi
-./VPP run examples/do-hoa/gpu.vi
+./VPP run examples/do-hoa/màn hình máy tính.vi
+./VPP run examples/do-hoa/bộ xử lý đồ họa.vi
 ```
 
 Trên Windows thay `./VPP` bằng launcher V++ đã cài. Trên Linux không có màn
@@ -35,14 +35,14 @@ trong `bin` vào API V++.
 
 ```sh
 cmake --build build-pure-vpp --target vpp-graphics
-./VPP run examples/do-hoa/macos.vi
-./VPP run examples/do-hoa/gpu.vi
+./VPP run examples/do-hoa/cửa sổ macOS.vi
+./VPP run examples/do-hoa/bộ xử lý đồ họa.vi
 ```
 
 Có thể chạy ví dụ cửa sổ trực tiếp từ mã nguồn bằng JIT động:
 
 ```sh
-./VPP jit --dynamic "$PWD/examples/do-hoa/macos.vi"
+./VPP jit --dynamic "$PWD/examples/do-hoa/cửa sổ macOS.vi"
 ```
 
 Chế độ JIT động hỗ trợ nhập gói và lớp. Chế độ JIT mặc định chỉ xử lý

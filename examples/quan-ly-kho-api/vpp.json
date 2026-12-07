@@ -3,6 +3,11 @@
   "name": "quan-ly-kho-api",
   "version": "1.0.0",
   "dependencies": [
-    {"name": "ma-don-hang", "version": "1.0.0", "source": "path", "location": "../ma-don-hang"}
+    {
+      "name": "mã đơn hàng",
+      "version": "1.0.0",
+      "source": "path",
+      "location": "../mã đơn hàng"
+    }
   ]
 }

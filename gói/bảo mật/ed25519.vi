@@ -23,23 +23,23 @@ lớp công khai Ed25519 VPP {
                    255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,127];
     };
 
-    hàm riêng tư zero() {
+    hàm riêng tư tạo phần tử không() {
         f = mình.field;
         trả về f.trường không();
     };
 
-    hàm riêng tư one() {
-        result = mình.zero(); result[0] = 1; trả về result;
+    hàm riêng tư tạo phần tử một() {
+        result = mình.tạo phần tử không(); result[0] = 1; trả về result;
     };
 
-    hàm riêng tư equal(a, b) {
+    hàm riêng tư bằng nhau(a, b) {
         nếu (độ dài(a) != độ dài(b)) { trả về sai; };
         difference = 0;
         lặp(i = 0; i < độ dài(a); i++) { difference = difference | (a[i] ^ b[i]); };
         trả về difference == 0;
     };
 
-    hàm riêng tư less(a, b) {
+    hàm riêng tư nhỏ hơn(a, b) {
         lặp(i = độ dài(a) - 1; i >= 0; i--) {
             nếu (a[i] < b[i]) { trả về đúng; };
             nếu (a[i] > b[i]) { trả về sai; };
@@ -47,12 +47,12 @@ lớp công khai Ed25519 VPP {
         trả về sai;
     };
 
-    hàm riêng tư point identity() {
-        trả về [mình.zero(), mình.one(), mình.one(), mình.zero()];
+    hàm riêng tư điểm đơn vị() {
+        trả về [mình.tạo phần tử không(), mình.tạo phần tử một(), mình.tạo phần tử một(), mình.tạo phần tử không()];
     };
 
     // Extended Edwards coordinates (X:Y:Z:T), with XY = ZT.
-    hàm riêng tư point add(p, q) {
+    hàm riêng tư cộng hai điểm(p, q) {
         f = mình.field;
         a = f.trường nhân(f.trường trừ(p[1], p[0]), f.trường trừ(q[1], q[0]));
         b = f.trường nhân(f.trường cộng(p[1], p[0]), f.trường cộng(q[1], q[0]));
@@ -65,13 +65,13 @@ lớp công khai Ed25519 VPP {
                  f.trường nhân(ff, g), f.trường nhân(e, h)];
     };
 
-    hàm riêng tư point double(p) {
+    hàm riêng tư nhân đôi điểm(p) {
         f = mình.field;
         a = f.trường nhân(p[0], p[0]);
         b = f.trường nhân(p[1], p[1]);
         z2 = f.trường nhân(p[2], p[2]);
         c = f.trường cộng(z2, z2);
-        d = f.trường trừ(mình.zero(), a);
+        d = f.trường trừ(mình.tạo phần tử không(), a);
         sum = f.trường cộng(p[0], p[1]);
         e = f.trường trừ(f.trường trừ(f.trường nhân(sum, sum), a), b);
         g = f.trường cộng(d, b);
@@ -81,37 +81,37 @@ lớp công khai Ed25519 VPP {
                  f.trường nhân(ff, g), f.trường nhân(e, h)];
     };
 
-    hàm riêng tư point equal(p, q) {
+    hàm riêng tư hai điểm bằng nhau(p, q) {
         f = mình.field;
-        trả về mình.equal(f.trường nhân(p[0], q[2]), f.trường nhân(q[0], p[2])) &&
-                mình.equal(f.trường nhân(p[1], q[2]), f.trường nhân(q[1], p[2]));
+        trả về mình.bằng nhau(f.trường nhân(p[0], q[2]), f.trường nhân(q[0], p[2])) &&
+                mình.bằng nhau(f.trường nhân(p[1], q[2]), f.trường nhân(q[1], p[2]));
     };
 
-    hàm riêng tư point scalar(point, scalar) {
-        result = mình.point identity();
+    hàm riêng tư nhân điểm với số(point, scalar) {
+        result = mình.điểm đơn vị();
         current = point;
         lặp(bit = 0; bit < 256; bit++) {
             byte = scalar[bit >> 3];
             nếu (((byte >> (bit % 8)) & 1) == 1) {
-                result = mình.point add(result, current);
+                result = mình.cộng hai điểm(result, current);
             };
-            current = mình.point double(current);
+            current = mình.nhân đôi điểm(current);
         };
         trả về result;
     };
 
-    hàm riêng tư point base() {
+    hàm riêng tư điểm cơ sở() {
         f = mình.field;
         x = [26,213,37,143,96,45,86,201,178,167,37,149,96,199,44,105,
              92,220,214,253,49,226,164,192,254,83,110,205,211,54,105,33];
         y = [88,102,102,102,102,102,102,102,102,102,102,102,102,102,102,102,
              102,102,102,102,102,102,102,102,102,102,102,102,102,102,102,102];
-        trả về [x, y, mình.one(), f.trường nhân(x, y)];
+        trả về [x, y, mình.tạo phần tử một(), f.trường nhân(x, y)];
     };
 
     // (p+3)/8 = 2^252 - 2. The exponent depends only on the public field size.
-    hàm riêng tư sqrt exponent(a) {
-        f = mình.field; result = mình.one();
+    hàm riêng tư lũy thừa căn bậc hai(a) {
+        f = mình.field; result = mình.tạo phần tử một();
         lặp(bit = 251; bit >= 0; bit--) {
             result = f.trường nhân(result, result);
             nếu (bit > 0) { result = f.trường nhân(result, a); };
@@ -119,36 +119,36 @@ lớp công khai Ed25519 VPP {
         trả về result;
     };
 
-    hàm riêng tư point decode(encoded) {
+    hàm riêng tư giải mã điểm(encoded) {
         f = mình.field;
         y = f.trường sao(encoded);
         sign = (y[31] >> 7) & 1;
         y[31] = y[31] & 127;
-        nếu (!mình.less(y, mình.p)) { ném "Ed25519: noncanonical point"; };
+        nếu (!mình.nhỏ hơn(y, mình.p)) { ném "Ed25519: noncanonical point"; };
         y2 = f.trường nhân(y, y);
-        numerator = f.trường trừ(y2, mình.one());
-        denominator = f.trường cộng(f.trường nhân(mình.d, y2), mình.one());
-        nếu (mình.equal(denominator, mình.zero())) {
+        numerator = f.trường trừ(y2, mình.tạo phần tử một());
+        denominator = f.trường cộng(f.trường nhân(mình.d, y2), mình.tạo phần tử một());
+        nếu (mình.bằng nhau(denominator, mình.tạo phần tử không())) {
             ném "Ed25519: noninvertible point";
         };
         x2 = f.trường nhân(numerator, f.trường nghịch đảo(denominator));
-        x = mình.sqrt exponent(x2);
-        nếu (!mình.equal(f.trường nhân(x, x), x2)) {
+        x = mình.lũy thừa căn bậc hai(x2);
+        nếu (!mình.bằng nhau(f.trường nhân(x, x), x2)) {
             x = f.trường nhân(x, mình.sqrt_m1);
-            nếu (!mình.equal(f.trường nhân(x, x), x2)) {
+            nếu (!mình.bằng nhau(f.trường nhân(x, x), x2)) {
                 ném "Ed25519: point not on curve";
             };
         };
-        nếu ((x[0] & 1) != sign) { x = f.trường trừ(mình.zero(), x); };
-        nếu (sign == 1 && mình.equal(x, mình.zero())) {
+        nếu ((x[0] & 1) != sign) { x = f.trường trừ(mình.tạo phần tử không(), x); };
+        nếu (sign == 1 && mình.bằng nhau(x, mình.tạo phần tử không())) {
             ném "Ed25519: negative zero";
         };
-        trả về [x, y, mình.one(), f.trường nhân(x, y)];
+        trả về [x, y, mình.tạo phần tử một(), f.trường nhân(x, y)];
     };
 
     // Reduce a 512-bit hash modulo the group order using byte-level arithmetic.
-    hàm riêng tư reduce scalar(digest) {
-        r = mình.zero();
+    hàm riêng tư rút gọn số(digest) {
+        r = mình.tạo phần tử không();
         lặp(bit = 511; bit >= 0; bit--) {
             carry = (digest[bit >> 3] >> (bit % 8)) & 1;
             lặp(i = 0; i < 32; i++) {
@@ -156,7 +156,7 @@ lớp công khai Ed25519 VPP {
                 r[i] = value % 256;
                 carry = value >> 8;
             };
-            nếu (!mình.less(r, mình.order)) {
+            nếu (!mình.nhỏ hơn(r, mình.order)) {
                 borrow = 0;
                 lặp(i = 0; i < 32; i++) {
                     value = r[i] - mình.order[i] - borrow;
@@ -173,7 +173,7 @@ lớp công khai Ed25519 VPP {
     // arithmetic and scalar operations have not been audited for timing leakage.
     hàm riêng tư bí mật(seed) {
         checker = mình.checker;
-        checker.bytes(seed, 32);
+        checker.kiểm tra danh sách byte(seed, 32);
         nếu (độ dài(seed) != 32) { ném "Ed25519: seed length"; };
         sha = mình.hash;
         digest = sha.băm(seed);
@@ -193,20 +193,20 @@ lớp công khai Ed25519 VPP {
 
     hàm công khai khóa công khai(seed) {
         digest = mình.bí mật(seed);
-        trả về mình.mã hóa điểm(mình.point scalar(mình.point base(), digest));
+        trả về mình.mã hóa điểm(mình.nhân điểm với số(mình.điểm cơ sở(), digest));
     };
 
     hàm công khai ký(seed, message) {
         checker = mình.checker;
-        checker.bytes(message, 1048576);
+        checker.kiểm tra danh sách byte(message, 1048576);
         digest = mình.bí mật(seed);
-        public key = mình.mã hóa điểm(mình.point scalar(mình.point base(), digest));
+        public key = mình.mã hóa điểm(mình.nhân điểm với số(mình.điểm cơ sở(), digest));
         prefix = [];
         lặp(i = 32; i < 64; i++) { thêm(prefix, digest[i]); };
         sha = mình.hash;
-        nonce = mình.reduce scalar(sha.băm(checker.nối(prefix, message)));
-        encoded = mình.mã hóa điểm(mình.point scalar(mình.point base(), nonce));
-        challenge = mình.reduce scalar(sha.băm(checker.nối(checker.nối(encoded, public key), message)));
+        nonce = mình.rút gọn số(sha.băm(checker.nối(prefix, message)));
+        encoded = mình.mã hóa điểm(mình.nhân điểm với số(mình.điểm cơ sở(), nonce));
+        challenge = mình.rút gọn số(sha.băm(checker.nối(checker.nối(encoded, public key), message)));
         // Compute nonce + challenge * secret as an unreduced 512-bit integer.
         product = [];
         lặp(i = 0; i < 64; i++) { thêm(product, 0); };
@@ -221,38 +221,38 @@ lớp công khai Ed25519 VPP {
             product[i] = product[i] & 255;
             product[i + 1] = product[i + 1] + carry;
         };
-        trả về checker.nối(encoded, mình.reduce scalar(product));
+        trả về checker.nối(encoded, mình.rút gọn số(product));
     };
 
     hàm công khai xác minh(public_key, message, signature) {
         checker = mình.checker;
-        checker.bytes(public_key, 32);
-        checker.bytes(message, 1048576);
-        checker.bytes(signature, 64);
+        checker.kiểm tra danh sách byte(public_key, 32);
+        checker.kiểm tra danh sách byte(message, 1048576);
+        checker.kiểm tra danh sách byte(signature, 64);
         nếu (độ dài(public_key) != 32 || độ dài(signature) != 64) { trả về sai; };
         s = []; r_bytes = [];
         lặp(i = 0; i < 32; i++) {
             thêm(r_bytes, signature[i]);
             thêm(s, signature[32 + i]);
         };
-        nếu (!mình.less(s, mình.order)) { trả về sai; };
+        nếu (!mình.nhỏ hơn(s, mình.order)) { trả về sai; };
         thử {
-            a = mình.point decode(public_key);
-            r = mình.point decode(r_bytes);
+            a = mình.giải mã điểm(public_key);
+            r = mình.giải mã điểm(r_bytes);
             // Ed25519 hashes R || A || M, with R the first 32 signature bytes.
             transcript = [];
             lặp(i = 0; i < 32; i++) { thêm(transcript, r_bytes[i]); };
             lặp(i = 0; i < 32; i++) { thêm(transcript, public_key[i]); };
             lặp(i = 0; i < độ dài(message); i++) { thêm(transcript, message[i]); };
             sha = mình.hash;
-            challenge = mình.reduce scalar(sha.băm(transcript));
-            left = mình.point scalar(mình.point base(), s);
-            right = mình.point add(r, mình.point scalar(a, challenge));
-            nếu (!mình.point equal(left, right)) { trả về sai; };
+            challenge = mình.rút gọn số(sha.băm(transcript));
+            left = mình.nhân điểm với số(mình.điểm cơ sở(), s);
+            right = mình.cộng hai điểm(r, mình.nhân điểm với số(a, challenge));
+            nếu (!mình.hai điểm bằng nhau(left, right)) { trả về sai; };
             // Check A's subgroup. The exact equation already verified above
             // implies R = [S]B - [challenge]A, hence R also belongs to it.
-            identity = mình.point identity();
-            nếu (!mình.point equal(mình.point scalar(a, mình.order), identity)) {
+            identity = mình.điểm đơn vị();
+            nếu (!mình.hai điểm bằng nhau(mình.nhân điểm với số(a, mình.order), identity)) {
                 trả về sai;
             };
             trả về đúng;

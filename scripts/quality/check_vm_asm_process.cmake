@@ -21,7 +21,7 @@ if(WIN32)
     # An independent Python child checks exact UTF-16 argv and environment,
     # fills both pipes, closes pipes before exit, and verifies a descendant
     # really terminates after the V++ JobObject deadline.
-    set(probe_source "${VPP_ROOT}/scripts/test/fixtures/vm_asm_process_windows.vi")
+    set(probe_source "${VPP_ROOT}/scripts/test/fixtures/tiến trình hợp ngữ máy ảo Windows.vi")
     set(probe_script "${VPP_ROOT}/scripts/quality/windows_process_probe.py")
     set(probe_image "${VPP_OUTPUT_DIR}/process-windows.vmb")
     set(probe_native "${VPP_OUTPUT_DIR}/process-windows.exe")
@@ -57,7 +57,7 @@ if(WIN32)
         endif()
     endforeach()
 else()
-set(process_fixture "${VPP_ROOT}/scripts/test/fixtures/vm_asm_process.vi")
+set(process_fixture "${VPP_ROOT}/scripts/test/fixtures/tiến trình hợp ngữ máy ảo.vi")
 set(process_image "${VPP_OUTPUT_DIR}/process.vmb")
 execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND} "${process_fixture}" -o "${process_image}"
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)

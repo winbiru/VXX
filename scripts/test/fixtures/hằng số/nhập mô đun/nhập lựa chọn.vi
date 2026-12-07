@@ -1,0 +1,9 @@
+nhập giá trị.KEY_ROWS;
+nhập giá trị.SQL_SELECT;
+nhập giá trị.COMPUTED;
+nhập giá trị.đọc giá trị;
+hàm chính() {
+    in SQL_SELECT + " " + KEY_ROWS;
+    in COMPUTED;
+    in đọc giá trị();
+};

@@ -1,6 +1,1 @@
-{
-  "schema": 1,
-  "packages": [
-    {"name": "ma-don-hang", "version": "1.0.0", "source": "path", "location": "../ma-don-hang", "resolved": "gói/ma-don-hang", "fingerprint": "fnv1a64:9da6245999c014a6"}
-  ]
-}
+{"packages":[{"fingerprint":"fnv1a64:34767cf2d1085b36","location":"/Users/winbiru/VXX/examples/quan-ly-kho-api/../mã đơn hàng","name":"mã đơn hàng","resolved":"gói/mã đơn hàng","source":"path","version":"1.0.0"}],"schema":1}

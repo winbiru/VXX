@@ -1,0 +1,2 @@
+nhập giá trị.VALUE;
+hàm chính() { VALUE++; };

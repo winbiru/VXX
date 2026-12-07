@@ -1,0 +1,3 @@
+nhập gói hằng.VALUE;
+nhập giá trị.VALUE;
+hàm chính() { in VALUE; };

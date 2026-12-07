@@ -1,0 +1,248 @@
+nhập hằng.trường dữ liệu.*;
+nhập hằng.tuyến api.*;
+nhập gói.hằng.http.*;
+nhập lõi;
+nhập mạng;
+nhập ..chẩn đoán.tính năng ngôn ngữ.*;
+
+giao diện công khai Bộ Xử Lý HTTP {
+    hàm xử lý(mã yêu cầu);
+};
+
+hàm công khai phản hồi json(mã yêu cầu, mã trạng thái, dữ liệu) {
+    mạng trả phản hồi(mã yêu cầu, mã trạng thái, json tạo(dữ liệu));
+    trả về mã trạng thái;
+};
+
+hàm công khai phản hồi lỗi(mã yêu cầu, mã trạng thái, thông điệp) {
+    trả về phản hồi json(mã yêu cầu, mã trạng thái, {
+        KHÓA THÀNH CÔNG: sai,
+        "loi": thông điệp
+    });
+};
+
+lớp công khai Bộ Xử Lý Sức Khỏe triển khai Bộ Xử Lý HTTP {
+    hàm xử lý(mã yêu cầu) {
+        trả về phản hồi json(mã yêu cầu, 200, {
+            KHÓA THÀNH CÔNG: đúng,
+            KHÓA TRẠNG THÁI: "UP",
+            "ungDung": "quan-ly-kho-api"
+        });
+    }
+};
+
+lớp công khai Bộ Xử Lý Tính Năng triển khai Bộ Xử Lý HTTP {
+    hàm xử lý(mã yêu cầu) {
+        trả về phản hồi json(mã yêu cầu, 200, {
+            KHÓA THÀNH CÔNG: đúng,
+            KHÓA DỮ LIỆU: báo cáo tính năng()
+        });
+    }
+};
+
+lớp công khai Bộ Xử Lý Sản Phẩm triển khai Bộ Xử Lý HTTP {
+    hàm khởi tạo(dịch vụ kho) {
+        mình.dịch vụ kho = dịch vụ kho;
+    }
+
+    hàm xử lý(mã yêu cầu) {
+        phương thức = mạng phương thức yêu cầu(mã yêu cầu);
+        đường tệp = mạng đường tệp yêu cầu(mã yêu cầu);
+        dịch vụ = mình.dịch vụ kho;
+
+        nếu (phương thức == HTTP_GET && đường tệp == TUYẾN SẢN PHẨM) {
+            trả về phản hồi json(mã yêu cầu, 200, {
+                KHÓA THÀNH CÔNG: đúng,
+                KHÓA DỮ LIỆU: dịch vụ.tất cả()
+            });
+        };
+
+        nếu (phương thức == HTTP_GET && đường tệp == TUYẾN THỐNG KÊ) {
+            trả về phản hồi json(mã yêu cầu, 200, {
+                KHÓA THÀNH CÔNG: đúng,
+                KHÓA DỮ LIỆU: dịch vụ.thống kê()
+            });
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN SẢN PHẨM) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                tên = lấy từ điển(thân yêu cầu, KHÓA TÊN, "");
+                giá = lấy từ điển(thân yêu cầu, KHÓA GIÁ, 0);
+                tồn kho = lấy từ điển(thân yêu cầu, KHÓA TỒN KHO, 0);
+                sản phẩm = dịch vụ.tạo(mã định danh, tên, giá, tồn kho);
+                trả về phản hồi json(mã yêu cầu, 201, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: sản phẩm.thành bản đồ()
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN NHẬP KHO) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                số lượng = lấy từ điển(thân yêu cầu, KHÓA SỐ LƯỢNG, 0);
+                sản phẩm = dịch vụ.nhập kho(mã định danh, số lượng);
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: sản phẩm.thành bản đồ()
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN CHI TIẾT SẢN PHẨM) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: dịch vụ.chi tiết(mã định danh)
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 404, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN TÌM SẢN PHẨM) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                từ khóa = lấy từ điển(thân yêu cầu, "tuKhoa", "");
+                trang = lấy từ điển(thân yêu cầu, KHÓA TRANG, 1);
+                kích thước = lấy từ điển(thân yêu cầu, KHÓA KÍCH THƯỚC, 10);
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: dịch vụ.tìm kiếm(từ khóa, trang, kích thước)
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_PUT && đường tệp == TUYẾN SẢN PHẨM) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                tên = lấy từ điển(thân yêu cầu, KHÓA TÊN, "");
+                giá = lấy từ điển(thân yêu cầu, KHÓA GIÁ, -1);
+                tồn kho = lấy từ điển(thân yêu cầu, KHÓA TỒN KHO, -1);
+                sản phẩm = dịch vụ.cập nhật(mã định danh, tên, giá, tồn kho);
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: sản phẩm.thành bản đồ()
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_DELETE && đường tệp == TUYẾN SẢN PHẨM) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                sản phẩm = dịch vụ.loại bỏ(mã định danh);
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: sản phẩm.thành bản đồ()
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        trả về phản hồi lỗi(mã yêu cầu, 404, "Endpoint sản phẩm không tồn tại");
+    }
+};
+
+lớp công khai Bộ Xử Lý Đơn Hàng triển khai Bộ Xử Lý HTTP {
+    hàm khởi tạo(dịch vụ đơn hàng) {
+        mình.dịch vụ đơn hàng = dịch vụ đơn hàng;
+    }
+
+    hàm xử lý(mã yêu cầu) {
+        phương thức = mạng phương thức yêu cầu(mã yêu cầu);
+        đường tệp = mạng đường tệp yêu cầu(mã yêu cầu);
+        dịch vụ = mình.dịch vụ đơn hàng;
+
+        nếu (phương thức == HTTP_GET && đường tệp == TUYẾN ĐƠN HÀNG) {
+            trả về phản hồi json(mã yêu cầu, 200, {
+                KHÓA THÀNH CÔNG: đúng,
+                KHÓA DỮ LIỆU: dịch vụ.tất cả()
+            });
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN ĐƠN HÀNG) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                khách hàng = lấy từ điển(thân yêu cầu, KHÓA KHÁCH HÀNG, "");
+                các mục = lấy từ điển(thân yêu cầu, "sanPham", []);
+                đơn = dịch vụ.đặt hàng(khách hàng, các mục);
+                trả về phản hồi json(mã yêu cầu, 201, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: đơn.thành bản đồ()
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN HỦY ĐƠN) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                đơn = dịch vụ.hủy(mã định danh);
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: đơn.thành bản đồ()
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 400, e);
+            }
+        };
+
+        nếu (phương thức == HTTP_POST && đường tệp == TUYẾN CHI TIẾT ĐƠN) {
+            thử {
+                thân yêu cầu = json phân tích(mạng thân khối yêu cầu(mã yêu cầu));
+                mã định danh = lấy từ điển(thân yêu cầu, KHÓA MÃ ĐỊNH DANH, "");
+                trả về phản hồi json(mã yêu cầu, 200, {
+                    KHÓA THÀNH CÔNG: đúng,
+                    KHÓA DỮ LIỆU: dịch vụ.chi tiết(mã định danh)
+                });
+            } bắt lỗi (e) {
+                trả về phản hồi lỗi(mã yêu cầu, 404, e);
+            }
+        };
+
+        trả về phản hồi lỗi(mã yêu cầu, 404, "Endpoint đơn hàng không tồn tại");
+    }
+};
+
+lớp công khai Bộ Xử Lý Báo Cáo triển khai Bộ Xử Lý HTTP {
+    hàm khởi tạo(dịch vụ báo cáo) {
+        mình.dịch vụ báo cáo = dịch vụ báo cáo;
+    }
+
+    hàm xử lý(mã yêu cầu) {
+        phương thức = mạng phương thức yêu cầu(mã yêu cầu);
+        đường tệp = mạng đường tệp yêu cầu(mã yêu cầu);
+        nếu (phương thức == HTTP_GET && đường tệp == TUYẾN BÁO CÁO) {
+            dịch vụ = mình.dịch vụ báo cáo;
+            trả về phản hồi json(mã yêu cầu, 200, {
+                KHÓA THÀNH CÔNG: đúng,
+                KHÓA DỮ LIỆU: dịch vụ.tổng quan()
+            });
+        };
+        trả về phản hồi lỗi(mã yêu cầu, 404, "Endpoint báo cáo không tồn tại");
+    }
+};
+
+lớp công khai Bộ Xử Lý Không Tìm Thấy triển khai Bộ Xử Lý HTTP {
+    hàm xử lý(mã yêu cầu) {
+        trả về phản hồi lỗi(mã yêu cầu, 404, "Không tìm thấy endpoint");
+    }
+};

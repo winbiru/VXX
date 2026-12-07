@@ -197,7 +197,7 @@ nguyên hợp lệ và chỉ số nằm trong biên. Danh sách tạm không c�
 Chỉ số động/sai biên, hằng ngoài miền hỗ trợ và phép chia giữ đường xử lý
 thông thường. IR thô, metadata editor và lượt xác thực JIT đầy đủ giữ nguyên.
 
-Đo cùng VM macOS ARM64, cùng nguồn `scripts/test/fixtures/ir_optimizer_runtime.vi`
+Đo cùng VM macOS ARM64, cùng nguồn `scripts/test/fixtures/môi trường thực thi tối ưu biểu diễn trung gian.vi`
 (100.000 lần đọc danh sách tạm), với cùng compiler và bật/tắt tối ưu:
 
 | Chỉ số | Tắt | Bật |
@@ -266,7 +266,7 @@ Host ABI, thứ tự đánh giá đối số, tham chiếu capture và định d
 giữ nguyên. Khi trả về hoặc tháo khung do ngoại lệ, các ô đã mượn được xóa.
 
 Đo phase 6 và phase 7 trên macOS ARM64 với cùng compiler và fixture
-`scripts/test/fixtures/scoped_dispatch_runtime.vi` (100.000 vòng),
+`scripts/test/fixtures/môi trường thực thi phân phối theo phạm vi.vi` (100.000 vòng),
 VM chạy cùng VMB và AOT liên kết với runtime tương ứng:
 
 | Backend | Cấp phát trước → sau | GC trước → sau | Free-list probes trước → sau |
@@ -301,7 +301,7 @@ bổ sung vẫn theo đường thực thi thông thường. `VPP_OPTIMIZE_IR=0`
 tắt tối ưu này. Không thay đổi runtime, opcode hay định dạng VMB.
 
 Đo trên macOS ARM64 với fixture
-`scripts/test/fixtures/interprocedural_escape_runtime.vi` (100.000 vòng),
+`scripts/test/fixtures/môi trường thực thi thoát phạm vi liên hàm.vi` (100.000 vòng),
 so sánh compiler phase 7 và phase 8 với cùng runtime:
 
 | Backend | Cấp phát trước → sau | GC trước → sau | Free-list probes trước → sau |
@@ -339,7 +339,7 @@ Danh sách có nhiều biểu thức động, chỉ số ngoài miền, literal 
 hàm sửa hoặc trả về danh sách, lời gọi gián tiếp và binding bị che
 khuất giữ nguyên đường thực thi. `VPP_OPTIMIZE_IR=0` tắt tối ưu.
 
-Fixture `scripts/test/fixtures/interprocedural_projection_runtime.vi`
+Fixture `scripts/test/fixtures/môi trường thực thi dự đoán liên hàm.vi`
 chạy 100.000 vòng, mỗi vòng chiếu phần tử đầu, giữa và cuối. Trên
 macOS ARM64, cả VM và AOT cho cùng đầu ra chuẩn trước và sau tối ưu:
 
@@ -378,7 +378,7 @@ chọn vẫn là root trên stack. Literal nguyên nhỏ đã xác minh có th�
 được bỏ hoàn toàn. Không thêm opcode, thay runtime hoặc định dạng VMB.
 Tắt tối ưu bằng `VPP_OPTIMIZE_IR=0` cho VMB giống từng byte với phase 9.
 
-Fixture `scripts/test/fixtures/interprocedural_effect_projection_runtime.vi`
+Fixture `scripts/test/fixtures/môi trường thực thi dự đoán tác động liên hàm.vi`
 chạy 100.000 vòng, mỗi vòng chiếu ba danh sách có nhiều biểu thức động.
 Kết quả trên macOS ARM64, cùng runtime:
 
@@ -406,7 +406,7 @@ Không ghép số liệu của chúng thành một chuỗi giảm dần. Đã ch
 cả ba compiler trên cả hai fixture, cùng VM, runtime AOT, macOS ARM64,
 `VPP_OPTIMIZE_IR=1` và `VPP_VM_PROFILE=1`.
 
-**Fixture một biểu thức động, hai literal nguyên nhỏ** (`interprocedural_projection_runtime.vi`):
+**Fixture một biểu thức động, hai literal nguyên nhỏ** (`môi trường thực thi dự đoán liên hàm.vi`):
 
 | Chỉ số | Phase 8 | Phase 9 | Phase 10 |
 | --- | ---: | ---: | ---: |
@@ -417,7 +417,7 @@ cả ba compiler trên cả hai fixture, cùng VM, runtime AOT, macOS ARM64,
 | AOT GC | 5 | 2 | 2 |
 | AOT free-list probes | 726.285 | 162.593 | 162.600 |
 
-**Fixture ba biểu thức động** (`interprocedural_effect_projection_runtime.vi`):
+**Fixture ba biểu thức động** (`môi trường thực thi dự đoán tác động liên hàm.vi`):
 
 | Chỉ số | Phase 8 | Phase 9 | Phase 10 |
 | --- | ---: | ---: | ---: |
@@ -698,7 +698,7 @@ có cùng tên rồi thêm override. Cha không bị sửa `environ`. Giới h�
 biến kế thừa để tránh tràn vùng scratch `envp` có cấp phát giới hạn.
 Không thay đổi số opcode công khai hoặc ảnh `.vmb`.
 
-`check_vm_asm_process.cmake` và `vm_asm_process.vi` kiểm tra executable
+`check_vm_asm_process.cmake` và `tiến trình hợp ngữ máy ảo.vi` kiểm tra executable
 thất bại, argv có khoảng trắng/Unicode, stdout/stderr đồng thời, mã thoát
 khác 0, môi trường override và `close` khi child còn chạy. Ca stress tạo
 **16.800 byte trên mỗi pipe** và ca timeout 25 ms, kiểm tra thoát/reap
@@ -758,7 +758,7 @@ từ hạn chót `CLOCK_MONOTONIC` (không cộng lại toàn bộ timeout sau s
 Connect bị ngắt trong lúc bắt đầu cũng được coi là đang chờ và kiểm tra
 `SO_ERROR`. Harness ARM64/x86-64 gửi `SIGALRM` giữa `accept`, kiểm tra
 `ETIMEDOUT`, giới hạn thời gian thực và listener còn nguyên; cả hai PASS.
-`vm_asm_socket.vi` chạy trên VM V++/ASM đã **PASS** 40 vòng UDP
+`ổ cắm hợp ngữ máy ảo.vi` chạy trên VM V++/ASM đã **PASS** 40 vòng UDP
 qua loopback. Phép thử socket yêu cầu môi trường cho phép bind tới
 127.0.0.1; nếu sandbox từ chối bằng EPERM/EACCES, CMake gate ghi SKIP
 thay vì xác nhận thành công. Các fixture đối số sai/token stale và
@@ -781,7 +781,7 @@ state sở hữu và định danh token. GC giữ registry và resource còn s�
 đường đóng thu hồi token, đường kết thúc state dọn tài nguyên còn mở.
 Mỗi worker có arena riêng, do đó các registry này không chia sẻ bộ nhớ.
 
-`vm_resource_close_all(state)` trong `gói/máy ảo/host ABI.vi` điều phối
+`vm_resource_close_all(state)` trong `gói/máy ảo/giao diện nhị phân máy chủ.vi` điều phối
 vòng đời của loại 1–7 cho VM, AOT, VM lồng nhau và worker. Dispatcher
 duyệt các slot thuộc state, thu hồi token trước khi đóng tài nguyên OS,
 giải phóng buffer, đóng file/process/socket/TLS/directory và unmap RX/RW;
@@ -903,7 +903,7 @@ do sandbox; chưa có xác nhận thực thi syscall trên Linux.
 
 `gói/máy ảo/máy hệ thống.vi` thay phần kiểm tra đối số, dựng giá trị VM,
 kiểm tra timespec và lặp đọc entropy vốn nằm ở adapter C++ trên đường cũ.
-`host ABI.vi` chuyển trực tiếp bốn opcode hiện có tới các hàm này:
+`giao diện nhị phân máy chủ.vi` chuyển trực tiếp bốn opcode hiện có tới các hàm này:
 
 | Opcode | Chức năng trên VM độc lập |
 | --- | --- |

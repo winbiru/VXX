@@ -1,18 +1,18 @@
 nhập hằng.cấu hình.*;
 nhập lõi;
 nhập hệ thống;
-nhập app.bootstrap.*;
-nhập diagnostics.language_features.*;
-nhập http.server.*;
+nhập ứng dụng.khởi tạo.*;
+nhập chẩn đoán.tính năng ngôn ngữ.*;
+nhập mạng.máy chủ.*;
 
 hàm chính() {
     chạy kiểm tra tính năng();
-    ứngDụng = tạo ứng dụng("data");
-    router = lấy từ điển(ứngDụng, "router", rỗng);
-    nếu (router == rỗng) {
+    ứng dụng = tạo ứng dụng("data");
+    bộ định tuyến = lấy từ điển(ứng dụng, "router", rỗng);
+    nếu (bộ định tuyến == rỗng) {
         ném "Không khởi tạo được router";
     };
-    cổng = thành số nguyên(đọc biến môi trường(BIẾN_CỔNG_KHO, CỔNG_KHO_MẶC_ĐỊNH));
-    máyChủ = tạo máy chủ kho(cổng, router);
-    máyChủ.chạy();
+    cổng = thành số nguyên(đọc biến môi trường(BIẾN CỔNG KHO, CỔNG KHO MẶC ĐỊNH));
+    máy chủ = tạo máy chủ kho(cổng, bộ định tuyến);
+    máy chủ.chạy();
 };

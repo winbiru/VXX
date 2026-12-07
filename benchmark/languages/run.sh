@@ -6,7 +6,7 @@ compiler=${VPP_EXEC:-"$root/build-pure-vpp/bin/vpp"}
 if [[ -e $output ]]; then echo "Refusing to overwrite benchmark evidence: $output" >&2; exit 3; fi
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
-"$compiler" build "$root/benchmark/languages/workloads.vi" -o "$output/vpp-workloads"
+"$compiler" build "$root/benchmark/languages/tải công việc.vi" -o "$output/vpp-workloads"
 python3 - "$root" "$output" <<'PY'
 import json,sys
 from pathlib import Path

@@ -29,7 +29,7 @@ lớp công khai Mã Bản Ghi TLS VPP {
     };
     hàm công khai khối(key, nonce, counter) {
         keys = mình.khóa;
-        keys.bytes(key, 32); keys.bytes(nonce, 12);
+        keys.kiểm tra danh sách byte(key, 32); keys.kiểm tra danh sách byte(nonce, 12);
         nếu (độ dài(key) != 32 || độ dài(nonce) != 12 || loại của(counter) != "số nguyên" || counter < 0) {
             ném "TLS: ChaCha20 key/nonce/counter";
         };
@@ -55,7 +55,7 @@ lớp công khai Mã Bản Ghi TLS VPP {
     };
     hàm công khai dòng(key, nonce, input) {
         keys = mình.khóa;
-        keys.bytes(input, 65536); result = []; counter = 1;
+        keys.kiểm tra danh sách byte(input, 65536); result = []; counter = 1;
         lặp(at = 0; at < độ dài(input); at = at + 64) {
             block = mình.khối(key, nonce, counter); counter = counter + 1;
             lặp(i = 0; i < 64 && at + i < độ dài(input); i++) {
@@ -64,9 +64,9 @@ lớp công khai Mã Bản Ghi TLS VPP {
         };
         trả về result;
     };
-    hàm công khai poly(key, message) {
+    hàm công khai tính mã xác thực Poly1305(key, message) {
         keys = mình.khóa;
-        keys.bytes(key, 32); keys.bytes(message, 262144);
+        keys.kiểm tra danh sách byte(key, 32); keys.kiểm tra danh sách byte(message, 262144);
         nếu (độ dài(key) != 32) { ném "TLS: Poly1305 key"; };
         r = []; h = [];
         lặp(i = 0; i < 17; i++) {
@@ -108,7 +108,7 @@ lớp công khai Mã Bản Ghi TLS VPP {
         };
         trả về result;
     };
-    hàm công khai mac data(aad, cipher) {
+    hàm công khai tạo dữ liệu xác thực(aad, cipher) {
         keys = mình.khóa;
         result = keys.nối([], aad);
         khi (độ dài(result) % 16 != 0) { thêm(result, 0); };
@@ -122,18 +122,18 @@ lớp công khai Mã Bản Ghi TLS VPP {
     };
     hàm công khai niêm(key, nonce, plain, aad) {
         keys = mình.khóa;
-        keys.bytes(plain, 65536); keys.bytes(aad, 65536);
+        keys.kiểm tra danh sách byte(plain, 65536); keys.kiểm tra danh sách byte(aad, 65536);
         block = mình.khối(key, nonce, 0);
         cipher = mình.dòng(key, nonce, plain);
-        tag = mình.poly(mình.phần(block, 0, 32), mình.mac data(aad, cipher));
+        tag = mình.tính mã xác thực Poly1305(mình.phần(block, 0, 32), mình.tạo dữ liệu xác thực(aad, cipher));
         trả về [cipher, tag];
     };
     hàm công khai mở(key, nonce, cipher, aad, tag) {
         keys = mình.khóa;
-        keys.bytes(cipher, 65536); keys.bytes(aad, 65536); keys.bytes(tag, 16);
+        keys.kiểm tra danh sách byte(cipher, 65536); keys.kiểm tra danh sách byte(aad, 65536); keys.kiểm tra danh sách byte(tag, 16);
         nếu (độ dài(tag) != 16) { ném "TLS: sai độ dài tag"; };
         block = mình.khối(key, nonce, 0);
-        expected = mình.poly(mình.phần(block, 0, 32), mình.mac data(aad, cipher));
+        expected = mình.tính mã xác thực Poly1305(mình.phần(block, 0, 32), mình.tạo dữ liệu xác thực(aad, cipher));
         difference = 0;
         lặp(i = 0; i < 16; i++) { difference = difference + mật mã xor byte(tag[i], expected[i]); };
         nếu (difference != 0) { ném "TLS: bad_record_mac"; };
@@ -147,7 +147,7 @@ lớp công khai Mã Bản Ghi TLS VPP {
 lớp công khai Bản Ghi TLS VPP {
     hàm công khai khởi tạo(secret, gửi) {
         mình.mã = Mã Bản Ghi TLS VPP(); mình.băm = Bộ Mật Mã();
-        keys = Khóa TLS VPP(); keys.bytes(secret, 32);
+        keys = Khóa TLS VPP(); keys.kiểm tra danh sách byte(secret, 32);
         nếu (độ dài(secret) != 32 || (gửi != 0 && gửi != 1)) { ném "TLS: traffic secret/direction"; };
         mình.key = keys.nhãn(secret, "key", [], 32);
         mình.iv = keys.nhãn(secret, "iv", [], 12);
@@ -173,7 +173,7 @@ lớp công khai Bản Ghi TLS VPP {
     hàm công khai niêm(plain, loại = 23, padding = 0) {
         nếu (mình.gửi != 1) { ném "TLS: receive record state"; };
         codec = mình.mã; keys = Khóa TLS VPP();
-        keys.bytes(plain, 16384);
+        keys.kiểm tra danh sách byte(plain, 16384);
         nếu ((loại != 21 && loại != 22 && loại != 23) || loại của(padding) != "số nguyên" || padding < 0 || padding > 255) {
             ném "TLS: record content type/padding";
         };
@@ -191,7 +191,7 @@ lớp công khai Bản Ghi TLS VPP {
         codec = mình.mã; keys = Khóa TLS VPP();
         record_nonce = mình.nonce();
         thử {
-            keys.bytes(record, 16645);
+            keys.kiểm tra danh sách byte(record, 16645);
             nếu (độ dài(record) < 22 || record[0] != 23 || record[1] != 3 || record[2] != 3) {
                 ném "TLS: invalid encrypted record header";
             };

@@ -1,0 +1,46 @@
+nhập hằng.tuyến api.*;
+nhập lõi;
+nhập mạng;
+
+lớp công khai Bộ Định Tuyến Giao Diện Lập Trình {
+    hàm khởi tạo(bộ xử lý sức khỏe, bộ xử lý tính năng, bộ xử lý sản phẩm, bộ xử lý đơn hàng, bộ xử lý báo cáo, bộ xử lý không tìm thấy) {
+        mình.bộ xử lý sức khỏe = bộ xử lý sức khỏe;
+        mình.bộ xử lý tính năng = bộ xử lý tính năng;
+        mình.bộ xử lý sản phẩm = bộ xử lý sản phẩm;
+        mình.bộ xử lý đơn hàng = bộ xử lý đơn hàng;
+        mình.bộ xử lý báo cáo = bộ xử lý báo cáo;
+        mình.bộ xử lý không tìm thấy = bộ xử lý không tìm thấy;
+    }
+
+    hàm xử lý(mã yêu cầu) {
+        đường tệp = mạng đường tệp yêu cầu(mã yêu cầu);
+
+        nếu (đường tệp == TUYẾN SỨC KHỎE) {
+            controller = mình.bộ xử lý sức khỏe;
+            trả về controller.xử lý(mã yêu cầu);
+        };
+        nếu (đường tệp == TUYẾN TÍNH NĂNG) {
+            controller = mình.bộ xử lý tính năng;
+            trả về controller.xử lý(mã yêu cầu);
+        };
+        nếu (đường tệp == TUYẾN SẢN PHẨM || đường tệp == TUYẾN THỐNG KÊ || đường tệp == TUYẾN NHẬP KHO || đường tệp == TUYẾN CHI TIẾT SẢN PHẨM || đường tệp == TUYẾN TÌM SẢN PHẨM) {
+            controller = mình.bộ xử lý sản phẩm;
+            trả về controller.xử lý(mã yêu cầu);
+        };
+        nếu (đường tệp == TUYẾN ĐƠN HÀNG || đường tệp == TUYẾN HỦY ĐƠN || đường tệp == TUYẾN CHI TIẾT ĐƠN) {
+            controller = mình.bộ xử lý đơn hàng;
+            trả về controller.xử lý(mã yêu cầu);
+        };
+        nếu (đường tệp == TUYẾN BÁO CÁO) {
+            controller = mình.bộ xử lý báo cáo;
+            trả về controller.xử lý(mã yêu cầu);
+        };
+
+        controller = mình.bộ xử lý không tìm thấy;
+        trả về controller.xử lý(mã yêu cầu);
+    }
+};
+
+hàm công khai tạo bộ định tuyến giao diện lập trình(bộ xử lý sức khỏe, bộ xử lý tính năng, bộ xử lý sản phẩm, bộ xử lý đơn hàng, bộ xử lý báo cáo, bộ xử lý không tìm thấy) {
+    trả về Bộ Định Tuyến Giao Diện Lập Trình(bộ xử lý sức khỏe, bộ xử lý tính năng, bộ xử lý sản phẩm, bộ xử lý đơn hàng, bộ xử lý báo cáo, bộ xử lý không tìm thấy);
+};

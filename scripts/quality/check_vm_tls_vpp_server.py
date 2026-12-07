@@ -26,7 +26,7 @@ def reserve_port():
 
 def source(cert, seed, port, backend):
     return f"""nhập gói.bảo mật.chứng chỉ TLS.Chứng Chỉ TLS VPP;
-nhập gói.mạng.http.proxy TLS.Proxy TLS VPP;
+nhập gói.mạng.http.máy chuyển tiếp TLS.Proxy TLS VPP;
 
 hàm chính() {{
     decoder = Chứng Chỉ TLS VPP();

@@ -137,7 +137,7 @@ jobs:
           export VPP_HOME="$GITHUB_WORKSPACE" VPP_NATIVE_NO_CACHE=1
           out="$RUNNER_TEMP/symbol-index"
           mkdir -p "$out"
-          "$RUNNER_TEMP/macos-i32/vpp-i32" build "$GITHUB_WORKSPACE/scripts/test/fixtures/native_object_symbol_index.vi" -o "$out/probe"
+          "$RUNNER_TEMP/macos-i32/vpp-i32" build "$GITHUB_WORKSPACE/scripts/test/fixtures/chỉ mục ký hiệu đối tượng bản địa.vi" -o "$out/probe"
           "$out/probe" "$out/probe.elf.o" "$out/probe.coff.obj"
           python3 scripts/quality/check_native_object_symbol_index.py "$out/probe.elf.o" "$out/probe.coff.obj"
       - name: Package the rebuilt i32 compiler and runtime
@@ -347,7 +347,7 @@ jobs:
           VPP_AOT_LINUX_TLS=0 VPP_AOT_LINUX_OBJECT_DIR="$platform_objects" "$package/bin/vpp" build "$package/share/vpp/gói/biên dịch/dòng lệnh JIT.vi" -o "$package/bin/vpp-jit"
           "$package/bin/vpp" vm-build "$package/share/vpp/gói/máy ảo/nhà cung cấp DNS.vi" -o "$package/bin/dns-provider.vmb"
           cp -R templates "$package/share/vpp/"
-          VPP_AOT_LINUX_OBJECT_DIR="$platform_objects" "$package/bin/vpp" build scripts/vdk/vpp-cli.vi -o "$package/bin/vpp-tools"
+          VPP_AOT_LINUX_OBJECT_DIR="$platform_objects" "$package/bin/vpp" build scripts/vdk/giao diện dòng lệnh.vi -o "$package/bin/vpp-tools"
           for mode in format diagnostics; do
             cmake -DVPP_CLI="$package/bin/vpp" -DVPP_NATIVE_COMPILER="$package/bin/vpp-native" -DVPP_ROOT="$package/share/vpp" -DVPP_OUTPUT_DIR="$out/lsp-$mode" -DVPP_LSP_MODE="$mode" -P scripts/quality/check_native_lsp.cmake
           done

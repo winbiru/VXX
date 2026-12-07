@@ -1,0 +1,73 @@
+nhập hằng.trường dữ liệu.*;
+nhập hằng.cấu hình.*;
+nhập lõi;
+nhập mạng;
+nhập nhập xuất;
+nhập ứng dụng.khởi tạo.*;
+nhập chẩn đoán.tính năng ngôn ngữ.*;
+
+hàm ghi dữ liệu demo() {
+    nếu (!đường dẫn tồn tại("data")) {
+        tạo thư mục("data");
+    };
+
+    sản phẩm = [
+        {KHÓA MÃ ĐỊNH DANH: "SP-1", KHÓA TÊN: "Ca phe hat", KHÓA GIÁ: 180000, KHÓA TỒN KHO: 10, KHÓA ĐÃ BÁN: 0, KHÓA PHIÊN BẢN: 1},
+        {KHÓA MÃ ĐỊNH DANH: "SP-2", KHÓA TÊN: "Tra o long", KHÓA GIÁ: 120000, KHÓA TỒN KHO: 8, KHÓA ĐÃ BÁN: 0, KHÓA PHIÊN BẢN: 1},
+        {KHÓA MÃ ĐỊNH DANH: "SP-3", KHÓA TÊN: "Banh quy bo", KHÓA GIÁ: 65000, KHÓA TỒN KHO: 20, KHÓA ĐÃ BÁN: 0, KHÓA PHIÊN BẢN: 1}
+    ];
+
+    ghi tệp(TỆP MINH HỌA SẢN PHẨM, json tạo(sản phẩm));
+    ghi tệp(TỆP MINH HỌA ĐƠN HÀNG, "[]");
+};
+
+hàm chính() {
+    in "=== KIEM TRA TINH NANG NGON NGU ===";
+    in json tạo(báo cáo tính năng());
+
+    ghi dữ liệu demo();
+    ứng dụng = tạo ngữ cảnh ứng dụng(TỆP MINH HỌA SẢN PHẨM, TỆP MINH HỌA ĐƠN HÀNG);
+    dịch vụ kho = lấy từ điển(ứng dụng, "dichVuKho", rỗng);
+    dịch vụ đơn hàng = lấy từ điển(ứng dụng, "dichVuDonHang", rỗng);
+    dịch vụ báo cáo = lấy từ điển(ứng dụng, "dichVuBaoCao", rỗng);
+
+    in "=== DANH SACH SAN PHAM BAN DAU ===";
+    in json tạo(dịch vụ kho.tất cả());
+
+    in "=== NHAP KHO SP-2 ===";
+    sp = dịch vụ kho.nhập kho("SP-2", 5);
+    in json tạo(sp.thành bản đồ());
+
+    in "=== TAO DON HANG ===";
+    mục = [
+        {KHÓA MÃ SẢN PHẨM: "SP-1", KHÓA SỐ LƯỢNG: 2},
+        {KHÓA MÃ SẢN PHẨM: "SP-2", KHÓA SỐ LƯỢNG: 3},
+        {KHÓA MÃ SẢN PHẨM: "SP-1", KHÓA SỐ LƯỢNG: 1}
+    ];
+    đơn = dịch vụ đơn hàng.đặt hàng("Cong ty Minh Anh", mục);
+    in json tạo(đơn.thành bản đồ());
+
+    in "=== THU DAT QUA TON KHO, BAT EXCEPTION NGHIEP VU ===";
+    thử {
+        dịch vụ đơn hàng.đặt hàng("Khach loi", [
+            {KHÓA MÃ SẢN PHẨM: "SP-3", KHÓA SỐ LƯỢNG: 9999}
+        ]);
+        in "LOI: nhanh nay khong duoc chay";
+    } bắt lỗi (e) {
+        in "Da bat loi: " + e;
+    }
+
+    in "=== BAO CAO SAU KHI BAN ===";
+    in json tạo(dịch vụ báo cáo.tổng quan());
+
+    in "=== HUY DON VA HOAN KHO ===";
+    đã hủy = dịch vụ đơn hàng.hủy(đơn.mã định danh);
+    in json tạo(đã hủy.thành bản đồ());
+
+    in "=== BAO CAO CUOI ===";
+    in json tạo(dịch vụ báo cáo.tổng quan());
+
+    in "=== FILE JSON DA GHI ===";
+    in đọc tệp(TỆP MINH HỌA SẢN PHẨM);
+    in đọc tệp(TỆP MINH HỌA ĐƠN HÀNG);
+};

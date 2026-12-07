@@ -4,7 +4,7 @@ if ((NOT DEFINED VPP_EXEC AND NOT DEFINED VPP_JIT) OR NOT DEFINED VPP_ROOT OR NO
     message(FATAL_ERROR "Native runtime: missing test inputs")
 endif()
 file(MAKE_DIRECTORY "${VPP_OUTPUT_DIR}")
-set(source "${VPP_ROOT}/scripts/test/fixtures/native_runtime.vi")
+set(source "${VPP_ROOT}/scripts/test/fixtures/môi trường thực thi bản địa.vi")
 set(executable "${VPP_OUTPUT_DIR}/native-runtime-check")
 file(REMOVE "${executable}" "${VPP_OUTPUT_DIR}/runtime-owned.bin")
 if(NOT DEFINED ENV{VPP_HOME})

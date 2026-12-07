@@ -70,9 +70,9 @@ harness trên cùng máy, kiểm tra regression gate rồi mới đóng P0 và x
   và các primitive hệ thống tương ứng.
 - [x] Regression hiện hành khóa HTTP request/response thuần V++, server framing,
   transport error và JSON malformed/Unicode/nested data qua
-  `kiem_tra_http_thuan_vpp.vi`, `kiem_tra_http_response_vpp.vi`,
-  `kiem_tra_http_may_chu_thuan_vpp.vi`, `kiem_tra_json_phan_tich.vi` và
-  `kiem_tra_json_an_toan.vi`.
+  `kiểm tra HTTP thuần VPP.vi`, `kiểm tra HTTP phản hồi VPP.vi`,
+  `kiểm tra máy chủ HTTP thuần VPP.vi`, `kiểm tra JSON phân tích.vi` và
+  `kiểm tra JSON an toàn.vi`.
 - [x] Không còn benchmark/helper contract nào phụ thuộc implementation HTTP/JSON native cũ.
   Nếu bổ sung performance case mới, case phải đo module V++ hiện hành trên socket primitive,
   thay vì phục hồi helper C++ đã bị loại bỏ.
@@ -320,7 +320,7 @@ vẫn để mở.
   dùng `CompilationContext`. Facade thread-local chỉ còn cho compatibility test/caller cũ,
   và regression "poison legacy registry" khóa việc context-driven compile không phụ thuộc nó.
 - [x] Thêm fuzzing cho lexer/parser và malformed-source corpus có seed cố định.
-  `scripts/test/kiem_tra_rc_hardening.vi` và `scripts/test/fixtures/rc_malformed/rc-malformed.vi` khóa stress + malformed source qua
+  `scripts/test/kiểm tra đếm tham chiếu gia cố.vi` và `scripts/test/fixtures/rc_malformed/đếm tham chiếu sai cú pháp.vi` khóa stress + malformed source qua
   seed `0x56505031` qua public CLI, giới hạn timeout từng case và từ chối crash/signal. Script
   đã nối vào CI Ubuntu/macOS/Windows.
 - [x] Thêm malformed AST/invalid IR tests và bytecode verifier trước khi VM thực thi input

@@ -146,7 +146,7 @@ execute_process(
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_ROOT=${VPP_ROOT}"
         "VPP_COMPILER_WORKERS=0" "VPP_COMPILER_PROFILE_FILE=" "VPP_NATIVE_NO_CACHE=1"
         "${VPP_NATIVE_COMPILER}" vm-build
-        "${VPP_ROOT}/scripts/test/kiem_tra_native_worker.vi" -o "${worker_fixture}"
+        "${VPP_ROOT}/scripts/test/kiểm tra tác vụ bản địa.vi" -o "${worker_fixture}"
     RESULT_VARIABLE status ERROR_VARIABLE errors OUTPUT_VARIABLE output TIMEOUT 240)
 if (NOT status STREQUAL "0" OR NOT EXISTS "${worker_fixture}")
     message(FATAL_ERROR "Build standalone VM worker fixture failed (${status}): ${errors}\n${output}")
@@ -196,7 +196,7 @@ execute_process(
         "VPP_HOME=${VPP_ROOT}" "VPP_AOT_ROOT=${VPP_ROOT}"
         "VPP_COMPILER_WORKERS=0" "VPP_NATIVE_NO_CACHE=1" "VPP_COMPILER_PROFILE_FILE="
         "${VPP_NATIVE_COMPILER}" build
-        "${VPP_ROOT}/scripts/test/kiem_tra_native_worker.vi" -o "${aot_fixture}"
+        "${VPP_ROOT}/scripts/test/kiểm tra tác vụ bản địa.vi" -o "${aot_fixture}"
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 600)
 if(NOT status STREQUAL "0" OR NOT EXISTS "${aot_fixture}")
     message(FATAL_ERROR "Build native AOT worker fixture failed (${status}): ${errors}\n${output}")

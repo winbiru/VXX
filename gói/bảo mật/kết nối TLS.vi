@@ -208,7 +208,7 @@ lớp công khai Kết Nối TLS VPP {
     hàm công khai gửi(bytes) {
         nếu (!mình.sẵn sàng || mình.đã đóng) { ném "TLS: connection not authenticated"; };
         keys = Khóa TLS VPP();
-        keys.bytes(bytes, 1048576);
+        keys.kiểm tra danh sách byte(bytes, 1048576);
         sender = mình.viết ứng dụng;
         thử {
             lặp(at = 0; at < độ dài(bytes); at = at + 16384) {

@@ -1,0 +1,56 @@
+nhập hằng.đơn hàng.*;
+nhập lõi;
+
+lớp công khai Dịch Vụ Báo Cáo {
+    hàm khởi tạo(kho sản phẩm, kho đơn hàng) {
+        mình.kho sản phẩm = kho sản phẩm;
+        mình.kho đơn hàng = kho đơn hàng;
+    }
+
+    hàm tổng quan() {
+        kho sản phẩm = mình.kho sản phẩm;
+        kho đơn hàng = mình.kho đơn hàng;
+        sản phẩm = kho sản phẩm.tất cả();
+        đơn hàng = kho đơn hàng.tất cả();
+
+        giá trị kho = 0;
+        số lượng kho = 0;
+        mặt hàng sắp hết = 0;
+        lặp(i = 0; i < độ dài(sản phẩm); i = i + 1) {
+            sp = sản phẩm[i];
+            giá trị kho = giá trị kho + sp.giá trị tồn kho();
+            số lượng kho = số lượng kho + sp.tồn kho;
+            nếu (sp.tồn kho <= 5) {
+                mặt hàng sắp hết = mặt hàng sắp hết + 1;
+            };
+        };
+
+        doanh thu = 0;
+        đơn đã hủy = 0;
+        đơn hoạt động = 0;
+        lặp(i = 0; i < độ dài(đơn hàng); i = i + 1) {
+            đơn = đơn hàng[i];
+            nếu (đơn.trạngThái == ĐƠN ĐÃ HỦY) {
+                đơn đã hủy = đơn đã hủy + 1;
+            } hoặc {
+                đơn hoạt động = đơn hoạt động + 1;
+                doanh thu = doanh thu + đơn.tổng tiền();
+            };
+        };
+
+        trả về {
+            "soMatHang": độ dài(sản phẩm),
+            "soLuongTon": số lượng kho,
+            "giaTriKho": giá trị kho,
+            "matHangSapHet": mặt hàng sắp hết,
+            "soDonHang": độ dài(đơn hàng),
+            "donHoatDong": đơn hoạt động,
+            "donDaHuy": đơn đã hủy,
+            "doanhThu": doanh thu
+        };
+    }
+};
+
+hàm công khai tạo dịch vụ báo cáo(kho sản phẩm, kho đơn hàng) {
+    trả về Dịch Vụ Báo Cáo(kho sản phẩm, kho đơn hàng);
+};

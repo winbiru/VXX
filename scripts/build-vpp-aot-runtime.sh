@@ -62,10 +62,10 @@ if (( seed_needs_build )); then
 else
   runtime_progress 0 'Sử dụng lại bộ biên dịch V++ i32 hiện có'
 fi
-runtime_source="$ROOT_DIR/gói/máy ảo/runtime AOT.vi"
+runtime_source="$ROOT_DIR/gói/máy ảo/môi trường chạy biên dịch trước.vi"
 if [[ "$(uname -s)" == Linux ]]; then
   # Include the V++ native IEEE-754 conversion implementation in the ELF.
-  runtime_source="$ROOT_DIR/gói/máy ảo/runtime syscall.vi"
+  runtime_source="$ROOT_DIR/gói/máy ảo/môi trường chạy lời gọi hệ thống.vi"
 fi
 runtime_progress 25 "Biên dịch tệp đối tượng bộ thực thi V++: $runtime_source"
 vpp_timed_command "$OUTPUT_DIR/vpp-i32" runtime-object "$runtime_source" -o "$OUTPUT_DIR/runtime.o"

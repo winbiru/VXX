@@ -1,0 +1,225 @@
+nhập hằng.chẩn đoán.*;
+nhập gói.chuẩn.chính.*;
+nhập kiểm tra toán học như toán;
+nhập kiểm tra mô hình;
+
+hàm yêu cầu(điều kiện, nhãn) {
+    nếu (!điều kiện) {
+        ném "feature thất bại: " + nhãn;
+    };
+    trả về đúng;
+}
+
+hàm giai thừa đệ quy(n) {
+    nếu (n <= 1) {
+        trả về 1;
+    };
+    trả về n * giai thừa đệ quy(n - 1);
+}
+
+hàm cộng mặc định(a, b = 10) {
+    trả về a + b;
+}
+
+hàm áp dụng hàm(f, x) {
+    trả về f(x);
+}
+
+hàm tạo bộ đếm(bắt đầu) {
+    giá trị = bắt đầu;
+    tăng = hàm() {
+        giá trị += 1;
+        trả về giá trị;
+    };
+    trả về tăng;
+}
+
+hàm nhãn theo chọn(giá trị) {
+    chọn (giá trị) {
+        ca 13: {
+            trả về "mười ba";
+        }
+        mặc định: {
+            trả về "khác";
+        }
+    }
+    trả về "khác";
+}
+
+hàm kiểm tra giá trị và toán tử() {
+    yêu cầu(rỗng == rỗng, "rỗng equality");
+    yêu cầu(rỗng != 0, "rỗng khác số");
+    yêu cầu(1 == 1.0, "numeric equality");
+    yêu cầu(!rỗng && !"", "truthiness falsy");
+    yêu cầu((2 + 3 * 4) == 14, "precedence");
+    yêu cầu((17 % 5) == 2, "modulo");
+
+    a = 10;
+    a += 5;
+    yêu cầu(a == 15, "+=");
+    b = 20;
+    b -= 3;
+    yêu cầu(b == 17, "-=");
+    c = 4;
+    c *= 3;
+    yêu cầu(c == 12, "*=");
+    d = 15;
+    d /= 3;
+    yêu cầu(d == 5, "/=");
+    e = 17;
+    e %= 5;
+    yêu cầu(e == 2, "%=");
+    f = 5;
+    f++;
+    f--;
+    yêu cầu(f == 5, "++/--");
+    yêu cầu("V" + 2 == "V2", "string coercion");
+    trả về đúng;
+}
+
+hàm kiểm tra điều khiển() {
+    tổng = 0;
+    lặp(i = 0; i < 6; i++) {
+        nếu (i == 2) {
+            bỏ qua;
+        };
+        tổng += i;
+    };
+    yêu cầu(tổng == 13, "loop/continue");
+
+    yêu cầu(nhãn theo chọn(tổng) == "mười ba", "switch/case");
+
+    phân loại = "";
+    nếu (tổng > 20) {
+        phân loại = "lớn";
+    } hoặc {
+        nếu (tổng > 10) {
+            phân loại = "vừa";
+        } hoặc {
+            phân loại = "nhỏ";
+        };
+    };
+    yêu cầu(phân loại == "vừa", "if/else");
+    trả về đúng;
+}
+
+hàm kiểm tra hàm khép kín và mô đun() {
+    yêu cầu(giai thừa đệ quy(5) == 120, "recursion");
+    yêu cầu(cộng mặc định(5) == 15, "default parameter");
+    yêu cầu(cộng mặc định(5, 2) == 7, "explicit parameter");
+
+    nhân đôi = hàm(x) { trả về x * 2; };
+    yêu cầu(áp dụng hàm(nhân đôi, 6) == 12, "lambda/higher-order function");
+
+    bộ đếm = tạo bộ đếm(10);
+    yêu cầu(bộ đếm() == 11, "closure capture 1");
+    yêu cầu(bộ đếm() == 12, "closure capture 2");
+
+    yêu cầu(toán.tổng(2, 3) == 5, "module alias");
+    yêu cầu(toán.nhân(4, 5) == 20, "module namespace");
+    trả về đúng;
+}
+
+hàm kiểm tra bộ sưu tập() {
+    ds = [1, 2, 3];
+    ds[1] = 9;
+    thêm(ds, 4);
+    yêu cầu(độ dài(ds) == 4, "list length/append");
+    yêu cầu(ds[1] == 9, "list index assignment");
+
+    động = [ds[0], ds[1] + 1];
+    yêu cầu(động[1] == 10, "dynamic list literal");
+
+    dữ liệu = {"tên": "V++", "phiên bản": 1};
+    đặt từ điển(dữ liệu, "ổn định", đúng);
+    yêu cầu(lấy từ điển(dữ liệu, "tên", "") == "V++", "map get");
+    yêu cầu(có khóa(dữ liệu, "ổn định"), "map key");
+
+    bảnĐồĐộng = {"giá": ds[1], "kế": ds[1] + 1};
+    yêu cầu(lấy từ điển(bảnĐồĐộng, "kế", 0) == 10, "dynamic map literal");
+
+    tập = tập hợp([1, 2, 2, 3]);
+    yêu cầu(độ dài(tập) == 3, "set");
+    bộ = thành bộ giá trị(tập);
+    yêu cầu(độ dài(bộ) == 3, "tuple");
+
+    ma trận = [[1, 2], [3, 4]];
+    ma trận[0][1] = 8;
+    yêu cầu(ma trận[0][1] == 8, "nested collection index");
+    trả về đúng;
+}
+
+hàm kiểm tra lập trình hướng đối tượng() {
+    sản phẩm = tạo sản phẩm chẩn đoán();
+    yêu cầu(sản phẩm.mã() == "SP-12", "inheritance/super/protected");
+    yêu cầu(sản phẩm.mô tả() == "SP-12:Cà phê", "interface implementation");
+    yêu cầu(sản phẩm.thành tiền(3) == 75, "instance method");
+    yêu cầu(sản phẩm.kiểm tra riêng tư() == 7, "private method from owner");
+    trả về đúng;
+}
+
+hàm kiểm tra ngoại lệ() {
+    bắt được = sai;
+    thử {
+        ném "lỗi chủ động";
+    } bắt lỗi (e) {
+        bắt được = e == "lỗi chủ động";
+    };
+    yêu cầu(bắt được, "throw/catch");
+    trả về đúng;
+}
+
+hàm kiểm tra thư viện chuẩn() {
+    yêu cầu(độ dài("𠀀Việt") == 5, "unicode code point length");
+    yêu cầu(cắt chuỗi("𠀀Việt Nam", 1, 4) == "Việt", "unicode slice");
+    yêu cầu(chuỗi thường("V++ TEST") == "v++ test", "lowercase");
+    yêu cầu(thành số nguyên("42") == 42, "int conversion");
+    yêu cầu(thành số thực("3.5") == 3.5, "float conversion");
+    yêu cầu(trị tuyệt đối(-9) == 9, "math stdlib");
+    yêu cầu(lũy thừa(2, 8) == 256, "power stdlib");
+
+    ghi tệp(TỆP CHẨN ĐOÁN, "dòng một\ndòng hai");
+    yêu cầu(đọc tệp(TỆP CHẨN ĐOÁN) == "dòng một\ndòng hai", "file roundtrip");
+    yêu cầu(đường dẫn tồn tại(TỆP CHẨN ĐOÁN), "path exists");
+    xóa đường dẫn(TỆP CHẨN ĐOÁN);
+
+    ghi tệp(TỆP CẤU HÌNH, "port=8088\nname=warehouse\n");
+    yêu cầu(đọc cấu hình khóa(TỆP CẤU HÌNH, "port", "") == "8088", "config read");
+    xóa đường dẫn(TỆP CẤU HÌNH);
+
+    yêu cầu(lấy thời gian hiện tại() != "", "local time");
+    yêu cầu(lấy thời gian giờ quốc tế() != "", "utc time");
+
+    dữ liệu = {"tên": "Cà phê \"Đậm\"", "ds": [1, 2, 3]};
+    văn bản JSON = json tạo(dữ liệu);
+    parsed = json phân tích(văn bản JSON);
+    yêu cầu(lấy từ điển(parsed, "tên", "") == "Cà phê \"Đậm\"", "json roundtrip");
+    trả về đúng;
+}
+
+hàm công khai chạy kiểm tra tính năng() {
+    kiểm tra giá trị và toán tử();
+    kiểm tra điều khiển();
+    kiểm tra hàm khép kín và mô đun();
+    kiểm tra bộ sưu tập();
+    kiểm tra lập trình hướng đối tượng();
+    kiểm tra ngoại lệ();
+    kiểm tra thư viện chuẩn();
+    trả về đúng;
+}
+
+hàm công khai báo cáo tính năng() {
+    chạy kiểm tra tính năng();
+    trả về {
+        "values_operators": đúng,
+        "control_flow": đúng,
+        "functions_lambda_closure": đúng,
+        "modules_namespace": đúng,
+        "collections": đúng,
+        "oop_interface_inheritance_visibility": đúng,
+        "exceptions": đúng,
+        "stdlib_unicode_io_config_time_json": đúng,
+        "warehouse_domain_repository_service": đúng,
+        "http_server_routing": đúng
+    };
+}

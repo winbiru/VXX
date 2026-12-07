@@ -5,8 +5,8 @@ nhập gói.biên dịch.ngữ nghĩa.biên dịch phân tích ngữ nghĩa thu�
 nhập gói.biên dịch.abi lõi bản địa.biên dịch ABI lõi bản địa;
 nhập gói.biên dịch.chương trình.*;
 nhập gói.biên dịch.mã máy hạ biểu diễn trung gian.biên dịch máy hạ IR;
-nhập gói.biên dịch.backend i32.biên dịch i32 sinh asm;
-nhập gói.biên dịch.backend i32.biên dịch i32 sinh byte;
+nhập gói.biên dịch.bộ sinh mã số nguyên ba mươi hai bit.biên dịch i32 sinh asm;
+nhập gói.biên dịch.bộ sinh mã số nguyên ba mươi hai bit.biên dịch i32 sinh byte;
 nhập gói.biên dịch.lắp ráp.biên dịch lắp ráp đầu;
 nhập gói.biên dịch.đối tượng.biên dịch đối tượng;
 nhập gói.bộ sưu tập.từ điển.lấy từ điển;

@@ -40,9 +40,10 @@ def main():
                             "--jit", str(jit), str(out / "elf-regressions")], check=True, env=env)
             return
         probes = []
-        for name in ("native_elf_partial_linker_archive", "native_elf_linker_archive"):
+        for name, filename in (("native_elf_partial_linker_archive", "kho lưu trữ liên kết một phần ELF bản địa"),
+                               ("native_elf_linker_archive", "kho lưu trữ trình liên kết ELF bản địa")):
             probe = out / name
-            run([compiler, "build", ROOT / "scripts/test/fixtures" / (name + ".vi"), "-o", probe], env)
+            run([compiler, "build", ROOT / "scripts/test/fixtures" / (filename + ".vi"), "-o", probe], env)
             subprocess.run(["bash", str(ROOT / "scripts/quality/audit_linux_static_elf.sh"), str(probe)], check=True, env=env)
             probes.append(str(probe))
         subprocess.run([sys.executable, str(ROOT / "scripts/quality/check_native_elf_partial_linker.py"), *probes, str(out / "elf-regressions")], check=True, env=env)

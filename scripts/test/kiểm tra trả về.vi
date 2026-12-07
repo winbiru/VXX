@@ -1,0 +1,13 @@
+hàm cộng hai(a, b) {
+    trả về a + b;
+}
+
+hàm không giá trị() {
+    trả về;
+}
+
+hàm chính() {
+    in cộng hai(2, 3);
+    in không giá trị();
+}
+

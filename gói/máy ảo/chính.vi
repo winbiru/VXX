@@ -8,12 +8,12 @@ nhập thư mục máy.*;
 nhập tiến trình máy.*;
 nhập ổ cắm máy.*;
 nhập phân giải máy.*;
-nhập host ABI.*;
+nhập giao diện nhị phân máy chủ.*;
 nhập nạp chương trình.*;
-nhập runtime.*;
+nhập môi trường chạy.*;
 nhập thực thi.*;
-nhập truyền worker.*;
-nhập worker.*;
+nhập truyền tác vụ.*;
+nhập bộ thực thi tác vụ.*;
 // The Linux ASM f64 parse/text bridge resolves these V++ runtime functions.
 nhập số thực tự chủ.*;
 

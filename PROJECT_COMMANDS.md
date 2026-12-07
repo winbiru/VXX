@@ -227,7 +227,7 @@ fixture vào thư mục riêng. Các kiểm tra đầu ra, stderr và exit code 
 Đo riêng chi phí kiểm tra CFG và sinh mã ARM64 của compiler bằng:
 
 ```bash
-VPP_HOME="$PWD" "$PACKAGE/bin/vpp-jit" --dynamic benchmark/native_machine_cfg.vi
+VPP_HOME="$PWD" "$PACKAGE/bin/vpp-jit" --dynamic benchmark/cấu hình máy bản địa.vi
 ```
 
 Benchmark tạo IR 4.502 lệnh, chạy ba mẫu; mỗi giá trị `cfg` là tổng thời

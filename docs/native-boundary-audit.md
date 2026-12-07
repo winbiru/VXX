@@ -777,7 +777,7 @@ sau khi chuyển sáu hàm còn **45**. Script
 `scripts/quality/audit_vi_asm_boundary.sh` đặt ratchet 45, chặn tái sử dụng
 binding cũ và liệt kê C/C++, symbol FFI và dependency động. Test
 `vpp-process-identity-hardening` bao gồm grant tách biệt, arity, kiểu trả về,
-native AOT dispatcher; fixture `kiem_tra_ffi_tien_trinh.vi` giữ 10 dòng `1`
+native AOT dispatcher; fixture `kiểm tra giao diện hàm ngoại tiến trình.vi` giữ 10 dòng `1`
 trên interpreter/JIT macOS ARM64. Windows và Linux cần kết quả CI thật.
 `foreign.cpp`, native AOT runtime C++, `libffi`, TLS provider và các binding
 còn lại vẫn là việc chưa hoàn tất.
@@ -845,7 +845,7 @@ socket TCP tạo theo đường legacy cho phiên TLS), trong khi TLS POSIX dùn
 không loại bỏ WinSock, TLS provider hay runtime VM bắt buộc.
 Token `c_socket` đã đóng hoặc khác VM trả `LanguageException` mà `thử/bắt lỗi`
 của V++ có thể xử lý; descriptor/capability/ABI sai vẫn là lỗi VM.
-`kiem_tra_ffi_socket_loi.vi` kiểm tra mười đường lỗi API, gồm token giả,
+`kiểm tra giao diện hàm ngoại ổ cắm lỗi.vi` kiểm tra mười đường lỗi API, gồm token giả,
 không cần mở socket hay quyền bind localhost trên interpreter và JIT.
 
 **Đợt 2026-10-10 (DNS Windows):** đường public `phân giải tên miền phân giải` và
@@ -853,7 +853,7 @@ không cần mở socket hay quyền bind localhost trên interpreter và JIT.
 `system.net.resolve.*`** trên cả Windows và POSIX. Windows adapter tại
 `foreign.cpp` khởi tạo Winsock, quản lý token `addrinfo*` theo VM, trả IP dạng
 chuỗi và giải phóng khi đóng/reset; không trả con trỏ C cho `.vi`. Fixture
-`kiem_tra_ffi_dns.vi` đã chạy đạt trên macOS interpreter/JIT; CI Windows
+`kiểm tra giao diện hàm ngoại DNS.vi` đã chạy đạt trên macOS interpreter/JIT; CI Windows
 được bổ sung hai chế độ nhưng **chưa có kết quả thực thi Windows**. Hai handler
 DNS C++ (`handleDns`, `socketResolveVm`) đã bị xóa ở Windows; hai opcode DNS
 cũ bị chặn ở dispatcher trên mọi nền tảng, cả lời gọi tên legacy lẫn bytecode
@@ -1097,20 +1097,20 @@ thư viện V++.
   process spawn và TLS client POSIX đã đi qua FFI adapter; TLS provider crypto,
   Windows process adapter/Schannel và worker vẫn cần native.
   Strict gate cũng chặn opcode socket/process cũ và
-  `kiem_tra_ffi_socket.vi` kiểm thử TCP/UDP localhost trên interpreter/JIT
+  `kiểm tra giao diện hàm ngoại ổ cắm.vi` kiểm thử TCP/UDP localhost trên interpreter/JIT
   khi môi trường cho phép bind; HTTP fixture server chạy dưới strict gate để
   bao phủ `listen/accept/recv/send`.
 - Windows quoting migration 2026-10-09: `gói/hệ thống/tiến trình.vi` dựng
   và escape dòng lệnh CreateProcessW từ argv trong V++; FFI `command_line`
   nhận chuỗi đã dựng, còn C++ giữ Win32 handle, Unicode conversion và ABI.
-  Fixture `kiem_tra_process_quote_windows.vi` kiểm tra case quote/backslash,
+  Fixture `kiểm tra trích dẫn lệnh tiến trình Windows.vi` kiểm tra case quote/backslash,
   khoảng trắng và Unicode trên cả interpreter/JIT. Windows CI cần kiểm chứng
   end-to-end trước khi xác nhận parity trên Win32.
 - POSIX process migration 2026-10-09: `gói/hệ thống/tiến trình.vi` sử dụng
   chín binding `system.process.new/arg/env/start/poll/read/wait/error/close`.
   V++ giữ public result map và drain cả hai pipe qua `poll`/`read`, hỗ trợ
   dữ liệu nhị phân, argv literal, child-only environment và exit code != 0.
-  `kiem_tra_ffi_process_spawn.vi` đã khớp **30/30** kỳ vọng trên đường strict POSIX,
+  `kiểm tra giao diện hàm ngoại tạo tiến trình.vi` đã khớp **30/30** kỳ vọng trên đường strict POSIX,
   strict interpreter và strict JIT tại macOS; strict từ chối
   `tien_trinh_chay_vm` ở cả hai mode. `vpp-runtime-p0-hardening` bổ sung
   kiểm tra capability/descriptor/token VM, argv/env không hợp lệ, double
@@ -1130,13 +1130,13 @@ thư viện V++.
   `poll` chỉ chờ số mili giây còn lại, làm tròn lên bằng hàm V++
   `làm tròn lên`. Fixture strict POSIX interpreter/JIT chạy lại:
   **30/30 PASS** mỗi chế độ; audit hiện tại **95 tệp/935 thân hàm/0 unfinished**.
-- FFI PID cha ngày 2026-10-08: `kiem_tra_ffi_tien_trinh.vi` kiểm tra PID hiện
+- FFI PID cha ngày 2026-10-08: `kiểm tra giao diện hàm ngoại tiến trình.vi` kiểm tra PID hiện
   tại và PID cha thực tế qua VM; runtime hardening thử quyền thiếu, quyền PID
   khác, tráo symbol/library/chữ ký ABI và JIT fallback. CTest macOS đầy đủ
   sau thay đổi **4/4 PASS** (integration khoảng 201 giây).
 - FFI System ngày 2026-10-08: build `vpp-cli`, runtime/RC hardening thành công;
   CTest macOS đầy đủ **4/4 PASS** (bao gồm integration). Ca
-  `kiem_tra_ffi_ngu.vi` kiểm tra thời lượng 0, 2, 1001 ms, số âm và đối số
+  `kiểm tra giao diện hàm ngoại ngủ.vi` kiểm tra thời lượng 0, 2, 1001 ms, số âm và đối số
   không chuyển được; runtime hardening khóa riêng `system.time.sleep` vào
   `usleep(u32):i32` và kiểm tra interpreter/JIT fallback. Chưa có CI Windows
   cho nhánh native dự phòng hoặc kiểm thử sleep bị signal ngắt.
@@ -1160,15 +1160,15 @@ thư viện V++.
 - CRUD SQLite dùng client thật; bảy lần gọi MySQL/PostgreSQL dùng client giả lập
   kiểm tra argv, biến mật khẩu và SQL bootstrap do V++ dựng. `chạy tiến trình`
   giữ argv literal và môi trường con không làm đổi môi trường cha.
-- `kiem_tra_goi_thoi_gian.vi`: snapshot cố định cho zero padding, ngày nhuận,
+- `kiểm tra gói thời gian.vi`: snapshot cố định cho zero padding, ngày nhuận,
   UTC, offset 0/dương/âm/lẻ phút, giây nhuận; hình dạng snapshot OS và alias.
-- `kiem_tra_goi_bo_suu_tap.vi`: list/tuple rỗng, bản sao độc lập, phần tử tham
+- `kiểm tra gói bộ sưu tập.vi`: list/tuple rỗng, bản sao độc lập, phần tử tham
   chiếu chia sẻ, alias và lỗi sai kiểu.
-- `kiem_tra_goi_bang_ma.vi`: kiểm tra UTF-8 quá dài, surrogate, giới hạn
+- `kiểm tra gói bảng mã.vi`: kiểm tra UTF-8 quá dài, surrogate, giới hạn
   U+10FFFF, sequence thiếu/không hợp lệ và round-trip raw bytes kể cả NUL.
-- `kiem_tra_vm_ieee754.vi`: đối chiếu bits của ±0, subnormal, max finite,
+- `kiểm tra máy ảo IEEE754.vi`: đối chiếu bits của ±0, subnormal, max finite,
   ±infinity, NaN; kiểm tra `thành số thực` giữ âm zero và từ chối byte lỗi.
-- `kiem_tra_goi_regex.vi`: capture 1/2 chữ số, escape, nhóm không khớp, mẫu rỗng,
+- `kiểm tra gói biểu thức chính quy.vi`: capture 1/2 chữ số, escape, nhóm không khớp, mẫu rỗng,
   anchor, lookahead, delimiter đầu/cuối, chuỗi rỗng và Unicode. Đối chiếu thêm
   800 trường hợp thay/tách với kết quả native trước khi chuyển: trùng từng byte.
 - `floor`/`ceil`: đối chiếu 634 đầu vào gồm biên int32, số âm/dương, số rất nhỏ,
@@ -1182,7 +1182,7 @@ UID/EUID/GID/EGID dạng u32) và `máy tiến trình thô` qua ASM cho
 spawn/pipe/poll/read/wait/close. V++ sở hữu token, argv, environment merge,
 truyền byte và hạn chót; ASM sở hữu `posix_spawnp` và descriptor POSIX.
 Giao diện `193–202` và native compiler primitive ID 73 giữ ABI ổn định.
-Fixture `vm_asm_process.vi` chạy trên **macOS ARM64**, bao gồm hai pipe
+Fixture `tiến trình hợp ngữ máy ảo.vi` chạy trên **macOS ARM64**, bao gồm hai pipe
 16.800 byte, Unicode argv, child-only env override, lỗi start và deadline.
 Lượt `vpp-vm-asm` sau sửa harness **3/3 PASS**; các kiểm tra socket machine
 và native V++ runtime có gate riêng.

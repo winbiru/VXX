@@ -1,0 +1,2 @@
+nhập lớp cha như a;
+lớp Chính kế thừa a.Cha {};

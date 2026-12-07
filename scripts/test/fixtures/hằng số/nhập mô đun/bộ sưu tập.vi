@@ -1,0 +1,7 @@
+nhập giá trị.ITEMS;
+nhập giá trị.* như DB;
+hàm chính() {
+    ITEMS[0] = 5;
+    in DB.ITEMS[0];
+    in ITEMS[0];
+};

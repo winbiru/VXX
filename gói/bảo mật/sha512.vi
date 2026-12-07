@@ -16,14 +16,14 @@ lớp công khai SHA512 VPP {
         trả về result;
     };
 
-    hàm riêng tư xor(a, b) {
+    hàm riêng tư hoặc loại trừ(a, b) {
         result = [];
         lặp(i = 0; i < 8; i++) { thêm(result, a[i] ^ b[i]); };
         trả về result;
     };
 
-    hàm riêng tư xo3(a, b, c) {
-        trả về mình.xor(mình.xor(a, b), c);
+    hàm riêng tư hoặc loại trừ ba(a, b, c) {
+        trả về mình.hoặc loại trừ(mình.hoặc loại trừ(a, b), c);
     };
 
     hàm riêng tư quay(a, n) {
@@ -71,7 +71,7 @@ lớp công khai SHA512 VPP {
         trả về result;
     };
 
-    hàm riêng tư k() {
+    hàm riêng tư lấy hằng số vòng() {
         // First 80 primes, fractional cube-root bits from FIPS 180-4.
         trả về [
             [66,138,47,152,215,40,174,34],
@@ -192,7 +192,7 @@ lớp công khai SHA512 VPP {
             [31,131,217,171,251,65,189,107],
             [91,224,205,25,19,126,33,121]
         ];
-        constants = mình.k();
+        constants = mình.lấy hằng số vòng();
         w = [];
         lặp(i = 0; i < 80; i++) { thêm(w, []); };
         total = full + độ dài(tail);
@@ -206,16 +206,16 @@ lớp công khai SHA512 VPP {
             };
             lặp(i = 16; i < 80; i++) {
                 x = w[i - 15]; y = w[i - 2];
-                s0 = mình.xo3(mình.quay(x, 1), mình.quay(x, 8), mình.dịch(x, 7));
-                s1 = mình.xo3(mình.quay(y, 19), mình.quay(y, 61), mình.dịch(y, 6));
+                s0 = mình.hoặc loại trừ ba(mình.quay(x, 1), mình.quay(x, 8), mình.dịch(x, 7));
+                s1 = mình.hoặc loại trừ ba(mình.quay(y, 19), mình.quay(y, 61), mình.dịch(y, 6));
                 w[i] = mình.cộng(mình.cộng(mình.cộng(w[i - 16], s0), w[i - 7]), s1);
             };
             a = h[0]; b = h[1]; c = h[2]; d = h[3];
             e = h[4]; f = h[5]; g = h[6]; hh = h[7];
             lặp(i = 0; i < 80; i++) {
-                s1 = mình.xo3(mình.quay(e, 14), mình.quay(e, 18), mình.quay(e, 41));
+                s1 = mình.hoặc loại trừ ba(mình.quay(e, 14), mình.quay(e, 18), mình.quay(e, 41));
                 t1 = mình.cộng(mình.cộng(mình.cộng(mình.cộng(hh, s1), mình.chọn(e, f, g)), constants[i]), w[i]);
-                s0 = mình.xo3(mình.quay(a, 28), mình.quay(a, 34), mình.quay(a, 39));
+                s0 = mình.hoặc loại trừ ba(mình.quay(a, 28), mình.quay(a, 34), mình.quay(a, 39));
                 t2 = mình.cộng(s0, mình.đa số(a, b, c));
                 hh = g; g = f; f = e; e = mình.cộng(d, t1);
                 d = c; c = b; b = a; a = mình.cộng(t1, t2);

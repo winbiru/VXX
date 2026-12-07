@@ -451,8 +451,9 @@ def main():
         jit, directory = (Path(path).resolve() for path in sys.argv[2:])
         directory.mkdir(parents=True, exist_ok=True)
         probes = []
-        for name in ('native_elf_partial_linker_archive', 'native_elf_linker_archive'):
-            source = prepare(ROOT / 'scripts/test/fixtures' / (name + '.vi'), directory / (name + '.jit.vi'))
+        for name, filename in (('native_elf_partial_linker_archive', 'kho lưu trữ liên kết một phần ELF bản địa'),
+                               ('native_elf_linker_archive', 'kho lưu trữ trình liên kết ELF bản địa')):
+            source = prepare(ROOT / 'scripts/test/fixtures' / (filename + '.vi'), directory / (name + '.jit.vi'))
             probes.append([jit, '--raw-program', source])
         harness, executable_harness = probes
     elif len(sys.argv) == 3 and sys.argv[1] == "--self-test":

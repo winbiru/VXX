@@ -81,8 +81,8 @@ không dùng để suy ra trực tiếp thời gian Linux/Windows trên GitHub A
 
 | Fixture | Trước sửa symbol | Sau sửa symbol |
 | --- | ---: | ---: |
-| `kiem_tra_trang_thai_oop.vi` | 23,31 s | 14,07 s |
-| `kiem_tra_selfhost_i32_artifact.vi` | 37,66 s | 21,82 s |
+| `kiểm tra trạng thái hướng đối tượng.vi` | 23,31 s | 14,07 s |
+| `kiểm tra tự biên dịch số nguyên ba mươi hai bit sản phẩm.vi` | 37,66 s | 21,82 s |
 
 Trong hồ sơ OOP, tổng phát mã máy giảm từ khoảng 7,91 xuống 3,75 giây,
 xuất ASM từ 5,18 xuống 0,77 giây. Frontend/linker vẫn chiếm khoảng 5 giây.
@@ -297,7 +297,7 @@ chậm và chờ HTTP. Xác nhận đầy đủ HTTP/socket cần môi trường
 
 Để tìm thân hàm tốn thời gian phát mã, `VPP_COMPILER_PROFILE_FILE` còn ghi
 `asm.body.function` theo function ID/tên, tách `lower_ms`, `machine_ms` và
-`assemble_ms`. Trên `kiem_tra_selfhost_i32_artifact.vi` (macOS ARM64), lượt
+`assemble_ms`. Trên `kiểm tra tự biên dịch số nguyên ba mươi hai bit sản phẩm.vi` (macOS ARM64), lượt
 profile ghi 449 thân, trong đó có 419 hàm có tên: lowering 5,021 s, phát mã
 máy 6,354 s, định dạng ASM 1,300 s; toàn phase `asm.total` là 13,836 s.
 Hai phase lớn ngoài ASM là `source.graph` 4,353 s và `source.link` 3,338 s.
@@ -322,7 +322,7 @@ và `biên dịch mã máy lệnh` cũng tính trực tiếp, giữ cùng phép 
 trường Machine IR và giá trị trả về của method tương ứng. Lớp cũ vẫn giữ
 API hướng đối tượng; khi sửa nghiệp vụ cần cập nhật cả hai cách gọi.
 
-Đối chứng A/B của riêng thay đổi từ điển trên `kiem_tra_stdlib.vi`, một máy
+Đối chứng A/B của riêng thay đổi từ điển trên `kiểm tra thư viện chuẩn.vi`, một máy
 macOS ARM64, cùng cấu hình self-host, bật profiler và dùng hai lượt mỗi phía:
 
 | Trường hợp | Lượt 1 (ms) | Lượt 2 (ms) | Trung bình (ms) |
@@ -334,9 +334,9 @@ Chênh lệch trung bình khoảng 345 ms (~1,02%). Đầu ra sau khi loại cá
 `VPP_NATIVE_PROFILE` và mã thoát giống nhau; đây là một mẫu nhỏ, chưa đủ
 chứng minh mức cải thiện ổn định trên toàn CI.
 
-Sau khi thêm hai wrapper Machine IR trực tiếp, một lượt `kiem_tra_stdlib.vi`
+Sau khi thêm hai wrapper Machine IR trực tiếp, một lượt `kiểm tra thư viện chuẩn.vi`
 đạt 33596 ms; `asm.functions` là 16851,46 ms, so với 16970,22 ms của lượt
-wrapper từ điển ở trên. Cùng batch, `kiem_tra_package_modules.vi` đạt 31208
+wrapper từ điển ở trên. Cùng batch, `kiểm tra gói mô đun.vi` đạt 31208
 ms. Cả hai khớp golden sau khi bỏ dòng profiling. Chưa có A/B nhiều lượt
 cho riêng thay đổi Machine IR nên không quy chênh lệch cho tối ưu này.
 
@@ -346,7 +346,7 @@ Unit test chia shard **5/5 PASS**; `bash -n`, `git diff --check` và so
 golden của hai fixture tự biên dịch đều PASS. Đây là kiểm chứng cục bộ trên
 macOS, chưa có số liệu từ GitHub Actions cho revision đang sửa.
 
-Profiler trên `kiem_tra_stdlib.vi` vẫn cho thấy khoảng 14 s dành cho
+Profiler trên `kiểm tra thư viện chuẩn.vi` vẫn cho thấy khoảng 14 s dành cho
 `source.graph` + `source.link` và 18 s cho `asm.total`, với 1402 cache miss
 trên 1470 thân hàm. Mức cải thiện lớn hơn cần hướng đến tái sử dụng AST/module
 đã phân tích giữa các fixture có cơ chế invalidation, hoặc giảm số hàm phải
@@ -369,8 +369,8 @@ chạy một phiên batch, có bật profiler; số liệu là một mẫu, chư
 
 | Fixture | Trước cache AST (ms) | Có cache AST (ms) |
 | --- | ---: | ---: |
-| `kiem_tra_su_kien.vi` (cold) | 31582 | 33283 |
-| `kiem_tra_chuoi_nen_tang.vi` (warm) | 30765 | 27194 |
+| `kiểm tra sự kiện.vi` (cold) | 31582 | 33283 |
+| `kiểm tra chuỗi nền tăng.vi` (warm) | 30765 | 27194 |
 | **Tổng** | **62347** | **60477** |
 
 Lượt warm có 93 cache hits, 1 cache miss; thời gian `source.graph` giảm từ
@@ -433,7 +433,7 @@ trả về; không ghép qua điểm vào của nhánh khác. ARM64 giữ các f
 W19..W28; frame lớn và đối số stack theo đúng ABI macOS/Linux/Win64.
 
 Một lượt A/B cục bộ trên macOS ARM64, cùng native compiler, cùng fixture
-`kiem_tra_package_modules.vi`, cache executable tắt, bật cả hai profiler:
+`kiểm tra gói mô đun.vi`, cache executable tắt, bật cả hai profiler:
 
 | Công đoạn | Qua byte encoder | ASM trực tiếp |
 | --- | ---: | ---: |
@@ -456,7 +456,7 @@ tiếp với đường byte encoder; cache cold/warm được so riêng cho cả
 
 ### Mở rộng trực tiếp tới các bộ chọn và hàm chuyên biệt
 
-Lượt đo thêm trên `kiem_tra_native_control_flow.vi` với `--compiler=vpp`,
+Lượt đo thêm trên `kiểm tra bản địa điều khiển luồng.vi` với `--compiler=vpp`,
 `VPP_NATIVE_NO_CACHE=1`, cùng binary và host macOS ARM64. Hai chế độ cho
 stdout giống nhau và exit 0. Số liệu **một lần mỗi chế độ** (chưa phải median):
 
@@ -498,8 +498,8 @@ nhau. Các số dưới là **median wall time của toàn lượt biên dịch 
 
 | Fixture | Số lượt mỗi chế độ | Byte encoder (`ASM_DIRECT=0`) | ASM trực tiếp (`ASM_DIRECT=1`) | Giảm wall time |
 | --- | ---: | ---: | ---: | ---: |
-| `kiem_tra_native_control_flow.vi` | 5 | 1,323 s | 1,236 s | 6,6% |
-| `kiem_tra_package_modules.vi` | 3 | 29,577 s | 22,412 s | 24,2% |
+| `kiểm tra bản địa điều khiển luồng.vi` | 5 | 1,323 s | 1,236 s | 6,6% |
+| `kiểm tra gói mô đun.vi` | 3 | 29,577 s | 22,412 s | 24,2% |
 
 Kết quả này đánh giá **toàn bộ backend ASM trực tiếp** so với byte encoder,
 không tách riêng đóng góp của tối ưu leaf. Lượt CI mới trên Linux/Windows
@@ -527,7 +527,7 @@ trên Linux/Windows. Chi tiết: `docs/native-aot-direct-link.md`.
 
 ### Source-index FAST-HIT: điều tra ngày 2026-11-11
 
-Khi chạy `kiem_tra_stdlib_tinh_toan.vi` với `VPP_AOT_EXECUTABLE_CACHE_DIR`
+Khi chạy `kiểm tra thư viện chuẩn tính toán.vi` với `VPP_AOT_EXECUTABLE_CACHE_DIR`
 và `VPP_AOT_CACHE_TIMING_FILE` trên macOS ARM64, đường FAST-HIT từng tốn
 **16,46 giây** mặc dù không gọi assembler/linker. Source-index v3 chứa
 352 bản ghi (94 tệp, 258 đường import vắng), dung lượng khoảng 26 KiB.
@@ -708,7 +708,7 @@ thời gian trên không phải phép đo A/B và không chứng minh mức gi�
 
 Ca `kiem_tra_goi_thoi_gian` lỗi `error=22 opcode=178` cả khi gom module
 và khi build độc lập (48,62 s). `OP_VM_MACHINE_TIME_LOCAL` có khai báo
-arity trong `gói/máy ảo/host ABI.vi`, nhưng dispatch hiện đi từ opcode 177
+arity trong `gói/máy ảo/giao diện nhị phân máy chủ.vi`, nhưng dispatch hiện đi từ opcode 177
 sang 179, bỏ qua 178 và rơi vào `vm_error(22)`. Không thay golden hoặc
 chuyển ca này sang pending để che lỗi runtime.
 

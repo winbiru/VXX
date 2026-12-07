@@ -83,7 +83,7 @@ if(NOT intrinsic_opcodes STREQUAL aot_opcodes)
 endif()
 
 # The VM has independent numeric IDs and arities; compare both, not only names.
-file(STRINGS "${VPP_ROOT}/gói/máy ảo/host ABI.vi" host_rows
+file(STRINGS "${VPP_ROOT}/gói/máy ảo/giao diện nhị phân máy chủ.vi" host_rows
     REGEX "// OP_" ENCODING UTF-8)
 set(host_opcodes)
 foreach(row IN LISTS host_rows)

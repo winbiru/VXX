@@ -1,0 +1,165 @@
+nhập hằng.trường dữ liệu.*;
+nhập hằng.đơn hàng.*;
+nhập lõi;
+nhập mã đơn hàng;
+nhập ..miền.đơn hàng.*;
+
+lớp công khai Dịch Vụ Đơn Hàng {
+    hàm khởi tạo(kho sản phẩm, kho đơn hàng) {
+        mình.kho sản phẩm = kho sản phẩm;
+        mình.kho đơn hàng = kho đơn hàng;
+    }
+
+    hàm tất cả() {
+        kho = mình.kho đơn hàng;
+        danh sách = kho.tất cả();
+        kết quả = [];
+        lặp(i = 0; i < độ dài(danh sách); i = i + 1) {
+            đơn = danh sách[i];
+            thêm(kết quả, đơn.thành bản đồ());
+        };
+        trả về kết quả;
+    }
+
+    hàm tìm theo mã(mã định danh) {
+        kho = mình.kho đơn hàng;
+        đơn = kho.tìm theo mã(mã định danh);
+        nếu (đơn == rỗng) {
+            ném "Dịch vụ đơn hàng: không tìm thấy " + mã định danh;
+        };
+        trả về đơn;
+    }
+
+    hàm chi tiết(mã định danh) {
+        đơn = mình.tìm theo mã(mã định danh);
+        trả về đơn.thành bản đồ();
+    }
+
+    hàm gom số lượng(các mục) {
+        nếu (độ dài(các mục) == 0) {
+            ném "Dịch vụ đơn hàng: danh sách sản phẩm rỗng";
+        };
+        tổng theo mã = {};
+        lặp(i = 0; i < độ dài(các mục); i = i + 1) {
+            mục = các mục[i];
+            mã = lấy từ điển(mục, KHÓA MÃ SẢN PHẨM, "");
+            số lượng = lấy từ điển(mục, KHÓA SỐ LƯỢNG, 0);
+            nếu (mã == "") {
+                ném "Dịch vụ đơn hàng: thiếu maSanPham";
+            };
+            nếu (số lượng <= 0) {
+                ném "Dịch vụ đơn hàng: soLuong phải lớn hơn 0";
+            };
+            hiện tại = lấy từ điển(tổng theo mã, mã, 0);
+            đặt từ điển(tổng theo mã, mã, hiện tại + số lượng);
+        };
+        trả về tổng theo mã;
+    }
+
+
+    hàm sao lưu sản phẩm(các sản phẩm) {
+        kết quả = [];
+        lặp(i = 0; i < độ dài(các sản phẩm); i = i + 1) {
+            sản phẩm = các sản phẩm[i];
+            thêm(kết quả, {
+                KHÓA MÃ ĐỊNH DANH: sản phẩm.mã định danh,
+                KHÓA TỒN KHO: sản phẩm.tồn kho,
+                KHÓA ĐÃ BÁN: sản phẩm.đã bán,
+                KHÓA PHIÊN BẢN: sản phẩm.phiên bản
+            });
+        };
+        trả về kết quả;
+    }
+
+    hàm khôi phục sản phẩm(bản sao trạng thái) {
+        kho sản phẩm = mình.kho sản phẩm;
+        lặp(i = 0; i < độ dài(bản sao trạng thái); i = i + 1) {
+            trạngThái = bản sao trạng thái[i];
+            mã định danh = lấy từ điển(trạngThái, KHÓA MÃ ĐỊNH DANH, "");
+            sản phẩm = kho sản phẩm.tìm theo mã(mã định danh);
+            nếu (sản phẩm != rỗng) {
+                sản phẩm.tồn kho = lấy từ điển(trạngThái, KHÓA TỒN KHO, sản phẩm.tồn kho);
+                sản phẩm.đã bán = lấy từ điển(trạngThái, KHÓA ĐÃ BÁN, sản phẩm.đã bán);
+                sản phẩm.phiên bản = lấy từ điển(trạngThái, KHÓA PHIÊN BẢN, sản phẩm.phiên bản);
+                kho sản phẩm.lưu(sản phẩm);
+            };
+        };
+        trả về đúng;
+    }
+
+    hàm đặt hàng(khách hàng, các mục) {
+        nếu (khách hàng == "") {
+            ném "Dịch vụ đơn hàng: khách hàng không được rỗng";
+        };
+
+        tổng theo mã = mình.gom số lượng(các mục);
+        các mã = khóa từ điển(tổng theo mã);
+        kho sản phẩm = mình.kho sản phẩm;
+        các sản phẩm = [];
+
+        // Pass 1: chỉ kiểm tra. Chưa thay đổi tồn kho nếu có mục nào sai.
+        lặp(i = 0; i < độ dài(các mã); i = i + 1) {
+            mã = các mã[i];
+            số lượng = lấy từ điển(tổng theo mã, mã, 0);
+            sản phẩm = kho sản phẩm.tìm theo mã(mã);
+            nếu (sản phẩm == rỗng) {
+                ném "Dịch vụ đơn hàng: sản phẩm không tồn tại: " + mã;
+            };
+            nếu (!sản phẩm.còn hàng(số lượng)) {
+                ném "Dịch vụ đơn hàng: không đủ tồn kho cho " + mã;
+            };
+            thêm(các sản phẩm, sản phẩm);
+        };
+
+        bản sao trạng thái = mình.sao lưu sản phẩm(các sản phẩm);
+        thử {
+            // Pass 2: tạo dòng đơn và persist tồn kho.
+            các dòng = [];
+            lặp(i = 0; i < độ dài(các sản phẩm); i = i + 1) {
+                sản phẩm = các sản phẩm[i];
+                số lượng = lấy từ điển(tổng theo mã, sản phẩm.mã định danh, 0);
+                dòng = Dòng Đơn Hàng(sản phẩm.mã định danh, sản phẩm.tên, sản phẩm.giá, số lượng);
+                dòng.kiểm tra hợp lệ();
+                thêm(các dòng, dòng);
+                sản phẩm.xuất kho(số lượng);
+                kho sản phẩm.lưu(sản phẩm);
+            };
+
+            kho đơn hàng = mình.kho đơn hàng;
+            mã đơn = tạo mã hóa đơn(kho đơn hàng.số lượng() + 1);
+            đơn = Đơn Hàng(mã đơn, khách hàng, các dòng, ĐƠN MỚI);
+            đơn.kiểm tra hợp lệ();
+            đơn.xác nhận();
+            kho đơn hàng.tạo mới(đơn);
+            trả về đơn;
+        } bắt lỗi (e) {
+            mình.khôi phục sản phẩm(bản sao trạng thái);
+            ném e;
+        }
+    }
+
+    hàm hủy(mã định danh) {
+        kho đơn hàng = mình.kho đơn hàng;
+        kho sản phẩm = mình.kho sản phẩm;
+        đơn = mình.tìm theo mã(mã định danh);
+        đơn.hủy();
+
+        các dòng = đơn.các dòng;
+        lặp(i = 0; i < độ dài(các dòng); i = i + 1) {
+            dòng = các dòng[i];
+            sản phẩm = kho sản phẩm.tìm theo mã(dòng.mã sản phẩm);
+            nếu (sản phẩm == rỗng) {
+                ném "Dịch vụ đơn hàng: không thể hoàn kho sản phẩm " + dòng.mã sản phẩm;
+            };
+            sản phẩm.hoàn kho(dòng.số lượng);
+            kho sản phẩm.lưu(sản phẩm);
+        };
+
+        kho đơn hàng.lưu(đơn);
+        trả về đơn;
+    }
+};
+
+hàm công khai tạo dịch vụ đơn hàng(kho sản phẩm, kho đơn hàng) {
+    trả về Dịch Vụ Đơn Hàng(kho sản phẩm, kho đơn hàng);
+};

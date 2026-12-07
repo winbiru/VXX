@@ -74,7 +74,7 @@ TLS provider và runtime C++ của toàn dự án chưa được loại bỏ b�
 
 ## Kiểm chứng
 
-`kiem_tra_stdio_vpp.vi` kiểm tra dữ liệu nhị phân, flush visibility, biên đệm,
+`kiểm tra vào ra chuẩn VPP.vi` kiểm tra dữ liệu nhị phân, flush visibility, biên đệm,
 seek tương đối sau read-ahead, EOF/reset, append sau seek, i64, validation và
 đóng. Runner chạy trên interpreter/JIT; installed native smoke kiểm tra AOT.
 `vpp-file-io-hardening` kiểm tra capability/descriptor, ownership token, extent,

@@ -1,0 +1,21 @@
+lớp Counter {
+    hàm gán giá trị(value) {
+        mình.value = value;
+    }
+
+    hàm lấy giá trị() {
+        trả về mình.value;
+    }
+
+    hàm tăng giá trị(delta) {
+        mình.gán giá trị(mình.lấy giá trị() + delta);
+        trả về mình.lấy giá trị();
+    }
+};
+
+hàm chính() {
+    c = Counter();
+    c.gán giá trị(7);
+    in c.lấy giá trị();
+    in c.tăng giá trị(5);
+};

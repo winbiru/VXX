@@ -57,7 +57,7 @@ Ngày 30/10/2026, runner/comparator Python đã được gỡ theo yêu cầu.
 Comparator thống kê đã được thay bằng V++, có self-test interpreter/native
 và CLI exit 0/1/2/3. Từ 31/10/2026, runner hai revision
 `scripts/quality/run_benchmark_gate.sh`, collector V++
-`scripts/quality/collect_benchmark_gate.vi` và workflow PR
+`scripts/quality/thu thập đánh giá hiệu năng.vi` và workflow PR
 `.github/workflows/benchmark-regression.yml` đã được thêm vào mã nguồn.
 Smoke trên macOS với `0f77c43`/`f89c2c9` và `vm_verify` (10 mẫu) PASS,
 nhưng hash hai binary trùng nhau nên chỉ kiểm chứng pipeline. GC 40 mẫu

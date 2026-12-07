@@ -1,0 +1,12 @@
+// Mô hình hóa một hóa đơn cửa hàng với ba thành phần giá cơ bản.
+lớp công khai Hóa Đơn {
+    hàm khởi tạo(tạm tính, phí vận chuyển, giảm giá) {
+        mình.tạm tính = tạm tính;
+        mình.phí vận chuyển = phí vận chuyển;
+        mình.giảm giá = giảm giá;
+    }
+
+    hàm tổng thanh toán() {
+        trả về mình.tạm tính + mình.phí vận chuyển - mình.giảm giá;
+    }
+}

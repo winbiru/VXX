@@ -18,7 +18,7 @@ lớp công khai Bộ Tách Bản Ghi TLS VPP {
         nếu (mình.hỏng) { ném "TLS: record parser closed"; };
         thử {
             keys = mình.khóa;
-            keys.bytes(chunk, 1048576);
+            keys.kiểm tra danh sách byte(chunk, 1048576);
             input = keys.nối(mình.đệm, chunk);
             records = []; at = 0; n = độ dài(input);
             khi (n - at >= 5) {
@@ -75,7 +75,7 @@ lớp công khai Bộ Tách Bắt Tay TLS VPP {
         nếu (mình.hỏng) { ném "TLS: handshake parser closed"; };
         thử {
             keys = mình.khóa;
-            keys.bytes(chunk, 1048576);
+            keys.kiểm tra danh sách byte(chunk, 1048576);
             input = keys.nối(mình.đệm, chunk);
             messages = []; at = 0; n = độ dài(input);
             khi (n - at >= 4) {

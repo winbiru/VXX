@@ -9,7 +9,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'benchmark/native_jit_hot.vi'
+SOURCE = ROOT / 'benchmark/biên dịch tức thời.vi'
 
 
 def main():
@@ -43,7 +43,7 @@ def main():
             if mode == 'baseline' and result.stderr:
                 raise RuntimeError(f'baseline emitted diagnostics: {result.stderr!r}')
             if mode == 'tiered' and not re.search(
-                    r'^VPP_JIT_PROFILE fn=\d+ name=hot_add calls=500064 i32=500064 compiled=1 hits=500033$',
+                    r'^VPP_JIT_PROFILE fn=\d+ name=cộng thường dùng calls=500064 i32=500064 compiled=1 hits=500033$',
                     result.stderr, re.MULTILINE):
                 raise RuntimeError(f'tiered leaf was not exercised: {result.stderr!r}')
             samples[mode].extend(times)

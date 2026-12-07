@@ -14,7 +14,7 @@ nhập định dạng elf 64.*;
 nhập nạp mô đun.*;
 nhập biên dịch mô đun.*;
 nhập bộ nhớ đệm.*;
-nhập assembler.*;
+nhập trình hợp dịch.*;
 nhập trình xuất đối tượng.*;
 nhập nền tảng linux.*;
 nhập trình điều khiển.*;

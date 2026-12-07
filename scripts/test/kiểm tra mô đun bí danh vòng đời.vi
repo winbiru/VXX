@@ -1,0 +1,7 @@
+// Alias namespace vẫn resolve imported function trong semantic pass,
+// đồng thời runtime initializer của module chạy trước main.
+nhập modules.vòng đời lá.* như mô đun lá;
+
+hàm chính() {
+    in mô đun lá.giá trị lá();
+};

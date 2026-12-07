@@ -80,10 +80,10 @@ không còn cần cờ `VPP_WINDOWS_PROCESS_FFI`; fixture dùng `cmd.exe` thay `
 | System public | POSIX dùng FFI cho env, PID/PPID, UID/GID, sleep/EINTR, monotonic/realtime/local clock và DST, entropy, tồn tại/phân loại tệp/thư mục, liệt kê, tạo/xóa đường dẫn, DNS và phân giải địa chỉ kết nối; năm API đọc/ghi/ghi nối tệp điều phối chunk/EOF/partial write/close từ V++ qua stdio; TCP/UDP dùng V++/FFI mặc định trên POSIX và Windows; TLS client POSIX qua binding theo capability/token VM, trong đó TLS handshake và mật mã chạy qua adapter provider đã kiểm chứng; `chạy tiến trình` dựng argv/env, multiplex hai pipe và dọn dẹp trong V++ qua FFI cả POSIX/Windows | Provider TLS POSIX vẫn là native (SecureTransport/OpenSSL), chưa có integration xác minh server/chứng chỉ với fixture TLS độc lập; worker/scheduler, socket/process FFI cần xác nhận trên Windows, Windows TLS vẫn native; spawn POSIX và Win32 vẫn cần adapter C++ cho ABI/OS; chưa có CI đa nền tảng |
 | Đa nền tảng | macOS POSIX chạy thực tế; Windows đã có FFI adapter cho env, sleep, file, clock, entropy, process, thư mục, metadata, DNS resolver và socket TCP/UDP (public `.vi` mặc định); CMake yêu cầu `libffi`/pkg-config trên POSIX; hai handler DNS C++ đã gỡ và opcode DNS cũ bị chặn trên cả hai OS | Windows FFI chưa được kiểm chứng đầy đủ bằng CI; rollback TCP/UDP và Schannel Windows còn native; Linux và toàn bộ matrix ABI chưa được chứng minh cho tới khi runner thực thi thành công |
 
-Kiểm thử: `scripts/test/kiem_tra_ffi_moi_truong.vi` (fixture biến môi trường
-deterministic qua `run_tests.sh`), `scripts/test/kiem_tra_ffi_tien_trinh.vi`
+Kiểm thử: `scripts/test/kiểm tra giao diện hàm ngoại môi trường.vi` (fixture biến môi trường
+deterministic qua `run_tests.sh`), `scripts/test/kiểm tra giao diện hàm ngoại tiến trình.vi`
 (PID dương, giữ nguyên trong tiến trình, đúng kiểu),
-`scripts/test/kiem_tra_ffi_ngu.vi` (0 ms, 2 ms, 1001 ms và đối số lỗi),
+`scripts/test/kiểm tra giao diện hàm ngoại ngủ.vi` (0 ms, 2 ms, 1001 ms và đối số lỗi),
 `vpp-runtime-p0-hardening` (quyền riêng cho `getpid`/`getppid`, symbol, chữ
 ký ABI, interpreter/JIT),
 và `vpp-rc-internal-hardening`
@@ -93,8 +93,8 @@ và `vpp-rc-internal-hardening`
 roundtrip biên `INT64_MIN`/`INT64_MAX`/`UINT64_MAX`/`UINT32_MAX` thực tế và
 từ chối làm tròn sang `f64`.
 Build macOS và CTest đầy đủ ngày 2026-10-08 đạt **4/4 PASS**, gồm ca tích hợp
-`kiem_tra_ffi_ngu.vi` chạy `0`, `2` và `1001` mili giây, cùng kiểm thử
-`kiem_tra_ffi_tien_trinh.vi` đọc PID cha trên POSIX. Bộ CTest đã chạy lại
+`kiểm tra giao diện hàm ngoại ngủ.vi` chạy `0`, `2` và `1001` mili giây, cùng kiểm thử
+`kiểm tra giao diện hàm ngoại tiến trình.vi` đọc PID cha trên POSIX. Bộ CTest đã chạy lại
 sau khi thêm `system.process.parent_id`: **4/4 PASS**.
 
 UTC trên POSIX và Windows đã chuyển qua FFI realtime với quyền
@@ -102,7 +102,7 @@ UTC trên POSIX và Windows đã chuyển qua FFI realtime với quyền
 clock đã kiểm chứng, khóa clock ID và wire format 16 byte (Windows dùng
 `GetSystemTimeAsFileTime` trong adapter). V++ giải
 mã `tv_sec` có dấu, đổi epoch thành Gregorian proleptic năm 0000..9999,
-và trả ISO-8601. `kiem_tra_ffi_utc.vi` kiểm thử mốc âm, năm nhuận, 2038,
+và trả ISO-8601. `kiểm tra giao diện hàm ngoại UTC.vi` kiểm thử mốc âm, năm nhuận, 2038,
 biên thời gian và lời gọi clock thực. Local clock trên POSIX dùng cùng
 snapshot epoch qua `localtime_r(c_đệm_vào,c_đệm_ra):c_cờ_con_trỏ` quyền
 `system.time.local`. Runtime xác nhận layout `struct tm`/LP64/little-endian,
@@ -176,7 +176,7 @@ token được đóng cả khi hết kết quả hoặc có lỗi. Adapter này 
 `addrinfo**`/`sockaddr` chưa được biểu diễn tổng quát; không tuyên bố là
 `libffi` hỗ trợ cấu trúc đó. Runtime hardening kiểm tra quyền, chữ ký, input
 lỗi, token giả/đã đóng/khác VM, IPv4/IPv6, EOF và cleanup. Test
-`kiem_tra_ffi_dns.vi` chạy trong gate `VPP_STRICT_SYSTEM_FFI_POSIX=1` trên
+`kiểm tra giao diện hàm ngoại DNS.vi` chạy trong gate `VPP_STRICT_SYSTEM_FFI_POSIX=1` trên
 POSIX và được thêm vào suite Windows interpreter/JIT (chưa xác nhận kết quả).
 
 Socket TCP/UDP POSIX và Windows đã có adapter `socket_connect/listen/accept/timeout/kind`
@@ -186,10 +186,10 @@ V++ giữ vòng partial-send, timeout sau connect/accept và quy tắc một dat
 Token socket không tồn tại/đã đóng thuộc lỗi thao tác công khai và ném
 `LanguageException` bắt được trong V++; kiểm tra capability, chữ ký ABI và
 buffer extent không hợp lệ tiếp tục bị từ chối ở tầng VM.
-`kiem_tra_ffi_socket_loi.vi` kiểm tra 10 trường hợp lỗi không yêu cầu
+`kiểm tra giao diện hàm ngoại ổ cắm lỗi.vi` kiểm tra 10 trường hợp lỗi không yêu cầu
 quyền tạo/bind socket trên cả interpreter/JIT; Windows runner cũng chạy fixture.
 Strict POSIX chặn opcode socket cũ, kiểm thử negative cho cả interpreter/JIT;
-`kiem_tra_ffi_socket.vi` chạy TCP/UDP qua localhost khi runner cho phép bind;
+`kiểm tra giao diện hàm ngoại ổ cắm.vi` chạy TCP/UDP qua localhost khi runner cho phép bind;
 Windows runner ép `VPP_WINDOWS_SOCKET_FFI=1` và chạy đối chiếu legacy với
 `VPP_WINDOWS_SOCKET_FFI=0`, cả interpreter/JIT, nhưng chưa xác minh trên máy Windows.
 HTTP fixture chạy với strict gate để kiểm tra cả `listen/accept/recv/send` của
@@ -220,7 +220,7 @@ của VM khác, thay argv/env sau start và khởi chạy lần hai; VM reset s�
 và reap child chưa kết thúc. Adapter C++ vẫn cần thiết để dựng `argv**`/`envp**`,
 file actions của `posix_spawnp` và quản lý descriptor POSIX khi generic FFI
 chưa biểu diễn các cấu trúc đó. Strict POSIX cấm `tien_trinh_chay_vm`, còn
-Windows process dùng FFI như POSIX. Fixture `kiem_tra_ffi_process_spawn.vi`
+Windows process dùng FFI như POSIX. Fixture `kiểm tra giao diện hàm ngoại tạo tiến trình.vi`
 kiểm tra nonzero exit, stdout/stderr, argv literal, env riêng child, binary,
 spawn thất bại, timeout/cancel và hai pipe mỗi pipe 73728 byte trên interpreter/JIT.
 
@@ -749,7 +749,7 @@ V++ gửi dòng lệnh đã escape qua adapter `system.process.command_line`
 kiểm tra độ dài và gọi `CreateProcessW`. POSIX `arg` vẫn nhận argv nguyên
 văn. Trên Windows, binding nội bộ `arg` được thay bằng `command_line`, còn
 API công khai `chạy tiến trình` giữ nguyên. Test quoting thuần V++ ở
-`kiem_tra_process_quote_windows.vi` chạy interpreter/JIT mọi nền tảng;
+`kiểm tra trích dẫn lệnh tiến trình Windows.vi` chạy interpreter/JIT mọi nền tảng;
 thực thi spawn Win32 vẫn chờ gate CI Windows.
 
 Hồi quy timeout phải tách hai hợp đồng: deadline của `chạy tiến trình()` có thể

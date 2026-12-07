@@ -2,7 +2,7 @@
 
 Benchmark so sánh **hai bản Git đã commit** bằng hai binary Release được build
 riêng, trên **cùng host**, cùng benchmark harness. Runner thu mẫu bằng V++ và
-dùng comparator V++ trong `gói/kiểm thử/so sánh benchmark.vi`.
+dùng comparator V++ trong `gói/kiểm thử/so sánh hiệu năng.vi`.
 Runner lấy năm tệp harness từ commit candidate và dùng cùng nội dung đó để
 build cả hai revision. Baseline vẫn giữ mã compiler/runtime của chính nó,
 kể cả khi baseline còn dùng harness-v2 và candidate đã chuyển sang harness-v3.

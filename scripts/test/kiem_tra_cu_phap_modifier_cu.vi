@@ -1,9 +1,0 @@
-lớp Toan {
-    hàm công khai tinh(a, b) {
-        trả về a + b;
-    };
-};
-
-hàm chính() {
-    in Toan.tinh(2, 3);
-};

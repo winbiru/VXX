@@ -1,0 +1,271 @@
+nhập gói.hằng.hằng số hiệu năng.*;
+// Same-host benchmark evidence validation and statistical decisions in V++.
+nhập gói.bộ sưu tập.từ điển.có khóa;
+nhập gói.bộ sưu tập.từ điển.khóa từ điển;
+nhập gói.bộ sưu tập.danh sách.thêm;
+nhập gói.bộ sưu tập.danh sách.sắp xếp;
+nhập gói.lõi.toán học.trị tuyệt đối;
+nhập gói.lõi.toán học.làm tròn xuống;
+nhập gói.lõi.toán học.làm tròn;
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.dữ liệu.json.json.json phân tích;
+nhập gói.dữ liệu.json.json.json phân tích với boolean;
+
+lớp riêng tư Giá Trị Luận Lý Hiệu Năng {
+    hàm công khai khởi tạo(value) { mình.value = value; };
+    hàm công khai giá trị boolean() { trả về mình.value; };
+};
+hàm riêng tư tạo giá trị luận lý(value) { trả về Giá Trị Luận Lý Hiệu Năng(value); };
+hàm công khai phân tích báo cáo hiệu năng(text) {
+    trả về json phân tích với boolean(text, tạo giá trị luận lý);
+};
+
+hàm riêng tư xác thực hiệu năng(ok, message) {
+    nếu (!ok) { ném "INVALID: " + message; };
+};
+hàm riêng tư kiểm tra số(value, positive = sai) {
+    kind = loại của(value);
+    xác thực hiệu năng(kind == "số nguyên" || kind == "số thực", "numeric value required");
+    xác thực hiệu năng(value == value && value - value == 0, "non-finite number");
+    nếu (positive) { xác thực hiệu năng(value > 0, "positive number required"); }
+    hoặc { xác thực hiệu năng(value >= 0, "negative number"); };
+    trả về value;
+};
+hàm riêng tư so sánh sâu(a, b) {
+    kind = loại của(a);
+    nếu (kind != loại của(b)) { trả về sai; };
+    nếu (kind == "từ điển") {
+        keys = khóa từ điển(a);
+        nếu (độ dài(keys) != độ dài(khóa từ điển(b))) { trả về sai; };
+        lặp(i = 0; i < độ dài(keys); i++) {
+            nếu (!có khóa(b, keys[i])) { trả về sai; };
+            nếu (!so sánh sâu(a[keys[i]], b[keys[i]])) { trả về sai; };
+        };
+        trả về đúng;
+    };
+    nếu (kind == "danh sách") {
+        nếu (độ dài(a) != độ dài(b)) { trả về sai; };
+        lặp(i = 0; i < độ dài(a); i++) { nếu (!so sánh sâu(a[i], b[i])) { trả về sai; }; };
+        trả về đúng;
+    };
+    nếu (kind == "đối tượng") { trả về a.giá trị boolean() == b.giá trị boolean(); };
+    trả về a == b;
+};
+hàm riêng tư chứa đoạn(text, token) {
+    lặp(i = 0; i + độ dài(token) <= độ dài(text); i++) {
+        same = đúng;
+        lặp(j = 0; j < độ dài(token); j++) { nếu (text[i + j] != token[j]) { same = sai; }; };
+        nếu (same) { trả về đúng; };
+    };
+    trả về sai;
+};
+hàm riêng tư kiểm tra cờ(text) {
+    xác thực hiệu năng(loại của(text) == "chuỗi", "flags must be text");
+    bytes = chuỗi thành byte máy ảo(text);
+    lặp(i = 0; i < độ dài(bytes); i++) {
+        nếu (bytes[i] >= 65 && bytes[i] <= 90) { bytes[i] = bytes[i] + 32; };
+    };
+    lower = chuỗi từ byte máy ảo(bytes);
+    tokens = ["sanitize", "coverage", "-pg", "profile"];
+    lặp(i = 0; i < độ dài(tokens); i++) {
+        xác thực hiệu năng(!chứa đoạn(lower, tokens[i]), "instrumented build");
+    };
+};
+hàm công khai phân vị hiệu năng(values, fraction = 0.95) {
+    xác thực hiệu năng(loại của(values) == "danh sách", "percentile requires list");
+    xác thực hiệu năng(độ dài(values) > 0, "empty percentile");
+    kiểm tra số(fraction);
+    xác thực hiệu năng(fraction <= 1, "percentile fraction");
+    ordered = [];
+    lặp(i = 0; i < độ dài(values); i++) {
+        kiểm tra số(values[i]);
+        máy ảo thêm cuối danh sách(ordered, values[i]);
+    };
+    sắp xếp(ordered);
+    position = (độ dài(ordered) - 1) * fraction;
+    low = làm tròn xuống(position);
+    high = low;
+    nếu (low < position) { high += 1; };
+    trả về ordered[low] + (ordered[high] - ordered[low]) * (position - low);
+};
+hàm riêng tư mô tả mẫu(values) {
+    median = phân vị hiệu năng(values, 0.5);
+    deviations = [];
+    minimum = values[0]; maximum = values[0];
+    lặp(i = 0; i < độ dài(values); i++) {
+        máy ảo thêm cuối danh sách(deviations, trị tuyệt đối(values[i] - median));
+        nếu (values[i] < minimum) { minimum = values[i]; };
+        nếu (values[i] > maximum) { maximum = values[i]; };
+    };
+    mad = phân vị hiệu năng(deviations, 0.5);
+    noise = 0;
+    nếu (median != 0) { noise = mad / median; };
+    trả về {BENCHMARK_KHÓA_TRUNG_VỊ: median, "p95": phân vị hiệu năng(values), "mad": mad,
+        BENCHMARK_KHÓA_MAD_TRÊN_TRUNG_VỊ: noise, "min": minimum, "max": maximum, "samples": độ dài(values)};
+};
+hàm riêng tư là phép thử thu gom(name) {
+    nếu (độ dài(name) < 9) { trả về sai; };
+    prefix = "";
+    lặp(i = 0; i < 9; i++) { prefix += name[i]; };
+    trả về prefix == "gc_burst_";
+};
+hàm công khai so sánh hiệu năng(report) {
+    xác thực hiệu năng(loại của(report) == "từ điển", "report must be object");
+    xác thực hiệu năng(report["schema"] == 1, "report schema");
+    xác thực hiệu năng(report["protocol"] == "alternating-independent-processes-v1", "sampling protocol");
+    xác thực hiệu năng(độ dài(khóa từ điển(report["system"])) > 0, "missing host metadata");
+    xác thực hiệu năng(độ dài(khóa từ điển(report["environment"])) > 0, "missing environment");
+    xác thực hiệu năng(loại của(report["harness_sha256"]) == "chuỗi", "harness fingerprint");
+    xác thực hiệu năng(report["harness_sha256"] != "", "empty harness fingerprint");
+    budget = report[BENCHMARK_KHÓA_NGÂN_SÁCH];
+    fields = ["time", "rss", BENCHMARK_KHÓA_GC_P95, "allocations", BENCHMARK_KHÓA_NHIỄU];
+    lặp(i = 0; i < độ dài(fields); i++) { kiểm tra số(budget[fields[i]], đúng); };
+    count = report["sample_count"]; warmups = report["warmup_count"];
+    xác thực hiệu năng(loại của(count) == "số nguyên" && count >= 10, "need 10 independent samples");
+    xác thực hiệu năng(loại của(warmups) == "số nguyên" && warmups >= 3, "need 3 warmups");
+    sides = [BENCHMARK_BẢN_CƠ_SỞ, BENCHMARK_BẢN_ỨNG_VIÊN];
+    builds = report["builds"];
+    lặp(i = 0; i < 2; i++) {
+        side = sides[i]; source = report["sources"][side]; build = builds[side];
+        keys = ["commit", "snapshot_sha256"];
+        lặp(j = 0; j < 2; j++) {
+            xác thực hiệu năng(loại của(source[keys[j]]) == "chuỗi", "source identity");
+            xác thực hiệu năng(source[keys[j]] != "", "empty source identity");
+        };
+        xác thực hiệu năng(loại của(build["binary_sha256"]) == "chuỗi", "binary identity");
+        xác thực hiệu năng(build["binary_sha256"] != "", "empty binary identity");
+        xác thực hiệu năng(build[BENCHMARK_KHÓA_META]["build"] == "Release" && build[BENCHMARK_KHÓA_META]["coverage"] == "OFF", "build configuration");
+        kiểm tra cờ(build[BENCHMARK_KHÓA_META]["flags"]);
+        cmake = build[BENCHMARK_KHÓA_CMAKE]; keys = khóa từ điển(cmake);
+        lặp(j = 0; j < độ dài(keys); j++) {
+            nếu (chứa đoạn(keys[j], "FLAGS")) { kiểm tra cờ(cmake[keys[j]]); };
+        };
+    };
+    xác thực hiệu năng(so sánh sâu(builds[BENCHMARK_BẢN_CƠ_SỞ][BENCHMARK_KHÓA_META], builds[BENCHMARK_BẢN_ỨNG_VIÊN][BENCHMARK_KHÓA_META]), "metadata mismatch");
+    xác thực hiệu năng(so sánh sâu(builds[BENCHMARK_BẢN_CƠ_SỞ][BENCHMARK_KHÓA_CMAKE], builds[BENCHMARK_BẢN_ỨNG_VIÊN][BENCHMARK_KHÓA_CMAKE]), "CMake mismatch");
+    plan = report["plan"];
+    xác thực hiệu năng(loại của(plan) == "danh sách", "case plan must be list");
+    xác thực hiệu năng(độ dài(plan) > 0, "empty case plan");
+    groups = {}; iterations = {}; checksums = {}; seen = {};
+    lặp(i = 0; i < độ dài(plan); i++) {
+        name = plan[i][BENCHMARK_KHÓA_CA];
+        xác thực hiệu năng(loại của(name) == "chuỗi" && name != "", "case name");
+        xác thực hiệu năng(!có khóa(iterations, name), "duplicate case plan");
+        n = plan[i]["iterations"];
+        xác thực hiệu năng(loại của(n) == "số nguyên" && n > 0, "iteration plan");
+        iterations[name] = n;
+        groups[name] = {BENCHMARK_BẢN_CƠ_SỞ: [], BENCHMARK_BẢN_ỨNG_VIÊN: []};
+    };
+    samples = report["samples"];
+    xác thực hiệu năng(loại của(samples) == "danh sách", "samples must be list");
+    lặp(i = 0; i < độ dài(samples); i++) {
+        sample = samples[i]; side = sample["side"]; phase = sample["phase"];
+        pair = sample["pair"]; record = sample["record"]; name = record[BENCHMARK_KHÓA_CA];
+        xác thực hiệu năng(side == BENCHMARK_BẢN_CƠ_SỞ || side == BENCHMARK_BẢN_ỨNG_VIÊN, "sample side");
+        xác thực hiệu năng(có khóa(iterations, name), "unexpected case");
+        xác thực hiệu năng(phase == "warmup" || phase == "measure", "sample phase");
+        limit = count; nếu (phase == "warmup") { limit = warmups; };
+        xác thực hiệu năng(loại của(pair) == "số nguyên" && pair >= 0 && pair < limit, "sample index");
+        order = pair % 2;
+        nếu (side == BENCHMARK_BẢN_ỨNG_VIÊN) { order = 1 - order; };
+        xác thực hiệu năng(loại của(sample["order"]) == "số nguyên" && sample["order"] == order, "process order");
+        // Nested maps avoid separator collisions in user-provided case names.
+        nếu (!có khóa(seen, name)) { seen[name] = {}; };
+        case seen = seen[name];
+        nếu (!có khóa(case seen, side)) { case seen[side] = {}; };
+        side seen = case seen[side];
+        key = phase + ":" + thành chuỗi(pair);
+        xác thực hiệu năng(!có khóa(side seen, key), "duplicate sample");
+        side seen[key] = đúng;
+        xác thực hiệu năng(record["iterations"] == iterations[name], "iteration mismatch");
+        checksum = kiểm tra số(record["checksum"], đúng);
+        nếu (có khóa(checksums, name)) { xác thực hiệu năng(checksums[name] == checksum, "checksum mismatch"); }
+        hoặc { checksums[name] = checksum; };
+        kiểm tra số(record["ns_per_iteration"], đúng);
+        kiểm tra số(record["peak_rss_bytes"], đúng);
+        nếu (là phép thử thu gom(name)) {
+            gc fields = ["allocation_count", "allocation_bytes", "gc_allocation_count", "gc_allocation_bytes",
+                "managed_allocations", "stack_resize_count", "stack_trim_count", "tracked_after", "swept"];
+            lặp(j = 0; j < độ dài(gc fields); j++) { kiểm tra số(record[gc fields[j]]); };
+            pauses = record["gc_pauses_ns"];
+            xác thực hiệu năng(loại của(pauses) == "danh sách", "GC pauses must be list");
+            xác thực hiệu năng(độ dài(pauses) == iterations[name], "missing GC pauses");
+            lặp(j = 0; j < độ dài(pauses); j++) { kiểm tra số(pauses[j], đúng); };
+            xác thực hiệu năng(record["managed_allocations"] == 1024 && record["swept"] == 1024 && record["tracked_after"] == 1, "GC roots/cycles");
+            nếu (name == "gc_burst_collect_reuse") {
+                xác thực hiệu năng(record["stack_resize_count"] == 0 && record["stack_trim_count"] == 0, "GC capacity thrashing");
+            };
+        };
+        nếu (phase == "measure") { máy ảo thêm cuối danh sách(groups[name][side], record); };
+    };
+    xác thực hiệu năng(độ dài(samples) == độ dài(plan) * 2 * (count + warmups), "missing samples/warmups");
+    results = []; overall = BENCHMARK_KẾT_QUẢ_ĐẠT;
+    lặp(i = 0; i < độ dài(plan); i++) {
+        name = plan[i][BENCHMARK_KHÓA_CA]; group = groups[name];
+        xác thực hiệu năng(độ dài(group[BENCHMARK_BẢN_CƠ_SỞ]) == count && độ dài(group[BENCHMARK_BẢN_ỨNG_VIÊN]) == count, "missing measurements");
+        fields = ["ns_per_iteration", "peak_rss_bytes"];
+        thresholds = [budget["time"], budget["rss"]];
+        nếu (là phép thử thu gom(name)) {
+            extra = ["allocation_count", "allocation_bytes", "gc_allocation_count"];
+            lặp(j = 0; j < 3; j++) {
+                máy ảo thêm cuối danh sách(fields, extra[j]);
+                máy ảo thêm cuối danh sách(thresholds, budget["allocations"]);
+            };
+        };
+        metrics = {}; reasons = []; failed = sai; noisy = sai;
+        lặp(j = 0; j < độ dài(fields); j++) {
+            field = fields[j]; summaries = [];
+            lặp(s = 0; s < 2; s++) {
+                values = [];
+                lặp(k = 0; k < count; k++) { máy ảo thêm cuối danh sách(values, group[sides[s]][k][field]); };
+                máy ảo thêm cuối danh sách(summaries, mô tả mẫu(values));
+            };
+            base = summaries[0]; candidate = summaries[1];
+            delta = rỗng; regression = sai;
+            nếu (base[BENCHMARK_KHÓA_TRUNG_VỊ] == 0) {
+                nếu (candidate[BENCHMARK_KHÓA_TRUNG_VỊ] == 0) { delta = 0; } hoặc { regression = đúng; };
+            } hoặc {
+                delta = candidate[BENCHMARK_KHÓA_TRUNG_VỊ] / base[BENCHMARK_KHÓA_TRUNG_VỊ] - 1;
+                regression = delta > thresholds[j];
+            };
+            metrics[field] = {BENCHMARK_BẢN_CƠ_SỞ: base, BENCHMARK_BẢN_ỨNG_VIÊN: candidate,
+                "change_fraction": delta, BENCHMARK_KHÓA_NGÂN_SÁCH: thresholds[j], "regression": regression};
+            nếu (regression) { failed = đúng; máy ảo thêm cuối danh sách(reasons, field + " exceeds budget"); };
+            nếu (base[BENCHMARK_KHÓA_MAD_TRÊN_TRUNG_VỊ] > budget[BENCHMARK_KHÓA_NHIỄU] || candidate[BENCHMARK_KHÓA_MAD_TRÊN_TRUNG_VỊ] > budget[BENCHMARK_KHÓA_NHIỄU]) {
+                noisy = đúng; máy ảo thêm cuối danh sách(reasons, field + " exceeds noise budget");
+            };
+        };
+        insufficient = sai;
+        nếu (là phép thử thu gom(name)) {
+            summaries = []; tails = [];
+            lặp(s = 0; s < 2; s++) {
+                pooled = []; per process = [];
+                lặp(k = 0; k < count; k++) {
+                    pauses = group[sides[s]][k]["gc_pauses_ns"];
+                    máy ảo thêm cuối danh sách(per process, phân vị hiệu năng(pauses));
+                    lặp(p = 0; p < độ dài(pauses); p++) { máy ảo thêm cuối danh sách(pooled, pauses[p]); };
+                };
+                máy ảo thêm cuối danh sách(summaries, mô tả mẫu(per process));
+                máy ảo thêm cuối danh sách(tails, phân vị hiệu năng(pooled));
+            };
+            delta = tails[1] / tails[0] - 1;
+            regression = delta > budget[BENCHMARK_KHÓA_GC_P95];
+            metrics["gc_pause_p95_ns"] = {BENCHMARK_BẢN_CƠ_SỞ: summaries[0], BENCHMARK_BẢN_ỨNG_VIÊN: summaries[1],
+                "baseline_pooled_p95": tails[0], "candidate_pooled_p95": tails[1],
+                "change_fraction": delta, BENCHMARK_KHÓA_NGÂN_SÁCH: budget[BENCHMARK_KHÓA_GC_P95], "regression": regression};
+            insufficient = count < 40;
+            nếu (insufficient) { máy ảo thêm cuối danh sách(reasons, "GC p95 requires 40 independent processes"); }
+            hoặc nếu (regression) { failed = đúng; máy ảo thêm cuối danh sách(reasons, "GC p95 exceeds budget"); };
+            nếu (summaries[0][BENCHMARK_KHÓA_MAD_TRÊN_TRUNG_VỊ] > budget[BENCHMARK_KHÓA_NHIỄU] || summaries[1][BENCHMARK_KHÓA_MAD_TRÊN_TRUNG_VỊ] > budget[BENCHMARK_KHÓA_NHIỄU]) {
+                noisy = đúng; máy ảo thêm cuối danh sách(reasons, "GC p95 exceeds noise budget");
+            };
+        };
+        status = BENCHMARK_KẾT_QUẢ_ĐẠT;
+        nếu (noisy || insufficient) { status = BENCHMARK_KẾT_QUẢ_CHƯA_KẾT_LUẬN; } hoặc nếu (failed) { status = BENCHMARK_KẾT_QUẢ_TRƯỢT; };
+        nếu (status == BENCHMARK_KẾT_QUẢ_TRƯỢT) { overall = BENCHMARK_KẾT_QUẢ_TRƯỢT; }
+        hoặc nếu (status == BENCHMARK_KẾT_QUẢ_CHƯA_KẾT_LUẬN && overall == BENCHMARK_KẾT_QUẢ_ĐẠT) { overall = BENCHMARK_KẾT_QUẢ_CHƯA_KẾT_LUẬN; };
+        máy ảo thêm cuối danh sách(results, {BENCHMARK_KHÓA_CA: name, "status": status, "reasons": reasons, "metrics": metrics});
+    };
+    trả về {"status": overall, "cases": results};
+};

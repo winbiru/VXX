@@ -143,17 +143,17 @@ ghi đè `đóng()` để giải phóng kết nối và xoá mật khẩu.
 
 ## Kiểm chứng
 
-Kiểm thử hồi quy `scripts/test/kiem_tra_kien_truc_oop_compiler.vi` bao phủ
+Kiểm thử hồi quy `scripts/test/kiểm tra kiến trúc hướng đối tượng trình biên dịch.vi` bao phủ
 truy vấn snapshot, wrapper API, artifact ABI và kế thừa collection. Các test
 logger/DB và bộ kiểm tra pipeline OOP kiểm soát tương thích qua module.
-Kiểm thử `scripts/test/kiem_tra_lop_mo_rong_compiler.vi` bao phủ các lớp mới,
+Kiểm thử `scripts/test/kiểm tra lớp mở rộng trình biên dịch.vi` bao phủ các lớp mới,
 wrapper cũ và kiểm tra dữ liệu artifact sai cấu trúc/phiên bản.
-Kiểm thử `scripts/test/kiem_tra_chi_muc_ast_bo_kiem_thu.vi` kiểm tra thứ tự
+Kiểm thử `scripts/test/kiểm tra chỉ mục cây cú pháp bộ kiểm thử.vi` kiểm tra thứ tự
 chỉ mục AST, thao tác làm mới, truy vấn lặp và báo cáo nhiều ca kiểm thử.
-Kiểm thử `scripts/test/kiem_tra_bo_dang_ky_ham.vi` kiểm tra sổ theo phiên,
+Kiểm thử `scripts/test/kiểm tra bộ đăng ký hàm.vi` kiểm tra sổ theo phiên,
 chuyển qua lại IR/đồ thị, thứ tự Function ID, hoãn StringPool và báo lỗi trùng.
-Kiểm thử `scripts/test/kiem_tra_kien_truc_vi.vi` kiểm tra registry, bí danh và
-target triple; `kiem_tra_native_machine_vi.vi`, `kiem_tra_native_leaf_vi.vi`
+Kiểm thử `scripts/test/kiểm tra kiến trúc Việt.vi` kiểm tra registry, bí danh và
+target triple; `kiểm tra bản địa máy Việt.vi`, `kiểm tra bản địa lá Việt.vi`
 và `kiểm tra object writer.vi` kiểm tra các hàm phát mã và ghi object.
 Chạy `ctest --test-dir build -R '^vpp-opcode-abi$'` để đối chiếu
 bảng opcode V++ với enum ABI C++ sau khi chỉnh bộ sinh.
@@ -193,7 +193,7 @@ Các danh sách trả về là tham chiếu cache; không sửa chúng giữa c�
 Các phương thức cũ `biên dịch từ tố hóa thô(nguồn)` và
 `biên dịch từ tố hóa(nguồn)` vẫn nhận nguồn trực tiếp và không đổi cache phiên.
 Các hàm cùng tên ở cấp mô-đun tạo phiên mới cho mỗi lần gọi.
-Kiểm thử `kiem_tra_tu_vung_oop.vi` bao phủ cache, tách trạng thái, chỉ số UTF-8,
+Kiểm thử `kiểm tra từ vựng hướng đối tượng.vi` bao phủ cache, tách trạng thái, chỉ số UTF-8,
 nguồn rỗng, phục hồi sau lỗi và tương thích các API này trên interpreter/JIT.
 
 `Bộ Hạ IR(nguồn).hạ()`, `Bộ Phát Bytecode(nguồn).phát()` và

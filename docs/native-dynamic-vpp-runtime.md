@@ -1,7 +1,7 @@
 # Runtime động AOT bằng V++/ASM
 
 Đường mới trên **macOS ARM64**, ngày 01/11/2026, cho phép liên kết chương
-trình AOT động với `gói/máy ảo/runtime AOT.vi`. Compiler i32 tự chủ biên dịch
+trình AOT động với `gói/máy ảo/môi trường chạy biên dịch trước.vi`. Compiler i32 tự chủ biên dịch
 runtime này thành object mã máy. Executable chương trình không liên kết
 runtime C++, `libc++`, `libffi`, Security hoặc CoreFoundation.
 
@@ -29,7 +29,7 @@ và compiler AOT đầy đủ trong `build/native-compiler/vpp-native`.
 ./scripts/build-vpp-aot-runtime.sh
 VPP_AOT_RUNTIME=vpp \
   ./build/native-compiler/vpp-native build \
-  scripts/test/fixtures/native_dynamic_vpp.vi -o build/dynamic-vpp
+  scripts/test/fixtures/môi trường VPP động bản địa.vi -o build/dynamic-vpp
 ./build/dynamic-vpp
 otool -L build/dynamic-vpp
 ```
@@ -56,7 +56,7 @@ Compiler AOT đầy đủ đang dùng để phát chương trình vẫn có runt
 - `otool -L` từ chối `libc++`, `libstdc++`, `libffi`.
 - Cờ compiler-host chưa hỗ trợ phải trả lỗi trước initializer, không fallback.
 
-Hai executable từ `vm_asm.vi` và `native_dynamic_vpp.vi` đã chạy trên macOS
+Hai executable từ `hợp ngữ máy ảo.vi` và `môi trường VPP động bản địa.vi` đã chạy trên macOS
 ARM64; dependency còn lại là:
 
 ```text

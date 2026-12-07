@@ -1,0 +1,15 @@
+// Nguồn native self-host dùng để kiểm tra đối tượng đã liên kết/chạy trên CPU thật.
+hàm nhân đôi(a) { trả về a + a; };
+
+hàm tính tổng(n) {
+    biến total = 0;
+    lặp (i = 0; i < n; i++) {
+        nếu (i == 2) { bỏ qua; };
+        nếu (i == 7) { thoát; };
+        total += nhân đôi(i);
+    };
+    trả về total;
+};
+
+// Tham số che tên hàm, nhưng phải được ánh xạ theo symbol ID của biến.
+hàm hàm khác(twice) { trả về twice * 2; };
