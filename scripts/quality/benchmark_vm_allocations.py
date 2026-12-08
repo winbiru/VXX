@@ -15,12 +15,12 @@ import platform
 import re
 import subprocess
 
-FIXTURES = (
-    "interprocedural_projection_runtime",
-    "interprocedural_effect_projection_runtime",
-    "direct_effect_projection_runtime",
-    "scoped_dispatch_runtime",
-)
+FIXTURES = {
+    "interprocedural_projection_runtime": "môi trường thực thi dự đoán liên hàm.vi",
+    "interprocedural_effect_projection_runtime": "môi trường thực thi dự đoán tác động liên hàm.vi",
+    "direct_effect_projection_runtime": "môi trường thực thi dự đoán tác động trực tiếp.vi",
+    "scoped_dispatch_runtime": "môi trường thực thi phân phối theo phạm vi.vi",
+}
 RUNTIME_OBJECTS = (
     "VPP_AOT_VPP_OBJECT",
     "VPP_AOT_PLATFORM_OBJECT",
@@ -89,8 +89,8 @@ def main():
             "VPP_AOT_NATIVE_MACHO_LINK", "VPP_AOT_NATIVE_ARM64_OBJECT",
             "VPP_AOT_ASSEMBLER") if key in env},
     }
-    for name in FIXTURES:
-        source = root / "scripts/test/fixtures" / f"{name}.vi"
+    for name, source_name in FIXTURES.items():
+        source = root / "scripts/test/fixtures" / source_name
         expected = root / "scripts/test/expected" / f"{name}.expected"
         report["fixtures"][name] = {"source": identity(source), "expected": identity(expected)}
         for label, compiler in compilers.items():

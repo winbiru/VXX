@@ -133,6 +133,11 @@ check_stage3_fixture("FFI entropy"
 
 # Exercise the remaining public Process, clock, environment and time Machine
 # APIs with the actual self-hosted Stage 3 compiler, not a stale native binary.
+set(source_kiem_tra_ffi_moi_truong "kiểm tra giao diện hàm ngoại môi trường.vi")
+set(source_kiem_tra_ffi_don_dieu "kiểm tra giao diện hàm ngoại đơn điều.vi")
+set(source_kiem_tra_ffi_gio_dia_phuong "kiểm tra giao diện hàm ngoại giờ địa phương.vi")
+set(source_kiem_tra_ffi_ngu "kiểm tra giao diện hàm ngoại ngủ.vi")
+set(source_kiem_tra_ffi_process_spawn "kiểm tra giao diện hàm ngoại tạo tiến trình.vi")
 foreach(case IN ITEMS
         kiem_tra_ffi_moi_truong
         kiem_tra_ffi_don_dieu
@@ -140,7 +145,7 @@ foreach(case IN ITEMS
         kiem_tra_ffi_ngu
         kiem_tra_ffi_process_spawn)
     check_stage3_fixture("Machine ${case}"
-        "${VPP_SOURCE_ROOT}/scripts/test/${case}.vi"
+        "${VPP_SOURCE_ROOT}/scripts/test/${source_${case}}"
         "${VPP_SOURCE_ROOT}/scripts/test/expected/${case}.expected" "${case}")
 endforeach()
 

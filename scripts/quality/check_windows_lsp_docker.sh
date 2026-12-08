@@ -146,7 +146,7 @@ run dns-provider "$compiler" vm-build 'Z:/repo/gói/máy ảo/nhà cung cấp DN
     -o Z:/work/package/bin/dns-provider.vmb
 run jit-build "$compiler" build 'Z:/repo/gói/biên dịch/dòng lệnh JIT.vi' \
     -o Z:/work/package/bin/vpp-jit.exe
-run tools-build "$compiler" build Z:/repo/scripts/vdk/giao diện dòng lệnh.vi \
+run tools-build "$compiler" build 'Z:/repo/scripts/vdk/giao diện dòng lệnh.vi' \
     -o Z:/work/package/bin/vpp-tools.exe
 
 # Use the packaged compiler/runtime and the same CMake test as Windows CI.

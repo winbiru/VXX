@@ -266,6 +266,19 @@ class DiagnosticCatalogTests(unittest.TestCase):
 
 
 class RegressionShardTests(unittest.TestCase):
+    def test_golden_sharder_uses_stable_ids_for_renamed_sources(self):
+        spec = importlib.util.spec_from_file_location('shard_native_golden', QUALITY / 'shard_native_golden.py')
+        sharder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sharder)
+        external = 'scripts/test/kiểm tra giao diện hàm ngoại ổ cắm.vi'
+        independent = 'scripts\\test\\kiểm tra hàm.vi'
+        self.assertFalse(sharder.is_independent(external))
+        self.assertTrue(sharder.is_independent(independent))
+        self.assertTrue(sharder.is_independent('scripts/test/kiểm tra số nguyên.vi'))
+        self.assertTrue(sharder.is_independent('scripts/test/kiểm tra chạy số nguyên biên dịch trước.vi'))
+        _, loads = sharder.shard([independent], 2, {'kiem_tra_ham': 524})
+        self.assertEqual(loads, [524, 0])
+
     def test_stderr_golden_requires_exact_diagnostic_and_exit(self):
         spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
         runner = importlib.util.module_from_spec(spec)
@@ -605,6 +618,15 @@ class RegressionShardTests(unittest.TestCase):
 
 
 class WindowsRunnerTests(unittest.TestCase):
+    def test_bootstrap_fixture_sources_exist(self):
+        spec = importlib.util.spec_from_file_location('windows_bootstrap', QUALITY / 'check_windows_full_bootstrap.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory(prefix='vpp windows fixtures ') as directory:
+            for name, source, expected, status in module.fixture_cases(Path(directory)):
+                with self.subTest(fixture=name):
+                    self.assertTrue(source.is_file(), str(source))
+
     def test_packaged_runner_preserves_selection_paths_and_exit_code(self):
         spec = importlib.util.spec_from_file_location('windows_bootstrap', QUALITY / 'check_windows_full_bootstrap.py')
         module = importlib.util.module_from_spec(spec)

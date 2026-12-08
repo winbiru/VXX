@@ -128,10 +128,17 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
         run(argv, 0, f'1\n{argv}\n\n\n'.encode())
         run(argv, 0, f'4\n{argv}\nTiếng Việt\n\n--dynamic\n\n\n'.encode(),
             guest_args=('Tiếng Việt', '', '--dynamic'))
-        for stem in ('native_dynamic_vpp', 'native_aot_private_method'):
-            run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
-        for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
-            run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        for stem, source_name in (
+            ('native_dynamic_vpp', 'môi trường VPP động bản địa.vi'),
+            ('native_aot_private_method', 'phương thức riêng biên dịch trước bản địa.vi'),
+        ):
+            run(FIXTURES / source_name, 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        for stem, source_name in (
+            ('native_managed_buffer', 'bộ đệm được quản lý bản địa.vi'),
+            ('native_managed_mapping', 'ánh xạ được quản lý bản địa.vi'),
+            ('native_managed_file_mapping', 'ánh xạ tệp được quản lý bản địa.vi'),
+        ):
+            run(FIXTURES / source_name, 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
         run(FIXTURES / 'ánh xạ tệp được quản lý bản địa.vi', 0,
             (EXPECTED / 'native_managed_file_mapping.expected').read_bytes().replace(b'\r\n', b'\n'),
             mode='--interpret')

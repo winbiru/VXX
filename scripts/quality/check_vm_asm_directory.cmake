@@ -10,7 +10,7 @@ if(WIN32)
     set(stem kiem_tra_ffi_thu_muc_windows)
     set(image "${VPP_OUTPUT_DIR}/directory.vmb")
     execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-        "${VPP_ROOT}/scripts/test/${stem}.vi" -o "${image}"
+        "${VPP_ROOT}/scripts/test/kiểm tra giao diện hàm ngoại thư mục Windows.vi" -o "${image}"
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Windows directory VM compile: ${status}\n${output}\n${errors}")
@@ -133,7 +133,7 @@ if(WIN32)
     string(APPEND native ".exe")
 endif()
 set(native_source "${VPP_OUTPUT_DIR}/native-directory-decode.vi")
-vpp_vm_core_probe_source("${native_source}" native_directory_decode)
+vpp_vm_core_probe_source("${native_source}" "giải mã thư mục bản địa")
 vpp_raw_probe("${native_source}" "${native}" VPP_DIRECTORY_COMMAND --vm-core)
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_DIRECTORY_COMMAND}
     WORKING_DIRECTORY "${VPP_OUTPUT_DIR}"

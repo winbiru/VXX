@@ -279,24 +279,24 @@ Các tùy chọn `--phase build/run`, `--artifacts`, `--batch-size`,
 Chạy một file `.vi`:
 
 ```bash
-./build/bin/vpp-cli scripts/test/program.vi
+./build/bin/vpp-cli "scripts/test/chương trình vòng lặp.vi"
 ```
 
 Hoặc dùng wrapper của project:
 
 ```bash
-./VPP chạy scripts/test/program.vi
+./VPP chạy "scripts/test/chương trình vòng lặp.vi"
 ```
 
 Các lệnh tooling thường dùng:
 
 ```bash
-./build/bin/vpp-cli --giải-mã scripts/test/program.vi
-./build/bin/vpp-cli --dump-ast scripts/test/program.vi
-./build/bin/vpp-cli --dump-ir scripts/test/program.vi
-./build/bin/vpp-cli --lint scripts/test/program.vi
-./build/bin/vpp-cli --định-dạng scripts/test/program.vi
-./build/bin/vpp-cli --định-dạng scripts/test/program.vi --in-place
+./build/bin/vpp-cli --giải-mã "scripts/test/chương trình vòng lặp.vi"
+./build/bin/vpp-cli --dump-ast "scripts/test/chương trình vòng lặp.vi"
+./build/bin/vpp-cli --dump-ir "scripts/test/chương trình vòng lặp.vi"
+./build/bin/vpp-cli --lint "scripts/test/chương trình vòng lặp.vi"
+./build/bin/vpp-cli --định-dạng "scripts/test/chương trình vòng lặp.vi"
+./build/bin/vpp-cli --định-dạng "scripts/test/chương trình vòng lặp.vi" --in-place
 ./build/bin/vpp-cli --repl
 ./build/bin/vpp-cli --lsp
 ```

@@ -93,7 +93,7 @@ endfunction()
 function(vpp_vm_core_probe_source output fixture)
     file(WRITE "${output}" "")
     foreach(part IN ITEMS "bộ nhớ" "giá trị" "máy hệ thống" "thư mục máy" "tiến trình máy" "ổ cắm máy"
-            "phân giải máy" "host ABI" "truyền worker" "worker" "nạp chương trình" "runtime" "thực thi" "số thực tự chủ")
+            "phân giải máy" "giao diện nhị phân máy chủ" "truyền tác vụ" "bộ thực thi tác vụ" "nạp chương trình" "môi trường chạy" "thực thi" "số thực tự chủ")
         file(READ "${VPP_ROOT}/gói/máy ảo/${part}.vi" contents)
         file(APPEND "${output}" "${contents}\n")
     endforeach()
@@ -126,11 +126,14 @@ set(expected "-2147483648\n-2147483648\n-1\n3.75\n3.0\ni\n[1, 9, 3]\n16\n41\n42\
 if (NOT status STREQUAL "0" OR NOT output STREQUAL expected)
     message(FATAL_ERROR "VM runtime mismatch (${status}):\n${output}\n${errors}")
 endif()
+set(source_native_managed_buffer "bộ đệm được quản lý bản địa.vi")
+set(source_native_managed_mapping "ánh xạ được quản lý bản địa.vi")
+set(source_native_managed_file_mapping "ánh xạ tệp được quản lý bản địa.vi")
 foreach(resource_case IN ITEMS native_managed_buffer native_managed_mapping native_managed_file_mapping)
     set(resource_dir "${VPP_OUTPUT_DIR}/${resource_case}")
     file(MAKE_DIRECTORY "${resource_dir}")
     execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-        "${VPP_ROOT}/scripts/test/fixtures/${resource_case}.vi" -o "${resource_dir}/test.vmb"
+        "${VPP_ROOT}/scripts/test/fixtures/${source_${resource_case}}" -o "${resource_dir}/test.vmb"
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Resource image ${resource_case}: ${status}\n${output}\n${errors}")
@@ -207,10 +210,12 @@ if (NOT status STREQUAL "0" OR NOT output STREQUAL "5002\n99\n5003\n100\n")
     message(FATAL_ERROR "Memory lifetime regression: ${status}\n${output}\n${errors}")
 endif()
 # Public ownership, resource cleanup and zero-copy slice contracts.
+set(source_kiem_tra_vong_doi "kiểm tra vòng đời.vi")
+set(source_kiem_tra_so_huu_tinh "kiểm tra số hữu tính.vi")
 foreach(name IN ITEMS kiem_tra_vong_doi kiem_tra_so_huu_tinh)
     set(probe "${VPP_OUTPUT_DIR}/${name}.vmb")
     execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-        "${VPP_ROOT}/scripts/test/${name}.vi" -o "${probe}"
+        "${VPP_ROOT}/scripts/test/${source_${name}}" -o "${probe}"
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "VM ownership fixture ${name}: ${status}\n${output}\n${errors}")
@@ -223,10 +228,19 @@ foreach(name IN ITEMS kiem_tra_vong_doi kiem_tra_so_huu_tinh)
     endif()
 endforeach()
 # Scoped collection and argument arena regressions on the standalone VM.
+set(source_scoped_collection_runtime "môi trường thực thi bộ sưu tập theo phạm vi.vi")
+set(source_scoped_args_runtime "môi trường thực thi đối số theo phạm vi.vi")
+set(source_scoped_dispatch_runtime "môi trường thực thi phân phối theo phạm vi.vi")
+set(source_interprocedural_escape_runtime "môi trường thực thi thoát phạm vi liên hàm.vi")
+set(source_interprocedural_projection_runtime "môi trường thực thi dự đoán liên hàm.vi")
+set(source_interprocedural_effect_projection_runtime "môi trường thực thi dự đoán tác động liên hàm.vi")
+set(source_direct_effect_projection_runtime "môi trường thực thi dự đoán tác động trực tiếp.vi")
+set(source_i32_slot_runtime "môi trường thực thi ô số nguyên.vi")
+set(source_numeric_types_runtime "môi trường thực thi kiểu số.vi")
 foreach(name IN ITEMS scoped_collection_runtime scoped_args_runtime scoped_dispatch_runtime interprocedural_escape_runtime interprocedural_projection_runtime interprocedural_effect_projection_runtime direct_effect_projection_runtime i32_slot_runtime numeric_types_runtime)
     set(probe "${VPP_OUTPUT_DIR}/${name}.vmb")
     execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-        "${VPP_ROOT}/scripts/test/fixtures/${name}.vi" -o "${probe}"
+        "${VPP_ROOT}/scripts/test/fixtures/${source_${name}}" -o "${probe}"
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 180)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "VM scoped allocation fixture ${name}: ${status}\n${output}\n${errors}")
@@ -395,7 +409,7 @@ set(heap_binary "${VPP_OUTPUT_DIR}/native-heap-allocator")
 if(WIN32)
     string(APPEND heap_binary ".exe")
 endif()
-vpp_vm_core_probe_source("${heap_source}" native_heap_allocator)
+vpp_vm_core_probe_source("${heap_source}" "cấp phát vùng nhớ động bản địa")
 vpp_raw_probe("${heap_source}" "${heap_binary}" VPP_HEAP_COMMAND --vm-core)
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_HEAP_COMMAND}
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 30)
@@ -408,17 +422,20 @@ set(registry_binary "${VPP_OUTPUT_DIR}/native-resource-registry")
 if(WIN32)
     string(APPEND registry_binary ".exe")
 endif()
-vpp_vm_core_probe_source("${registry_source}" native_resource_registry)
+vpp_vm_core_probe_source("${registry_source}" "bộ đăng ký tài nguyên bản địa")
 vpp_raw_probe("${registry_source}" "${registry_binary}" VPP_REGISTRY_COMMAND --vm-core)
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_REGISTRY_COMMAND}
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 30)
 if(NOT status STREQUAL "0")
     message(FATAL_ERROR "VM resource registry regression: ${status}\n${output}\n${errors}")
 endif()
+set(source_kiem_tra_loi_opcode_nem "kiểm tra lỗi mã lệnh ném.vi")
+set(source_kiem_tra_loi_opcode_host_byte "kiểm tra lỗi mã lệnh máy chủ byte.vi")
+set(source_kiem_tra_loi_opcode_tien_trinh "kiểm tra lỗi mã lệnh tiến trình.vi")
 function(vpp_check_exception_opcode name expected_error expected_opcode expected_name expected_description expected_hint expected_message)
     set(probe "${VPP_OUTPUT_DIR}/${name}.vmb")
     execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-        "${VPP_ROOT}/scripts/test/${name}.vi" -o "${probe}"
+        "${VPP_ROOT}/scripts/test/${source_${name}}" -o "${probe}"
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "VM exception image ${name}: ${status}\n${output}\n${errors}")

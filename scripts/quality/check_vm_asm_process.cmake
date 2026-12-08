@@ -2,10 +2,12 @@
 if(WIN32)
     # Exercise Win32 pipes, environment, missing executables and JobObject timeout
     # through the standalone VM, against the same goldens as native AOT.
+    set(source_kiem_tra_ffi_process_spawn_windows "kiểm tra giao diện hàm ngoại tạo tiến trình Windows.vi")
+    set(source_kiem_tra_ffi_process_timeout_windows "kiểm tra giao diện hàm ngoại tiến trình hết thời gian chờ Windows.vi")
     foreach(stem IN ITEMS kiem_tra_ffi_process_spawn_windows kiem_tra_ffi_process_timeout_windows)
         set(image "${VPP_OUTPUT_DIR}/${stem}.vmb")
         execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-            "${VPP_ROOT}/scripts/test/${stem}.vi" -o "${image}"
+            "${VPP_ROOT}/scripts/test/${source_${stem}}" -o "${image}"
             RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
         if(NOT status STREQUAL "0")
             message(FATAL_ERROR "Windows process VM compile: ${status}\n${output}\n${errors}")

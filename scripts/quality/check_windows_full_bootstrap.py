@@ -168,20 +168,26 @@ def fixture_cases(directory):
     yield 'hello', hello, b'42\n', 0
     yield 'native-worker', ROOT / 'scripts/test/kiểm tra tác vụ bản địa.vi', 'native worker: đạt\n'.encode('utf-8'), 0
     yield 'ownership', ROOT / 'scripts/test/kiểm tra vòng đời.vi', (EXPECTED / 'kiem_tra_vong_doi.expected').read_bytes(), 0
-    for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
-        yield stem, FIXTURES / (stem + '.vi'), (EXPECTED / (stem + '.expected')).read_bytes(), 0
+    for stem, source_name in (
+        ('native_managed_buffer', 'bộ đệm được quản lý bản địa.vi'),
+        ('native_managed_mapping', 'ánh xạ được quản lý bản địa.vi'),
+        ('native_managed_file_mapping', 'ánh xạ tệp được quản lý bản địa.vi'),
+    ):
+        yield stem, FIXTURES / source_name, (EXPECTED / (stem + '.expected')).read_bytes(), 0
     yield 'path-kind', FIXTURES / 'loại đường dẫn bản địa.vi', b'NATIVE PATH KIND OK\n', 0
     yield 'vm', FIXTURES / 'hợp ngữ máy ảo.vi', ('-2147483648\n-2147483648\n-1\n3.75\n3.0\ni\n[1, 9, 3]\n16\n41\n42\n9\n25\nswitch\nngoại lệ VM\nASM VM OK\n').encode(), 0
     yield 'dynamic', FIXTURES / 'môi trường VPP động bản địa.vi', ('42\n43\n2147483647\n3.75\n2\n🐱\n[1, 9, 3]\n9\n41\n43\n9\n0\n1\n2\nđúng\n[ngoại lệ, 42]\n44\n10\n[1, 9, 3]\nVPP DYNAMIC AOT OK\n').encode(), 0
-    for name, stem, status in [('private-method', 'native_aot_private_method', 0),
-                               ('direct-calls', 'native_i32_direct_calls', 0),
-                               ('loop-stack-gc', 'native_loop_stack_gc', 0),
-                               ('heap-capacity', 'native_linux_heap_capacity', 0),
-                               ('return-semantics', 'native_return_semantics', 42),
-                               ('exit-scalar', 'native_exit_scalar', 42),
-                               ('protected-loop', 'native_protected_loop', 0)]:
+    for name, stem, source_name, status in (
+        ('private-method', 'native_aot_private_method', 'phương thức riêng biên dịch trước bản địa.vi', 0),
+        ('direct-calls', 'native_i32_direct_calls', 'lời gọi số nguyên trực tiếp bản địa.vi', 0),
+        ('loop-stack-gc', 'native_loop_stack_gc', 'thu gom rác ngăn xếp vòng lặp bản địa.vi', 0),
+        ('heap-capacity', 'native_linux_heap_capacity', 'dung lượng vùng nhớ động Linux bản địa.vi', 0),
+        ('return-semantics', 'native_return_semantics', 'ngữ nghĩa trả về bản địa.vi', 42),
+        ('exit-scalar', 'native_exit_scalar', 'thoát bằng giá trị đơn bản địa.vi', 42),
+        ('protected-loop', 'native_protected_loop', 'vòng lặp được bảo vệ bản địa.vi', 0),
+    ):
         expected = b'' if name == 'exit-scalar' else (EXPECTED / (stem + '.expected')).read_bytes()
-        yield name, FIXTURES / (stem + '.vi'), expected, status
+        yield name, FIXTURES / source_name, expected, status
 
 
 def check_fixtures(compiler, directory, env):

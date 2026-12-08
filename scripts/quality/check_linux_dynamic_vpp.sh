@@ -136,17 +136,26 @@ cp "$ROOT_DIR/scripts/test/expected/native_frame_pool_gc.expected" "$OUTPUT_DIR/
 check_fixture frame-pool-gc "$ROOT_DIR/scripts/test/fixtures/thu gom rác vùng khung bản địa.vi"
 cp "$ROOT_DIR/scripts/test/expected/native_linux_heap_capacity.expected" "$OUTPUT_DIR/heap-capacity.expected"
 check_fixture heap-capacity "$ROOT_DIR/scripts/test/fixtures/dung lượng vùng nhớ động Linux bản địa.vi"
-for name in native_managed_buffer native_managed_mapping native_managed_file_mapping; do
+for fixture_pair in \
+    'native_managed_buffer|bộ đệm được quản lý bản địa' \
+    'native_managed_mapping|ánh xạ được quản lý bản địa' \
+    'native_managed_file_mapping|ánh xạ tệp được quản lý bản địa'; do
+    name=${fixture_pair%%|*}
+    source_name=${fixture_pair#*|}
     cp "$ROOT_DIR/scripts/test/expected/$name.expected" "$OUTPUT_DIR/$name.expected"
     mkdir -p "$OUTPUT_DIR/$name-run"
-    check_fixture "$name" "$ROOT_DIR/scripts/test/fixtures/$name.vi" 0 "$OUTPUT_DIR/$name-run"
+    check_fixture "$name" "$ROOT_DIR/scripts/test/fixtures/$source_name.vi" 0 "$OUTPUT_DIR/$name-run"
 done
 if [[ -e "$OUTPUT_DIR/native_managed_file_mapping-run/mapping-ệ.bin" ]]; then
     echo 'File mapping fixture left its backing file.' >&2
     exit 1
 fi
-for name in kiem_tra_native_worker kiem_tra_vong_doi; do
+for fixture_pair in \
+    'kiem_tra_native_worker|kiểm tra tác vụ bản địa' \
+    'kiem_tra_vong_doi|kiểm tra vòng đời'; do
+    name=${fixture_pair%%|*}
+    source_name=${fixture_pair#*|}
     cp "$ROOT_DIR/scripts/test/expected/$name.expected" "$OUTPUT_DIR/$name.expected"
-    check_fixture "$name" "$ROOT_DIR/scripts/test/$name.vi"
+    check_fixture "$name" "$ROOT_DIR/scripts/test/$source_name.vi"
 done
 echo 'Linux freestanding V++ dynamic AOT: all tested fixtures PASS.'

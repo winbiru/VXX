@@ -231,12 +231,14 @@ foreach(runtime IN LISTS runtimes)
     if(NOT status STREQUAL "0" OR NOT stdout STREQUAL chain_expected)
         message(FATAL_ERROR "Chuỗi gọi i32 hoặc nhánh động sai/${runtime}: ${status}\n${stdout}\n${stderr}")
     endif()
+    set(source_native_aot_slots "các ô biên dịch trước bản địa.vi")
+    set(source_native_aot_index "chỉ số biên dịch trước bản địa.vi")
     foreach(test IN ITEMS native_aot_slots native_aot_index)
         set(output "${VPP_OUTPUT_DIR}/${test}-${runtime}")
         execute_process(COMMAND "${CMAKE_COMMAND}" -E env
             "VPP_HOME=${VPP_ROOT}" "VPP_AOT_RUNTIME=${runtime}" "VPP_AOT_KEEP_ASM=1"
             "VPP_AOT_VPP_OBJECT=${VPP_AOT_PREPARED_OBJECT}"
-            "${VPP_NATIVE_COMPILER}" build "${VPP_ROOT}/scripts/test/fixtures/${test}.vi" -o "${output}"
+            "${VPP_NATIVE_COMPILER}" build "${VPP_ROOT}/scripts/test/fixtures/${source_${test}}" -o "${output}"
             RESULT_VARIABLE status OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr TIMEOUT 180)
         if(NOT status STREQUAL "0")
             message(FATAL_ERROR "Không dựng được ${test}/${runtime}: ${stdout}\n${stderr}")

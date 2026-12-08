@@ -88,7 +88,7 @@ endif()
 add_dependencies(vpp-jit vpp-cli)
 add_custom_command(OUTPUT "${VPP_BIN}/vpp-tools"
   COMMAND "${VPP_BIN}/vpp" build "${CMAKE_SOURCE_DIR}/scripts/vdk/giao diện dòng lệnh.vi" -o "${VPP_BIN}/vpp-tools"
-  DEPENDS "${VPP_BIN}/vpp" "${VPP_BIN}/vpp-native" ${VPP_SOURCES} scripts/vdk/giao diện dòng lệnh.vi
+  DEPENDS "${VPP_BIN}/vpp" "${VPP_BIN}/vpp-native" ${VPP_SOURCES} "${CMAKE_SOURCE_DIR}/scripts/vdk/giao diện dòng lệnh.vi"
   COMMENT "Biên dịch công cụ dự án V++"
   VERBATIM USES_TERMINAL)
 add_custom_target(vpp-tools ALL DEPENDS "${VPP_BIN}/vpp-tools")

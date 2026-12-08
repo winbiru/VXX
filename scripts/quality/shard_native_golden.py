@@ -9,14 +9,27 @@ repeated source paths always stay in one worker.
 from __future__ import annotations
 
 import argparse
+import json
 from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
 
 
-# Keep the Windows native lane's external-state policy identical to the
-# conservative Unix policy in run_tests.sh. The Unix runner also has a shell
-# fallback when Python is unavailable.
+# Keep historical classification and timing keys stable across source renames.
+MANIFEST = Path(__file__).resolve().parents[1] / "test/regression.json"
+FIXTURE_IDS = {}
+for case in json.loads(MANIFEST.read_text(encoding="utf-8"))["cases"]:
+    if "source" in case:
+        FIXTURE_IDS.setdefault(case["source"], case["id"])
+
+
+def fixture_id(source: str) -> str:
+    path = source.replace("\\", "/")
+    if "scripts/test/" in path:
+        path = "scripts/test/" + path.split("scripts/test/", 1)[1]
+    return FIXTURE_IDS.get(path, Path(path).stem)
+
+
 IN_MEMORY_EXCEPTIONS = {
     "kiểm tra sự kiện.vi", "kiểm tra khai báo kiểu giao diện hàm ngoại tự chủ.vi",
     "kiểm tra gói mảng.vi", "kiểm tra gói lượng tử.vi",
@@ -43,7 +56,7 @@ def is_independent(source: str) -> bool:
     """Conservatively classify fixture side effects for concurrent workers."""
     name = source.replace("\\", "/").rsplit("/", 1)[-1]
     return name in IN_MEMORY_EXCEPTIONS or not any(
-        fnmatchcase(name, pattern) for pattern in EXTERNAL_STATE_PATTERNS
+        fnmatchcase(fixture_id(source), pattern) for pattern in EXTERNAL_STATE_PATTERNS
     )
 
 
@@ -74,7 +87,7 @@ def shard(
         raise ValueError("ordered and independent fixtures overlap")
 
     def cost(source: str) -> int:
-        return costs.get(Path(source).stem, 2000)
+        return costs.get(fixture_id(source), 2000)
 
     multiplicity = Counter(sources)
     loads = [0] * workers

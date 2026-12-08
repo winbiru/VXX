@@ -36,7 +36,7 @@ endif()
 if(NOT WIN32)
     set(cleanup_source "${socket_dir}/native-socket-cleanup.vi")
     set(cleanup_binary "${socket_dir}/native-socket-cleanup")
-    vpp_vm_core_probe_source("${cleanup_source}" native_socket_cleanup)
+    vpp_vm_core_probe_source("${cleanup_source}" "dọn dẹp ổ cắm bản địa")
     vpp_raw_probe("${cleanup_source}" "${cleanup_binary}" VPP_SOCKET_CLEANUP_COMMAND --vm-core)
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${VPP_SOCKET_CLEANUP_COMMAND}
         WORKING_DIRECTORY "${socket_dir}"

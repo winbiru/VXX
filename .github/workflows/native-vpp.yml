@@ -346,7 +346,7 @@ jobs:
           VPP_AOT_LINUX_TLS=0 VPP_AOT_LINUX_OBJECT_DIR="$platform_objects" "$package/bin/vpp" build "$package/share/vpp/gói/biên dịch/dòng lệnh JIT.vi" -o "$package/bin/vpp-jit"
           "$package/bin/vpp" vm-build "$package/share/vpp/gói/máy ảo/nhà cung cấp DNS.vi" -o "$package/bin/dns-provider.vmb"
           cp -R templates "$package/share/vpp/"
-          VPP_AOT_LINUX_OBJECT_DIR="$platform_objects" "$package/bin/vpp" build scripts/vdk/giao diện dòng lệnh.vi -o "$package/bin/vpp-tools"
+          VPP_AOT_LINUX_OBJECT_DIR="$platform_objects" "$package/bin/vpp" build "scripts/vdk/giao diện dòng lệnh.vi" -o "$package/bin/vpp-tools"
           for mode in format diagnostics; do
             cmake -DVPP_CLI="$package/bin/vpp" -DVPP_NATIVE_COMPILER="$package/bin/vpp-native" -DVPP_ROOT="$package/share/vpp" -DVPP_OUTPUT_DIR="$out/lsp-$mode" -DVPP_LSP_MODE="$mode" -P scripts/quality/check_native_lsp.cmake
           done
