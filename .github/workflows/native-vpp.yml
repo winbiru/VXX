@@ -710,7 +710,7 @@ jobs:
 
   release-assets:
     name: Publish verified VDK packages
-    if: github.ref_type == 'tag' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [macos-regression, linux-regression, windows-regression, posix-worker-machine, tls-linux, tls-windows, graphics-linux, graphics-windows]
     runs-on: ubuntu-latest
     permissions:
@@ -722,12 +722,42 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: release-candidates
-      - name: Verify checksums and publish release
+      - name: Verify checksums, create version tag and publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           version=$(python3 -c 'import json; print(json.load(open("vpp-libraries.json"))["sdkVersion"])')
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            RELEASE_TAG="$version"
+          fi
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          # Compare the remote tag with the exact commit that produced these artifacts.
+          verified_commit=$(git rev-parse HEAD)
+          remote_tags=$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")
+          tag_commit=$(printf '%s\n' "$remote_tags" | awk -v ref="refs/tags/$RELEASE_TAG" '$2 == ref { direct = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled ? peeled : direct) }')
+          if [ -n "$tag_commit" ] && [ "$tag_commit" != "$verified_commit" ]; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "Tag $RELEASE_TAG no longer points to the verified commit." >&2
+              exit 1
+            fi
+            echo "Version $RELEASE_TAG is already tagged; increase sdkVersion to publish a new version."
+            exit 0
+          fi
+          if [ -z "$tag_commit" ] && [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "Tag $RELEASE_TAG was removed during CI." >&2
+            exit 1
+          fi
+          # Immutable releases accept asset uploads only while still drafts.
+          release_exists=false
+          if draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            if [ "$draft" != true ]; then
+              echo "Release $RELEASE_TAG is already published."
+              exit 0
+            fi
+            release_exists=true
+          fi
           cd release-candidates
           test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
           assets=()
@@ -738,13 +768,10 @@ jobs:
             sha256sum -c -- "$archive.sha256"
             assets+=("$archive" "$archive.sha256")
           done
-          # Immutable releases accept asset uploads only while still drafts.
-          if draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
-            if [ "$draft" != true ]; then
-              echo "Release $RELEASE_TAG is already published; use a new version tag." >&2
-              exit 1
-            fi
-          else
+          if [ -z "$tag_commit" ]; then
+            git push origin "$verified_commit:refs/tags/$RELEASE_TAG"
+          fi
+          if [ "$release_exists" = false ]; then
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
           fi
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber -- "${assets[@]}"
