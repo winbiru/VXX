@@ -1,4 +1,4 @@
-nhập counter như bộ đếm;
+nhập bộ đếm như bộ đếm;
 
 hàm chính() {
     biến tạo = bộ đếm.tạo bộ đếm(40);

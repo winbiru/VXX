@@ -26,7 +26,7 @@ hàm chính() {
 
     biến mô đun = biên dịch chương trình mô đun tự chủ("main", {
         "main": đọc tệp("fixtures/mô đun ẩn danh/điểm vào.vi"),
-        "counter": đọc tệp("fixtures/mô đun ẩn danh/bộ đếm.vi")
+        "bộ đếm": đọc tệp("fixtures/mô đun ẩn danh/bộ đếm.vi")
     });
     xác nhận closure(biên dịch chạy sản phẩm biên dịch(mô đun) ==
         đọc tệp("expected/kiem_tra_ham_an_danh_module.expected"),

@@ -1,9 +1,9 @@
-nhập kiem_tra_native_i32_boundaries.*;
+nhập kiểm tra bản địa số nguyên ba mươi hai bit ranh giới.*;
 
 hàm chính() {
-    in min_i32();
-    in max_i32_const();
-    in add_limit();
-    in neg_limit();
+    in giá trị nguyên nhỏ nhất();
+    in hằng nguyên lớn nhất();
+    in cộng tới giới hạn();
+    in phủ định giới hạn();
     trả về 0;
 };

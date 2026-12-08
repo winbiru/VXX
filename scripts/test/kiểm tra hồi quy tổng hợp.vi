@@ -75,11 +75,11 @@ hàm đệ quy sâu(n) {
 
 // Ném lỗi ở đáy chuỗi lời gọi để kiểm tra unwind qua nhiều child VM trước khi
 // `thử/bắt lỗi` ở caller nhận lại đúng giá trị lỗi ban đầu.
-hàm ném lỗi sâu(n) {
+hàm phát sinh lỗi sâu(n) {
     nếu (n <= 0) {
         ném "lỗi sâu";
     }
-    trả về ném lỗi sâu(n - 1);
+    trả về phát sinh lỗi sâu(n - 1);
 }
 
 hàm chính() {
@@ -122,7 +122,7 @@ hàm chính() {
     in đệ quy sâu(64);
 
     thử {
-        ném lỗi sâu(32);
+        phát sinh lỗi sâu(32);
     } bắt lỗi (e) {
         in e;
     }

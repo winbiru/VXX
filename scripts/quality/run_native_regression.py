@@ -103,7 +103,7 @@ FIXTURE_FREE_SOURCES = {
     "scripts/test/kiểm tra cú pháp bổ nghĩa cũ.vi": "a7296bdc72b7eae41efb1fe5e6c0f908c6b6444a87b60735b014594c8922cc77",
     "scripts/test/kiểm tra đệ quy.vi": "b7dec4b3d30981f236a5d3be017954e4d6086c014803a6ea12d6b1f852b1f20c",
     "scripts/test/kiểm tra giao diện triển khai.vi": "b42be5053ad4f6c360f620aba62980c12713f95b7605a4cb728b6877a925625c",
-    "scripts/test/kiểm tra hồi quy tổng hợp.vi": "4f223fdd3e0330feed0779d3edaaaa7faa329385b541a7215ff86a58466a1e00",
+    "scripts/test/kiểm tra hồi quy tổng hợp.vi": "b98a4d5d846f4148a14bb8c22b0657da72b682597501c582d9191f6dab687c34",
     "scripts/test/kiểm tra khai báo biến môi trường chạy.vi": "8b479ed467c0dd38d1d89affc5cf6bfb7aac3ba06ee65cf2e9dcdd841fa2a753",
     "scripts/test/kiểm tra ranh giới gọi kiểu động.vi": "2bb06ec26ddb72e4f7d2079e1d82214c5a726c3f4e03323360c5051a4f120598",
     "scripts/test/kiểm tra điều kiện lồng nhiều cấp.vi": "a28dad6deb59644cb5d7bd774a1ad4a798d4d3aa1caa1304fc837d09979ac0d1",
@@ -119,7 +119,7 @@ FIXTURE_FREE_SOURCES = {
     "scripts/test/kiểm tra lớp truy cập.vi": "82241a4b6ee05ed5b23c80000c0d262d0efaba4202fd94af9f4f35f5d589c14d",
     "scripts/test/kiểm tra mảng ba chiều.vi": "0ca07b918cbf23df10dbb233d5c578fc88cfa291b47f5c80e0b847ceef68375e",
     "scripts/test/kiểm tra ngoại lệ.vi": "dafef5c02f32cc4bf27a0f81b5404cd7f9b7f1cc5f8f7b69f3282a19b6b9716c",
-    "scripts/test/kiểm tra ngoại lệ xuyên hàm.vi": "6b9dd3824374d9ea5f2f23272fe7bb04c9a914af9b715d90aecd4a16c06e173c",
+    "scripts/test/kiểm tra ngoại lệ xuyên hàm.vi": "7e6dcbe30f0a53e35a180f59eb4401ca073c3e9b1a3fcb1f21834e8ac06e480d",
     "scripts/test/kiểm tra nhánh điều kiện mới.vi": "c5ef70405fa06cd2d5cdc2206702362bc93016cf84b07cef003d1eb45dbe6fb3",
     "scripts/test/kiểm tra nối chuỗi.vi": "021e3eb52e22480a8a2b164510dfcbe3e791aaecef8b537c3c7d6438cc6890c3",
     "scripts/test/kiểm tra đếm tham chiếu gia cố.vi": "0c596d0b367d9942d0e12c52d8a0081b41ccf4c65116743ebb31f7e9e1752c69",
@@ -173,7 +173,7 @@ REVIEWED_IMPORTED_SOURCES = {
     "scripts/test/kiểm tra bản địa hướng đối tượng ảnh chụp.vi": "456f323eae558553feffa040d2c681571ce77fc701579ddd4bf700d74a9b53f3",
     "scripts/test/kiểm tra bộ mã hóa UUID tập bit.vi": "cd233e0553206ebcf3f44b03e790398a514b6571deeef5615429e7ad9c4ecb40",
     "scripts/test/kiểm tra DNS cấu hình.vi": "96df4eb380d46ca93349bcce03f3d11d2e59f5a610124cb8c34d4d8c26e7fa92",
-    "scripts/test/kiểm tra hàm ẩn danh tự chủ.vi": "033e47292e18fada26a0e8d919e22a54cc1987e433b8c35447888713f9063a86",
+    "scripts/test/kiểm tra hàm ẩn danh tự chủ.vi": "513b48197aaf353ed8f4f9e93771269c4a8c1bc1d598b93b56a3bd89d369e19e",
     "scripts/test/kiểm tra giao diện hàm ngoại giờ địa phương.vi": "4dbe6550b7342d11d2a51bf06cf77503eda477c43ef26a74c60a368ccbd1f251",
     "scripts/test/kiểm tra liên kết mô đun tự chủ.vi": "8afbd1ebbe05d76914248888fc087857f7e042f8bd0eb8cbd59e03b2fd2aa1c0",
     "scripts/test/kiểm tra bản địa hướng đối tượng.vi": "069ced6d68f7ed09dd651577c44ab77d77b76dde8613d3ed2d26fbe0e4113e67",
@@ -219,7 +219,7 @@ REVIEWED_IMPORTED_SOURCES = {
     "scripts/test/kiểm tra JSON UTF8.vi": "ca7307bd898a721dc390e434f55e642301da6316ee81d4e164980023549deaa8",
     "scripts/test/kiểm tra thời gian lịch.vi": "7ef070a8e42d3506d728ec78a4f55108c67dd0d11734dbbf749eb6679f5510d6",
     "scripts/test/kiểm tra nhập mô đun chính.vi": "88547b9ab47ec15594aaeb7b9583413f8d080b24717df591d990930330e95dea",
-    "scripts/test/fixtures/mô đun ẩn danh/điểm vào.vi": "9cdce8babd05c97596abd533d94ed5d901c8875250ae9771adaa2fa231669ef1",
+    "scripts/test/fixtures/mô đun ẩn danh/điểm vào.vi": "adbbe5a58eab17c467548723bb0edcb596fa9c0f3ac8d8e3b59551c4e89e96a0",
     "scripts/test/kiểm tra cơ sở dữ liệu hướng đối tượng.vi": "f68e1dce725c1e042da953ec0d52aea4512908f79d3efc43c20117bd81248194",
     "scripts/test/kiểm tra bộ sưu tập bài sáu mươi ba đến bảy mươi lăm.vi": "69e781ceac6b22b46bb6b8c1c4247f6bc76ddabc0c010868492b0ddd3647f8e7",
     "scripts/test/kiểm tra bộ sưu tập hướng đối tượng.vi": "2e362382894c30bd4f8ffab67f3d462d9faad7cb4cf59c5885ba7e33a549cb38",
@@ -236,7 +236,7 @@ REVIEWED_IMPORTED_SOURCES = {
     "scripts/test/kiểm tra gói toán học.vi": "461dccf422324cee42fa39c0b890c263208c861006f2748046fbb63a127cd88c",
     "scripts/test/kiểm tra gói vật lý.vi": "d3d9bddb9e3c3ea90b591223748dbaffa580d1f9967afd4745a1d7bafdaba1e2",
     "scripts/test/kiểm tra gói XML.vi": "039454795a8cddd6fc71f71c478f7262e44b6c4a8022a86531321a2c8d482047",
-    "scripts/test/kiểm tra khung biến mô đun.vi": "0f40a4ccadee9e4508f34092e05ca927cf29d21c0ac10632e19e93baa97b336a",
+    "scripts/test/kiểm tra khung biến mô đun.vi": "0b7b204d34b0d2c0ac391959b23fb084863edc55606c96a16a1715984dfde905",
     "scripts/test/kiểm tra lượng tử OpenQASM.vi": "d490e1c69831d96290966348613dd8c5903c343a5fad73becdc49c36f66e0dea",
     "scripts/test/kiểm tra mô đun bí danh vòng đời.vi": "39c2bcfbe95ea00871f6a271c681c0f940734bc49646a7bcdee9caccaae20ec1",
     "scripts/test/kiểm tra mô đun bí danh trùng.vi": "9d1dec991d3b8fc034f77ede6cb600303dbe36c8f196ed76863b1c9cc72a5646",
@@ -355,7 +355,7 @@ REVIEWED_RELATIVE_FIXTURES = {
     },
     "kiem_tra_ham_an_danh_tu_chu": {
         "fixtures/hàm ẩn danh/điểm vào.vi": "f974f9a59d7ce32cf77dacd5ea5de93ea527dfcdfa5bfc23541ce4cb71e962aa",
-        "fixtures/mô đun ẩn danh/điểm vào.vi": "9cdce8babd05c97596abd533d94ed5d901c8875250ae9771adaa2fa231669ef1",
+        "fixtures/mô đun ẩn danh/điểm vào.vi": "adbbe5a58eab17c467548723bb0edcb596fa9c0f3ac8d8e3b59551c4e89e96a0",
         "fixtures/mô đun ẩn danh/bộ đếm.vi": "44946f6a4d4396b3c87fb5df4b5ed61738f1c40e63197f1c83055b1da94a7a91",
         "expected/kiem_tra_ham_an_danh.expected": "96ef6b55c11496e55c3377905c5aca49b4624ee78cbdb7112df01c8fe4034577",
         "expected/kiem_tra_ham_an_danh_module.expected": "7d5bc40f34f5093fa12366e67e47662d2f25d6ce5907db2f82a8145369287cb6",
@@ -1565,7 +1565,7 @@ def run_case(case, compiler, logs, env, timeout, vm=None, *, phase="both", work=
             # Flatten only the declared, function-only local module for this case.
             module, = case["sources"]
             text = source.read_text(encoding="utf-8")
-            directive = "nhập native_logical_side_effects.*;"
+            directive = f"nhập {Path(module).stem}.*;"
             if text.count(directive) != 1:
                 raise RuntimeError("unexpected i32 fixture import")
             combined = cwd / "logical-side-effects.vi"

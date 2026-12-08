@@ -1,19 +1,19 @@
 // Khóa contract exception 1.0: ném đi xuyên function boundary, bắt gần nhất và rethrow.
 
-hàm ném sâu() {
+hàm phát sinh lỗi sâu() {
     nếu (đúng) {
         ném "loi-sau";
     };
 }
 
-hàm gọi trung gian() {
-    ném sâu();
+hàm lời gọi trung gian() {
+    phát sinh lỗi sâu();
     in "khong-duoc-in";
 }
 
 hàm bắt và ném lại() {
     thử {
-        gọi trung gian();
+        lời gọi trung gian();
     } bắt lỗi (e) {
         in "bat-trong:" + e;
         ném e + "-lai";
@@ -37,7 +37,7 @@ hàm bắt vào bao đóng() {
 hàm bắt lặp() {
     lặp (i = 0; i < 2200; i++) {
         thử {
-            gọi trung gian();
+            lời gọi trung gian();
         } bắt lỗi (e) {
             nếu (e != "loi-sau") { ném "sai giá trị ngoại lệ"; };
         };
