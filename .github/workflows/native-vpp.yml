@@ -2,10 +2,9 @@ name: V++ native CI
 on:
   push:
     branches: [main, developer, 'developer-stage-*']
+    tags: ['[0-9]*', 'v[0-9]*', 'V[0-9]*']
   pull_request:
   workflow_dispatch:
-  release:
-    types: [published]
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -710,9 +709,9 @@ jobs:
           path: regression-logs/
 
   release-assets:
-    name: Attach verified VDK packages
-    if: github.event_name == 'release' && github.event.action == 'published'
-    needs: [macos-regression, linux-regression, windows-regression, posix-worker-machine]
+    name: Publish verified VDK packages
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [macos-regression, linux-regression, windows-regression, posix-worker-machine, tls-linux, tls-windows, graphics-linux, graphics-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -723,10 +722,10 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: release-candidates
-      - name: Verify checksums and attach packages
+      - name: Verify checksums and publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           version=$(python3 -c 'import json; print(json.load(open("vpp-libraries.json"))["sdkVersion"])')
           cd release-candidates
@@ -739,4 +738,14 @@ jobs:
             sha256sum -c -- "$archive.sha256"
             assets+=("$archive" "$archive.sha256")
           done
-          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" -- "${assets[@]}"
+          # Immutable releases accept asset uploads only while still drafts.
+          if draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            if [ "$draft" != true ]; then
+              echo "Release $RELEASE_TAG is already published; use a new version tag." >&2
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber -- "${assets[@]}"
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
