@@ -149,30 +149,30 @@ backend khác khi gặp lỗi. Lỗi validation không thêm chỉ dẫn hoặc 
 
 | AC | FR/NFR | Kiểm chứng |
 | --- | --- | --- |
-| AC-01 | FR-01/02 | `kiem_tra_goi_luong_tu.vi`: H², Y², pha S/T/Z, Bell/GHZ, CX hai chiều; sai số 1e-9. |
+| AC-01 | FR-01/02 | `kiểm tra gói lượng tử.vi`: H², Y², pha S/T/Z, Bell/GHZ, CX hai chiều; sai số 1e-9. |
 | AC-02 | FR-02/03 | Cùng test: 1024 shots Bell, seed tái lập, thứ tự/ánh xạ/ghi đè bit, collapse và reset qubit vướng víu. |
 | AC-03 | FR-01, NFR-01 | Validation trước mutation; 15 đường lỗi input/tài nguyên và kiểm tra snapshot độc lập. |
-| AC-04 | FR-04 | `kiem_tra_luong_tu_openqasm.vi` kiểm tra xuất OpenQASM bằng V++; không còn oracle parser Qiskit trong repo. |
+| AC-04 | FR-04 | `kiểm tra lượng tử OpenQASM.vi` kiểm tra xuất OpenQASM bằng V++; không còn oracle parser Qiskit trong repo. |
 | AC-05 | FR-02/04 | Oracle SDK ngẫu nhiên đã được gỡ cùng harness Python; ứng dụng dùng SDK ngoài cần tự kiểm chứng. |
 | AC-06 | FR-05/06 | Validation V++ cho submit/poll vẫn chạy; kiểm chứng Aer/QPU qua cầu nối ngoài không nằm trong CI hiện tại. |
 | AC-07 | NFR-02/03 | Validation chạy trước khi tạo tiến trình; harness protocol Python đã được gỡ. |
 
 ```bash
-./build/bin/vpp-cli chạy scripts/test/kiem_tra_goi_luong_tu.vi
-./build/bin/vpp-cli chạy scripts/test/kiem_tra_luong_tu_openqasm.vi
+./build/bin/vpp-cli chạy scripts/test/kiểm tra gói lượng tử.vi
+./build/bin/vpp-cli chạy scripts/test/kiểm tra lượng tử OpenQASM.vi
 ctest --test-dir build -R '^vpp-quantum-(validation|vpp-tool)$' --output-on-failure
-./build/bin/vpp-cli chạy examples/luong-tu/bell.vi
-./build/bin/vpp-cli chạy examples/luong-tu/ghz.vi
+./build/bin/vpp-cli chạy examples/luong-tu/trạng thái Bell.vi
+./build/bin/vpp-cli chạy examples/luong-tu/trạng thái GHZ.vi
 ```
 
 Ba regression V++ được đăng ký trong `run_tests.sh`, cũng được harness
 Windows đọc từ danh sách đó.
-`kiem_tra_luong_tu_qiskit.vi` kiểm tra validation mà không khởi chạy Python.
+`kiểm tra lượng tử Qiskit.vi` kiểm tra validation mà không khởi chạy Python.
 
 Chạy ví dụ cục bộ từ root:
 
 ```bash
-./build/bin/vpp-cli chạy examples/luong-tu/qiskit.vi
+./build/bin/vpp-cli chạy examples/luong-tu/kết nối Qiskit.vi
 ```
 
 Ví dụ chỉ dùng transport ngoài khi đặt cả `VPP_QUANTUM_RUNNER` và

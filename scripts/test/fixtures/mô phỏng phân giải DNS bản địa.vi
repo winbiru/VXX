@@ -1,0 +1,201 @@
+// Native i32 V++ owns DNS packets; ASM only crosses the socket ABI.
+// stdin: mode, UDP transaction count. stdout: ephemeral port, served count.
+hàm ghi số nguyên ba mươi hai bit(p, v) { trả về máy ghi số nguyên ba mươi hai bit(p, v); };
+hàm đọc một byte(p) { trả về máy đọc byte(p); };
+hàm ghi một byte(p, v) { trả về máy ghi byte(p, v); };
+hàm tạo gói điều khiển(p, port) {
+    lặp(i = 0; i < 128; i++) { ghi một byte(p + i, 0); };
+    ghi số nguyên ba mươi hai bit(p, -1); ghi số nguyên ba mươi hai bit(p + 8, port); ghi số nguyên ba mươi hai bit(p + 12, 5000);
+    ghi số nguyên ba mươi hai bit(p + 20, 8); ghi số nguyên ba mươi hai bit(p + 24, 4);
+    ghi một byte(p + 32, 127); ghi một byte(p + 35, 1); trả về 0;
+};
+hàm sao chép vùng nhớ(dst, src, n) {
+    lặp(i = 0; i < n; i++) { ghi một byte(dst + i, đọc một byte(src + i)); };
+    trả về 0;
+};
+hàm ghi số cổng(fd, port) {
+    biến p = 90000; biến n = 0;
+    nếu (port == 0) { ghi một byte(p, 48); n = 1; };
+    khi (port > 0) {
+        ghi một byte(p + n, 48 + port % 10); port = port / 10; n = n + 1;
+    };
+    lặp(i = 0; i < n; i++) { ghi một byte(p + 32 + i, đọc một byte(p + n - i - 1)); };
+    ghi một byte(p + 32 + n, 10);
+    trả về máy ghi(fd, p + 32, n + 1);
+};
+hàm nhận đủ dữ liệu(c, p, n) {
+    biến total = 0;
+    khi (total < n) {
+        ghi số nguyên ba mươi hai bit(c + 16, p + total); ghi số nguyên ba mươi hai bit(c + 20, n - total);
+        biến got = máy ổ cắm thô(4, c);
+        nếu (got <= 0) { trả về -1; };
+        total = total + got;
+    };
+    trả về total;
+};
+hàm gửi một phần(c, p, n) {
+    biến total = 0;
+    khi (total < n) {
+        ghi số nguyên ba mươi hai bit(c + 16, p + total); ghi số nguyên ba mươi hai bit(c + 20, n - total);
+        biến got = máy ổ cắm thô(3, c);
+        nếu (got <= 0) { trả về -1; };
+        total = total + got;
+    };
+    trả về total;
+};
+hàm tạo gói phản hồi(q, r, n, mode, index) {
+    sao chép vùng nhớ(r, q, n);
+    ghi một byte(r + 2, 129); ghi một byte(r + 3, 128);
+    ghi một byte(r + 4, 0); ghi một byte(r + 5, 1); ghi một byte(r + 6, 0); ghi một byte(r + 7, 1);
+    ghi một byte(r + 8, 0); ghi một byte(r + 9, 0); ghi một byte(r + 10, 0); ghi một byte(r + 11, 0);
+    biến rcode = 0;
+    nếu (mode == 2) { rcode = 3; };
+    nếu (mode == 20 && index == 0) { rcode = 2; };
+    nếu (mode == 21 && index == 0) { rcode = 5; };
+    nếu (rcode != 0) { ghi một byte(r + 3, 128 + rcode); ghi một byte(r + 7, 0); trả về n; };
+    ghi một byte(r + n, 192); ghi một byte(r + n + 1, 12); sao chép vùng nhớ(r + n + 2, q + n - 4, 4);
+    ghi một byte(r + n + 6, 0); ghi một byte(r + n + 7, 0); ghi một byte(r + n + 8, 0); ghi một byte(r + n + 9, 25);
+    biến size = 4; nếu (đọc một byte(q + n - 3) == 28) { size = 16; };
+    ghi một byte(r + n + 10, 0); ghi một byte(r + n + 11, size);
+    lặp(i = 0; i < size; i++) { ghi một byte(r + n + 12 + i, 0); };
+    nếu (size == 4) {
+        ghi một byte(r + n + 12, 203); ghi một byte(r + n + 13, 0);
+        ghi một byte(r + n + 14, 113); ghi một byte(r + n + 15, 47);
+    } hoặc {
+        ghi một byte(r + n + 12, 32); ghi một byte(r + n + 13, 1);
+        ghi một byte(r + n + 14, 13); ghi một byte(r + n + 15, 184); ghi một byte(r + n + 27, 1);
+    };
+    nếu (mode == 10 || mode == 32) { ghi một byte(r, (đọc một byte(r) + 1) % 256); };
+    nếu (mode == 11 || mode == 33) { ghi một byte(r + 13, 120); };
+    nếu (mode == 12) { ghi một byte(r + n + 1, n); };
+    nếu (mode == 13 || mode == 34) { ghi một byte(r + n - 3, 28); };
+    nếu (mode == 14) { ghi một byte(r + n - 1, 2); };
+    nếu (mode == 15 || mode == 35) { ghi một byte(r + 3, 192); };
+    nếu (mode == 16) { ghi một byte(r + 5, 0); };
+    nếu (mode == 17) { trả về 18; };
+    trả về n + 12 + size;
+};
+hàm báo lỗi liên kết ổ cắm(operation, code) {
+    nếu (operation == 7 && (code == -1 || code == -13)) { trả về 77; };
+    ghi số cổng(2, -code);
+    nếu (operation == 1) { trả về 5; };
+    trả về 3;
+};
+hàm chính() {
+    biến mode = đọc số(); biến queries = đọc số();
+    // Negative count opts into the JIT startup barrier. Bind first, then
+    // wait for the client to enter guest code before starting socket I/O.
+    biến gated = queries < 0;
+    nếu (gated) { queries = -queries; };
+    nếu (queries < 1 || queries > 16) { trả về 2; };
+    biến u = 65536; biến l = 65792; biến c = 66048;
+    biến q = 70000; biến r = 74096; biến frame = 78192;
+    biến tcp = mode == 1 || mode >= 30;
+    biến first = u; biến second = l; biến first_op = 7; biến second_op = 1;
+    nếu (tcp) { first = l; second = u; first_op = 1; second_op = 7; };
+    biến port = 0; biến pair = 0;
+    // Prefer an OS-selected TCP port on Winsock. Some POSIX backends reject
+    // port 0 for TCP listen with EINVAL, so use UDP to select the port there.
+    lặp(attempt = 0; attempt < 16; attempt++) {
+        tạo gói điều khiển(first, 0);
+        biến opened = máy ổ cắm thô(first_op, first);
+        nếu (first_op == 1 && opened == -22) {
+            first = u; second = l; first_op = 7; second_op = 1;
+            bỏ qua;
+        };
+        nếu (opened < 0) {
+            biến mã lỗi mở = máy đọc số nguyên ba mươi hai bit(first + 120);
+            nếu (mã lỗi mở > 0) { ghi số cổng(2, mã lỗi mở); };
+            trả về báo lỗi liên kết ổ cắm(first_op, opened);
+        };
+        port = máy ổ cắm thô(10, first);
+        nếu (port < 1 || port > 65535) { máy ổ cắm thô(5, first); trả về 4; };
+        nếu (!tcp) { thoát; };
+        tạo gói điều khiển(second, port);
+        pair = máy ổ cắm thô(second_op, second);
+        nếu (pair >= 0) { thoát; };
+        máy ổ cắm thô(5, first);
+        port = 0;
+        // A TCP-selected ephemeral port can be excluded from UDP binds on
+        // Windows. Retry using a UDP-selected port, keeping the successful
+        // first socket alive until the second bind completes.
+        nếu (first_op == 1) {
+            first = u; second = l; first_op = 7; second_op = 1;
+        };
+    };
+    nếu (port == 0) {
+        biến mã lỗi ghép = máy đọc số nguyên ba mươi hai bit(second + 120);
+        nếu (mã lỗi ghép > 0) { ghi số cổng(2, mã lỗi ghép); };
+        trả về báo lỗi liên kết ổ cắm(second_op, pair);
+    };
+    nếu (ghi số cổng(1, port) < 1) {
+        máy ổ cắm thô(5, u);
+        nếu (tcp) { máy ổ cắm thô(5, l); };
+        trả về 6;
+    };
+    nếu (gated && đọc số() != 1) {
+        máy ổ cắm thô(5, u);
+        nếu (tcp) { máy ổ cắm thô(5, l); };
+        trả về 16;
+    };
+    biến status = 0; biến served = 0;
+    lặp(index = 0; index < queries; index++) {
+        ghi số nguyên ba mươi hai bit(u + 16, q); ghi số nguyên ba mươi hai bit(u + 20, 4096);
+        biến n = máy ổ cắm thô(8, u);
+        // Mode 3 deliberately drops AAAA. Report each actual question type
+        // to stderr; stdout stays the port and final served-count protocol.
+        nếu (mode == 3) {
+            nếu (n >= 17) { ghi số cổng(2, đọc một byte(q + n - 4) * 256 + đọc một byte(q + n - 3)); }
+            hoặc { ghi số cổng(2, 0); };
+        };
+        nếu (n < 17) { status = 7; thoát; };
+        served = served + 1;
+        nếu (mode == 3 && đọc một byte(q + n - 3) == 28) { bỏ qua; };
+        biến size = tạo gói phản hồi(q, r, n, mode, index);
+        nếu (!tcp) {
+            ghi số nguyên ba mươi hai bit(u + 16, r); ghi số nguyên ba mươi hai bit(u + 20, size);
+            nếu (máy ổ cắm thô(9, u) != size) { status = 8; thoát; };
+        } hoặc {
+            sao chép vùng nhớ(r, q, n);
+            ghi một byte(r + 2, 131); ghi một byte(r + 3, 128); ghi một byte(r + 7, 0);
+            ghi số nguyên ba mươi hai bit(u + 16, r); ghi số nguyên ba mươi hai bit(u + 20, n);
+            nếu (máy ổ cắm thô(9, u) != n) { status = 9; thoát; };
+            tạo gói điều khiển(c, 0); ghi số nguyên ba mươi hai bit(c, máy đọc số nguyên ba mươi hai bit(l));
+            biến accepted = máy ổ cắm thô(2, c);
+            nếu (accepted < 0) { status = 10; thoát; };
+            sao chép vùng nhớ(85000, q, n);
+            nếu (nhận đủ dữ liệu(c, frame, 2) != 2) { máy ổ cắm thô(5, c); status = 11; thoát; };
+            biến forwarded = đọc một byte(frame) * 256 + đọc một byte(frame + 1);
+            nếu (forwarded != n) { máy ổ cắm thô(5, c); status = 12; thoát; };
+            nếu (nhận đủ dữ liệu(c, q, n) != n) { máy ổ cắm thô(5, c); status = 13; thoát; };
+            biến same = 1;
+            lặp(i = 0; i < n; i++) { nếu (đọc một byte(q + i) != đọc một byte(85000 + i)) { same = 0; }; };
+            nếu (same == 0) { máy ổ cắm thô(5, c); status = 14; thoát; };
+            size = tạo gói phản hồi(q, r, n, mode, index);
+            ghi một byte(frame, size / 256); ghi một byte(frame + 1, size % 256); sao chép vùng nhớ(frame + 2, r, size);
+            biến length = size + 2;
+            nếu (mode == 30) { length = 1; };
+            nếu (mode == 31) { length = length - 4; };
+            nếu (mode == 36) { ghi một byte(frame, 0); ghi một byte(frame + 1, 1); length = 3; };
+            nếu (mode == 37) { length = 4; };
+            biến sent = 0;
+            khi (sent < length) {
+                biến chunk = 7;
+                nếu (sent < 2 || mode == 37) { chunk = 1; };
+                nếu (sent + chunk > length) { chunk = length - sent; };
+                nếu (gửi một phần(c, frame + sent, chunk) < 0) {
+                    nếu (mode != 37) { status = 15; }; thoát;
+                };
+                sent = sent + chunk;
+                biến delay = 2; nếu (mode == 37) { delay = 150; };
+                máy ngủ thô(delay);
+            };
+            máy ổ cắm thô(5, c);
+            nếu (status != 0) { thoát; };
+        };
+    };
+    máy ổ cắm thô(5, u);
+    nếu (tcp) { máy ổ cắm thô(5, l); };
+    nếu (status != 0) { trả về status; };
+    in served; trả về 0;
+};

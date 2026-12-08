@@ -1,0 +1,32 @@
+nhập cấu hình;
+nhập bộ xử lý;
+nhập bộ định tuyến;
+nhập máy chủ;
+
+// Đại diện cho ứng dụng API đã được ghép đủ dependency. Lớp chỉ sở hữu vòng đời
+// ứng dụng và khởi động server đã được truyền vào qua constructor.
+lớp Ứng Dụng Giao Diện Lập Trình {
+    // Nhận server hoàn chỉnh từ composition root để lớp không tự tạo dependency.
+    hàm khởi tạo(máy chủ) {
+        mình.máy chủ = máy chủ;
+    }
+
+    // Khởi động vòng lặp HTTP của server thuộc ứng dụng hiện tại.
+    hàm chạy() {
+        máy chủ = mình.máy chủ;
+        máy chủ.chạy();
+    }
+};
+
+// Composition root: tạo đối tượng graph một lần, nối dependency từ ngoài vào trong
+// rồi trao server hoàn chỉnh cho ApiApplication quản lý vòng đời.
+hàm chính() {
+    cấu hình = tạo cấu hình giao diện lập trình("cấu hình.thuộc tính");
+    bộ xử lý sức khỏe = tạo bộ xử lý sức khỏe();
+    bộ xử lý không tìm thấy = tạo bộ xử lý không tìm thấy();
+    bộ định tuyến = tạo bộ định tuyến(bộ xử lý sức khỏe, bộ xử lý không tìm thấy);
+    cổng máy chủ = cấu hình.cổng();
+    máy chủ = tạo máy chủ giao diện lập trình(cổng máy chủ, bộ định tuyến);
+    ứng dụng = Ứng Dụng Giao Diện Lập Trình(máy chủ);
+    ứng dụng.chạy();
+};

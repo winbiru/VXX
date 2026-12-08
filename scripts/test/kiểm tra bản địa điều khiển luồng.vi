@@ -1,0 +1,222 @@
+// Hàm i32 tổng quát dùng để so sánh VM với mã máy native x86_64/AArch64.
+hàm tính(a, b) {
+    biến result = a * b;
+    nếu (a < b) { result = result + b; }
+    hoặc { result = result - b; };
+    trả về result;
+}
+
+hàm tính tổng(n) {
+    biến total = 0;
+    lặp (i = 0; i < n; i = i + 1) {
+        total = total + i;
+    };
+    trả về total;
+}
+
+hàm tính tổng bằng vòng lặp(n) {
+    biến total = 0;
+    biến i = 0;
+    khi (i < n) {
+        total = total + i;
+        i = i + 1;
+    };
+    trả về total;
+}
+
+hàm điều khiển vòng lặp(n) {
+    biến total = 0;
+    biến i = 0;
+    khi (i < n) {
+        i = i + 1;
+        nếu (i == 2) { bỏ qua; };
+        nếu (i == 6) { thoát; };
+        total = total + i;
+    };
+    trả về total;
+}
+
+hàm số nguyên lớn nhất(a, b) {
+    nếu (a >= b) { trả về a; }
+    hoặc { trả về b; };
+}
+
+hàm tính tổng bốn số(a, b, c, d) {
+    trả về (a + b) - c * d;
+}
+
+hàm trừ đảo(a, b) {
+    trả về b - a;
+}
+
+// Biên dịch phép chia i32 thành lệnh máy trực tiếp, không gọi runtime C++.
+hàm chia số nguyên(a, b) {
+    trả về a / b;
+}
+
+// Thử đường stack/call ngoài đường ARM64 tối ưu hoàn toàn trong thanh ghi.
+hàm chia qua hàm(a, b) {
+    biến trung_gian = chia số nguyên(a, b);
+    trả về trung_gian / 1;
+}
+
+hàm phủ định(n) {
+    nếu (!(n == 0)) { trả về 1; }
+    hoặc { trả về 0; };
+}
+
+// Hai toán tử logic trả về 0/1, không trả lại giá trị nguyên của toán hạng.
+hàm luận lý và(a, b) { trả về a && b; }
+hàm luận lý hoặc(a, b) { trả về a || b; }
+hàm luận lý lồng nhau(a, b, c) { trả về (a && b) || (c && !a); }
+
+// Phép chia 0 phải được bỏ qua khi nhánh ngắn đã xác định kết quả.
+hàm luận lý tránh phép chia(a, b) {
+    trả về (a && (1 / a)) || (b && (1 / b));
+}
+
+hàm phân loại(a, b) {
+    nếu (a < 0) {
+        nếu (b < 0) { trả về -2; }
+        hoặc { trả về -1; };
+    }
+    hoặc {
+        nếu (b == 0) { trả về 0; }
+        hoặc { trả về a + b; };
+    };
+}
+
+hàm tìm đầu(n) {
+    biến total = 0;
+    lặp (i = 0; i < n; i = i + 1) {
+        nếu (i == 4) { trả về total + 100; };
+        total = total + i;
+    };
+    trả về total;
+}
+
+hàm kiểm tra điều kiện(n) {
+    nếu (n != 0) { trả về 12; };
+    trả về -12;
+}
+
+// CMP immediate nhỏ và CMP với scratch register cho hằng lớn/âm.
+hàm so sánh nhỏ(n) {
+    nếu (n < 4095) { trả về 12; };
+    trả về -12;
+}
+
+hàm so sánh lớn(n) {
+    nếu (n >= 65521) { trả về 12; };
+    trả về -12;
+}
+
+hàm so sánh âm(n) {
+    nếu (n == -1) { trả về 12; };
+    trả về -12;
+}
+
+// Cùng hằng lớn dùng cho CMP và SUB trong vòng lặp: W10 được tải một lần.
+hàm nâng biểu thức khỏi vòng lặp(seed, n) {
+    biến x = seed;
+    lặp (i = 0; i < n; i = i + 1) {
+        x = x + 251;
+        nếu (x >= 65521) { x = x - 65521; };
+    };
+    trả về x;
+}
+
+// Hai vòng tách biệt có hằng âm và hằng dương ngoài imm12.
+// Một hằng dùng W10; hằng còn lại dùng W9 mà không phá hủy W10.
+hàm nâng biểu thức khỏi hai vòng lặp(seed, n) {
+    biến x = seed;
+    lặp (i = 0; i < n; i = i + 1) {
+        x = x + (-17);
+        x = x - (-17);
+    };
+    lặp (j = 0; j < n; j = j + 1) {
+        x = x + 8193;
+        x = x - 8193;
+    };
+    trả về x;
+}
+
+// Nhánh bỏ qua trong vòng lặp lồng nhau không được làm sai trạng thái slot.
+hàm nâng biểu thức khỏi vòng lặp lồng nhau(seed, n) {
+    biến x = seed;
+    lặp (i = 0; i < n; i = i + 1) {
+        lặp (j = 0; j < 3; j = j + 1) {
+            nếu (j == 1) { bỏ qua; };
+            x = x + 65521;
+            x = x - 65521;
+        };
+    };
+    trả về x;
+}
+
+// Hàm có CALL phải dùng frame/stack fallback thay vì W10 hoisting.
+hàm nâng biểu thức khỏi lời gọi(seed, n) {
+    biến x = seed;
+    lặp (i = 0; i < n; i = i + 1) {
+        x = x + 65521;
+        x = x - 65521;
+        x = chia số nguyên(x, 1);
+    };
+    trả về x;
+}
+
+hàm bỏ qua(n) {
+    biến total = 0;
+    lặp (i = 0; i < n; i = i + 1) {
+        nếu (i == 2) { bỏ qua; };
+        nếu (i == 6) { thoát; };
+        total = total + i;
+    };
+    trả về total;
+}
+
+// 14 local/parameter slots + 2 evaluation slots: last register is W17.
+hàm giới hạn thanh ghi(a, b, c, d) {
+    biến v0 = a + b;
+    biến v1 = c - d;
+    biến v2 = v0 + v1;
+    biến v3 = v2 + 3;
+    biến v4 = v3 - 4;
+    biến v5 = v4 + 5;
+    biến v6 = v5 - 6;
+    biến v7 = v6 + 7;
+    biến v8 = v7 - 8;
+    biến v9 = v8 + 9;
+    trả về v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8 + v9;
+}
+
+// One slot beyond the register budget must retain the stack-based path.
+hàm tràn thanh ghi(a, b, c, d) {
+    biến v0 = a + b;
+    biến v1 = c - d;
+    biến v2 = v0 + v1;
+    biến v3 = v2 + 3;
+    biến v4 = v3 - 4;
+    biến v5 = v4 + 5;
+    biến v6 = v5 - 6;
+    biến v7 = v6 + 7;
+    biến v8 = v7 - 8;
+    biến v9 = v8 + 9;
+    biến v10 = v9 + 10;
+    trả về v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8 + v9 + v10;
+}
+
+hàm chính() {
+    in tính(2, 5);
+    in tính(5, 2);
+    in tính tổng(8);
+    in số nguyên lớn nhất(-7, -3);
+    in tính tổng bốn số(3, 5, 2, 4);
+    in trừ đảo(2, 5);
+    in phủ định(0);
+    in phủ định(-1);
+    in phân loại(-1, -2);
+    in tìm đầu(5);
+    in kiểm tra điều kiện(0);
+    in bỏ qua(9);
+}

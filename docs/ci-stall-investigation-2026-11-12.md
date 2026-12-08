@@ -175,9 +175,9 @@ Bootstrap compiler trước/sau vào hai thư mục riêng bằng
 
 ```sh
 "$compiler" --batch-run-tests "$results" \
-  "$root/scripts/test/kiem_tra_package_modules.vi" \
-  "$root/scripts/test/kiem_tra_package_modules.vi" \
-  "$root/scripts/test/kiem_tra_stdlib_tinh_toan.vi"
+  "$root/scripts/test/kiểm tra gói mô đun.vi" \
+  "$root/scripts/test/kiểm tra gói mô đun.vi" \
+  "$root/scripts/test/kiểm tra thư viện chuẩn tính toán.vi"
 ```
 
 Bằng chứng cục bộ nằm trong `build-ci-stall/measured-baseline/`,
@@ -300,7 +300,7 @@ phiên tự chủ giữ hành vi nếu caller yêu cầu hoặc sửa token côn
 Năm helper biểu thức thực hiện trực tiếp thay vì cấp phát parser tạm;
 nhánh hợp nhất từ khóa dùng index list trực tiếp. AST vẫn là dictionary.
 
-Bootstrap thành công trước khi tạo fixture `kiem_tra_lexer_token_gon.vi`.
+Bootstrap thành công trước khi tạo fixture `kiểm tra từ tố ngắn của bộ phân tích từ vựng.vi`.
 Fixture kiểm tra chín trường, ID lặp, tra ngược, pool độc lập, AST và token
 map do caller sửa. Đăng ký fixture native/JIT trong `run_tests.sh`.
 Sau bản build cuối, năm golden native, năm interpreter và năm JIT PASS.

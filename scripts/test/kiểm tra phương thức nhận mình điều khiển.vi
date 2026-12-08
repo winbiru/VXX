@@ -1,0 +1,26 @@
+lớp Counter {
+    hàm gán giá trị(value) {
+        mình.value = value;
+    }
+
+    hàm lấy giá trị() {
+        trả về mình.value;
+    }
+
+    hàm cộng số chẵn tới giới hạn(limit) {
+        lặp(i = 1; i <= limit; i = i + 1) {
+            nếu(i % 2 == 0) {
+                mình.gán giá trị(mình.lấy giá trị() + i);
+            }
+        }
+        trả về mình.lấy giá trị();
+    }
+};
+
+hàm chính() {
+    c = Counter();
+    c.gán giá trị(1);
+    in c.cộng số chẵn tới giới hạn(6);
+    in c.cộng số chẵn tới giới hạn(3);
+    in c.lấy giá trị();
+};

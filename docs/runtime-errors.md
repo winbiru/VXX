@@ -84,12 +84,12 @@ quan sát hoặc tạo ra từ chương trình V++ hợp lệ.
 
 ## Regression
 
-- `scripts/test/kiem_tra_ngoai_le.vi`: bắt lỗi cục bộ cơ bản.
-- `scripts/test/kiem_tra_ngoai_le_xuyen_ham.vi`: exception xuyên function boundary, catch gần
+- `scripts/test/kiểm tra ngoại lệ.vi`: bắt lỗi cục bộ cơ bản.
+- `scripts/test/kiểm tra ngoại lệ xuyên hàm.vi`: exception xuyên function boundary, catch gần
   nhất, rethrow, binding catch cục bộ được closure capture đúng và tiếp tục chạy sau catch.
-- `scripts/test/kiem_tra_loi_chi_so_vuot_pham_vi.vi`: tự phát hiện chỉ số vượt kích thước thật.
-- `scripts/test/kiem_tra_loi_kieu_chi_so.vi`: tự phát hiện giá trị dùng làm chỉ số không phải số nguyên.
-- `scripts/test/kiem_tra_loi_phuong_thuc_khong_ton_tai.vi`: tự phát hiện method lookup thất bại.
-- `scripts/test/kiem_tra_stack_trace.vi`: lỗi số học kèm giá trị thật và dấu vết file/dòng/cột.
-- `scripts/test/kiem_tra_de_quy_vuot_gioi_han.vi`: lỗi đệ quy quá sâu với diễn giải nguyên nhân và
+- `scripts/test/kiểm tra lỗi chỉ số vượt phạm vi.vi`: tự phát hiện chỉ số vượt kích thước thật.
+- `scripts/test/kiểm tra lỗi kiểu chỉ số.vi`: tự phát hiện giá trị dùng làm chỉ số không phải số nguyên.
+- `scripts/test/kiểm tra lỗi phương thức không tồn tại.vi`: tự phát hiện method lookup thất bại.
+- `scripts/test/kiểm tra ngăn xếp truy vết.vi`: lỗi số học kèm giá trị thật và dấu vết file/dòng/cột.
+- `scripts/test/kiểm tra đệ quy vượt giới hạn.vi`: lỗi đệ quy quá sâu với diễn giải nguyên nhân và
   hướng sửa cho người mới học.

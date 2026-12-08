@@ -79,7 +79,7 @@ cmake --build build --parallel 2
 ctest --test-dir build -R '^vpp-(worker-machine|compiler-workers)$' --output-on-failure
 ```
 
-Bài kiểm thử `scripts/test/kiem_tra_native_worker.vi` tiếp tục yêu cầu worker
+Bài kiểm thử `scripts/test/kiểm tra tác vụ bản địa.vi` tiếp tục yêu cầu worker
 thật và sẽ báo lỗi nếu runtime chưa hỗ trợ.
 
 ## Worker trong bộ biên dịch V++

@@ -1,2 +1,0 @@
-nhập values.VALUE;
-hàm chính() { in {VALUE: 1}; };

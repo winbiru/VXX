@@ -1,0 +1,25 @@
+lớp Base {
+    hàm riêng tư đọc bí mật(value) {
+        trả về value + 1;
+    }
+
+    hàm bảo vệ từ tố(value) {
+        trả về value + 2;
+    }
+
+    hàm công khai qua phương thức riêng(value) {
+        trả về mình.đọc bí mật(value);
+    }
+}
+
+lớp Child kế thừa Base {
+    hàm công khai đọc(value) {
+        trả về mình.từ tố(value) + gốc.qua phương thức riêng(value);
+    }
+}
+
+hàm chính() {
+    child = Child();
+    in child.đọc(5);
+    in child.qua phương thức riêng(10);
+}

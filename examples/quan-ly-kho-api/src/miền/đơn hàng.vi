@@ -1,0 +1,130 @@
+nhập hằng.trường dữ liệu.*;
+nhập hằng.đơn hàng.*;
+nhập lõi;
+
+lớp công khai Dòng Đơn Hàng {
+    hàm khởi tạo(mã sản phẩm, tên sản phẩm, đơn giá, số lượng) {
+        mình.mã sản phẩm = mã sản phẩm;
+        mình.tên sản phẩm = tên sản phẩm;
+        mình.đơn giá = đơn giá;
+        mình.số lượng = số lượng;
+    }
+
+    hàm kiểm tra hợp lệ() {
+        nếu (mình.mã sản phẩm == "") {
+            ném "Dòng đơn hàng: mã sản phẩm không được rỗng";
+        };
+        nếu (mình.số lượng <= 0) {
+            ném "Dòng đơn hàng: số lượng phải lớn hơn 0";
+        };
+        nếu (mình.đơn giá < 0) {
+            ném "Dòng đơn hàng: đơn giá không được âm";
+        };
+        trả về đúng;
+    }
+
+    hàm thành tiền() {
+        trả về mình.đơn giá * mình.số lượng;
+    }
+
+    hàm thành bản đồ() {
+        trả về {
+            KHÓA MÃ SẢN PHẨM: mình.mã sản phẩm,
+            KHÓA TÊN SẢN PHẨM: mình.tên sản phẩm,
+            KHÓA ĐƠN GIÁ: mình.đơn giá,
+            KHÓA SỐ LƯỢNG: mình.số lượng,
+            "thanhTien": mình.thành tiền()
+        };
+    }
+};
+
+hàm công khai dòng đơn hàng từ bản đồ(dữ liệu) {
+    dòng = Dòng Đơn Hàng(
+        lấy từ điển(dữ liệu, KHÓA MÃ SẢN PHẨM, ""),
+        lấy từ điển(dữ liệu, KHÓA TÊN SẢN PHẨM, ""),
+        lấy từ điển(dữ liệu, KHÓA ĐƠN GIÁ, 0),
+        lấy từ điển(dữ liệu, KHÓA SỐ LƯỢNG, 0)
+    );
+    dòng.kiểm tra hợp lệ();
+    trả về dòng;
+};
+
+lớp công khai Đơn Hàng {
+    hàm khởi tạo(mã định danh, khách hàng, các dòng, trạngThái = ĐƠN MỚI) {
+        mình.mã định danh = mã định danh;
+        mình.khách hàng = khách hàng;
+        mình.các dòng = các dòng;
+        mình.trạngThái = trạngThái;
+    }
+
+    hàm kiểm tra hợp lệ() {
+        nếu (mình.mã định danh == "") {
+            ném "Đơn hàng: id không được rỗng";
+        };
+        nếu (mình.khách hàng == "") {
+            ném "Đơn hàng: khách hàng không được rỗng";
+        };
+        nếu (độ dài(mình.các dòng) == 0) {
+            ném "Đơn hàng: phải có ít nhất một sản phẩm";
+        };
+        trả về đúng;
+    }
+
+    hàm tổng tiền() {
+        tổng = 0;
+        các dòng = mình.các dòng;
+        lặp(i = 0; i < độ dài(các dòng); i = i + 1) {
+            dòng = các dòng[i];
+            tổng = tổng + dòng.thành tiền();
+        };
+        trả về tổng;
+    }
+
+    hàm hủy() {
+        nếu (mình.trạngThái == ĐƠN ĐÃ HỦY) {
+            ném "Đơn hàng " + mình.mã định danh + ": đã hủy trước đó";
+        };
+        mình.trạngThái = ĐƠN ĐÃ HỦY;
+        trả về mình.trạngThái;
+    }
+
+    hàm xác nhận() {
+        nếu (mình.trạngThái != ĐƠN MỚI) {
+            ném "Đơn hàng " + mình.mã định danh + ": trạng thái không cho phép xác nhận";
+        };
+        mình.trạngThái = ĐƠN ĐÃ XÁC NHẬN;
+        trả về mình.trạngThái;
+    }
+
+    hàm thành bản đồ() {
+        các dòng bản đồ = [];
+        các dòng = mình.các dòng;
+        lặp(i = 0; i < độ dài(các dòng); i = i + 1) {
+            dòng = các dòng[i];
+            thêm(các dòng bản đồ, dòng.thành bản đồ());
+        };
+        trả về {
+            KHÓA MÃ ĐỊNH DANH: mình.mã định danh,
+            KHÓA KHÁCH HÀNG: mình.khách hàng,
+            KHÓA TRẠNG THÁI: mình.trạngThái,
+            "tongTien": mình.tổng tiền(),
+            "cacDong": các dòng bản đồ
+        };
+    }
+};
+
+hàm công khai đơn hàng từ bản đồ(dữ liệu) {
+    các dòng bản đồ = lấy từ điển(dữ liệu, "cacDong", []);
+    các dòng = [];
+    lặp(i = 0; i < độ dài(các dòng bản đồ); i = i + 1) {
+        thêm(các dòng, dòng đơn hàng từ bản đồ(các dòng bản đồ[i]));
+    };
+    đơn = Đơn Hàng(
+        lấy từ điển(dữ liệu, KHÓA MÃ ĐỊNH DANH, ""),
+        lấy từ điển(dữ liệu, KHÓA KHÁCH HÀNG, ""),
+        các dòng,
+        lấy từ điển(dữ liệu, KHÓA TRẠNG THÁI, ĐƠN MỚI)
+    );
+    đơn.kiểm tra hợp lệ();
+    trả về đơn;
+};

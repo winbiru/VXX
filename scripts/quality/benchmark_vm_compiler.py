@@ -4,7 +4,7 @@
 Example:
     python3 scripts/quality/benchmark_vm_compiler.py \
         --vm build/vm-asm-check/vpp-vm \
-        --source scripts/test/kiem_tra_ffi_tep.vi \
+        --source scripts/test/kiểm tra giao diện hàm ngoại tệp.vi \
         baseline=build/vm-asm-selfhost/compiler-stage1.vmb \
         optimized=build/ci-investigation/compiler-lexer-column.vmb
 

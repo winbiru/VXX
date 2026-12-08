@@ -197,6 +197,8 @@ Xem mức kiểm chứng bootstrap theo hệ điều hành và kiến trúc. [T�
 
 Quy trình CI kiểm tra bootstrap, regression và chạy thử gói VDK trước khi phát hành. [Native CI](.github/workflows/native-vpp.yml)
 
+Đẩy tag phiên bản mới (ví dụ `0.9.9`) để CI kiểm tra, tạo release nháp, tải các gói VDK kèm SHA-256 rồi tự công bố release. Có thể chạy lại workflow thủ công trên tag nếu release vẫn ở trạng thái nháp. Với release immutable đã công bố, cần dùng tag phiên bản mới.
+
 ## Chạy thử
 
 Lưu đoạn mã sau vào tệp `xin-chao.vi`.

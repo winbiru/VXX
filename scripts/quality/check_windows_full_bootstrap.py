@@ -166,22 +166,28 @@ def fixture_cases(directory):
     hello = directory / 'hello.vi'
     hello.write_text('hàm chính() { in 42; };\n', encoding='utf-8')
     yield 'hello', hello, b'42\n', 0
-    yield 'native-worker', ROOT / 'scripts/test/kiem_tra_native_worker.vi', 'native worker: đạt\n'.encode('utf-8'), 0
-    yield 'ownership', ROOT / 'scripts/test/kiem_tra_vong_doi.vi', (EXPECTED / 'kiem_tra_vong_doi.expected').read_bytes(), 0
-    for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
-        yield stem, FIXTURES / (stem + '.vi'), (EXPECTED / (stem + '.expected')).read_bytes(), 0
-    yield 'path-kind', FIXTURES / 'native_path_kind.vi', b'NATIVE PATH KIND OK\n', 0
-    yield 'vm', FIXTURES / 'vm_asm.vi', ('-2147483648\n-2147483648\n-1\n3.75\n3.0\ni\n[1, 9, 3]\n16\n41\n42\n9\n25\nswitch\nngoại lệ VM\nASM VM OK\n').encode(), 0
-    yield 'dynamic', FIXTURES / 'native_dynamic_vpp.vi', ('42\n43\n2147483647\n3.75\n2\n🐱\n[1, 9, 3]\n9\n41\n43\n9\n0\n1\n2\nđúng\n[ngoại lệ, 42]\n44\n10\n[1, 9, 3]\nVPP DYNAMIC AOT OK\n').encode(), 0
-    for name, stem, status in [('private-method', 'native_aot_private_method', 0),
-                               ('direct-calls', 'native_i32_direct_calls', 0),
-                               ('loop-stack-gc', 'native_loop_stack_gc', 0),
-                               ('heap-capacity', 'native_linux_heap_capacity', 0),
-                               ('return-semantics', 'native_return_semantics', 42),
-                               ('exit-scalar', 'native_exit_scalar', 42),
-                               ('protected-loop', 'native_protected_loop', 0)]:
+    yield 'native-worker', ROOT / 'scripts/test/kiểm tra tác vụ bản địa.vi', 'native worker: đạt\n'.encode('utf-8'), 0
+    yield 'ownership', ROOT / 'scripts/test/kiểm tra vòng đời.vi', (EXPECTED / 'kiem_tra_vong_doi.expected').read_bytes(), 0
+    for stem, source_name in (
+        ('native_managed_buffer', 'bộ đệm được quản lý bản địa.vi'),
+        ('native_managed_mapping', 'ánh xạ được quản lý bản địa.vi'),
+        ('native_managed_file_mapping', 'ánh xạ tệp được quản lý bản địa.vi'),
+    ):
+        yield stem, FIXTURES / source_name, (EXPECTED / (stem + '.expected')).read_bytes(), 0
+    yield 'path-kind', FIXTURES / 'loại đường dẫn bản địa.vi', b'NATIVE PATH KIND OK\n', 0
+    yield 'vm', FIXTURES / 'hợp ngữ máy ảo.vi', ('-2147483648\n-2147483648\n-1\n3.75\n3.0\ni\n[1, 9, 3]\n16\n41\n42\n9\n25\nswitch\nngoại lệ VM\nASM VM OK\n').encode(), 0
+    yield 'dynamic', FIXTURES / 'môi trường VPP động bản địa.vi', ('42\n43\n2147483647\n3.75\n2\n🐱\n[1, 9, 3]\n9\n41\n43\n9\n0\n1\n2\nđúng\n[ngoại lệ, 42]\n44\n10\n[1, 9, 3]\nVPP DYNAMIC AOT OK\n').encode(), 0
+    for name, stem, source_name, status in (
+        ('private-method', 'native_aot_private_method', 'phương thức riêng biên dịch trước bản địa.vi', 0),
+        ('direct-calls', 'native_i32_direct_calls', 'lời gọi số nguyên trực tiếp bản địa.vi', 0),
+        ('loop-stack-gc', 'native_loop_stack_gc', 'thu gom rác ngăn xếp vòng lặp bản địa.vi', 0),
+        ('heap-capacity', 'native_linux_heap_capacity', 'dung lượng vùng nhớ động Linux bản địa.vi', 0),
+        ('return-semantics', 'native_return_semantics', 'ngữ nghĩa trả về bản địa.vi', 42),
+        ('exit-scalar', 'native_exit_scalar', 'thoát bằng giá trị đơn bản địa.vi', 42),
+        ('protected-loop', 'native_protected_loop', 'vòng lặp được bảo vệ bản địa.vi', 0),
+    ):
         expected = b'' if name == 'exit-scalar' else (EXPECTED / (stem + '.expected')).read_bytes()
-        yield name, FIXTURES / (stem + '.vi'), expected, status
+        yield name, FIXTURES / source_name, expected, status
 
 
 def check_fixtures(compiler, directory, env):
@@ -229,7 +235,7 @@ def bootstrap(out, prefix, archive, clang, phase='all'):
             raise RuntimeError('Missing Windows i32 compiler or boundary')
         command([sys.executable, ROOT / 'scripts/quality/check_native_executable_layout.py', i32], env, out / 'i32-audit.log')
         env = full_env(ROOT, out, boundary, clang)
-        runtime_source = ROOT / 'gói/máy ảo/runtime syscall.vi'
+        runtime_source = ROOT / 'gói/máy ảo/môi trường chạy lời gọi hệ thống.vi'
         command([i32, 'runtime-object', runtime_source, '-o', out / 'runtime.o'], env, out / 'runtime.log')
         # Windows i32 exports implicit and source units separately. The dynamic
         # AOT core must be regenerated from the source units, including f64.
@@ -293,7 +299,7 @@ def bootstrap(out, prefix, archive, clang, phase='all'):
         command([stage3, 'build', ROOT / 'gói/biên dịch/dòng lệnh JIT.vi',
                  '-o', package / 'bin/vpp-jit.exe'], env, out / 'package-jit-build.log')
         shutil.copytree(ROOT / 'templates', package / 'share/vpp/templates', dirs_exist_ok=True)
-        command([stage3, 'build', ROOT / 'scripts/vdk/vpp-cli.vi',
+        command([stage3, 'build', ROOT / 'scripts/vdk/giao diện dòng lệnh.vi',
                  '-o', package / 'bin/vpp-tools.exe'], env, out / 'package-tools-build.log')
         shutil.copy2(ROOT / 'scripts/windows/vpp-windows-launcher.cmd', package / 'bin/vpp.cmd')
         with zipfile.ZipFile(archive, 'x', zipfile.ZIP_DEFLATED) as z:
@@ -365,7 +371,7 @@ def bootstrap(out, prefix, archive, clang, phase='all'):
         dns_image = smoke / 'dns.vmb'
         hosts = smoke / 'hosts.txt'
         hosts.write_text('203.0.113.47 vpp.example\n2001:db8::1 vpp.example\n', encoding='ascii')
-        command([compiler, 'vm-build', FIXTURES / 'vm_asm_resolver_dns.vi', '-o', dns_image],
+        command([compiler, 'vm-build', FIXTURES / 'phân giải DNS hợp ngữ máy ảo.vi', '-o', dns_image],
                 env, out / 'package-dns-build.log', cwd=smoke)
         dns_env = dict(run_env, VPP_DNS_VI_HOSTS_FILE=hosts.as_posix(), VPP_DNS_VI_SERVER='',
                        VPP_DNS_VI_SERVERS='', VPP_DNS_VI_RESOLV_CONF='')
@@ -376,7 +382,7 @@ def bootstrap(out, prefix, archive, clang, phase='all'):
                 or not any(ip in lines[:2] for ip in ('2001:db8::1', '2001:db8:0:0:0:0:0:1'))):
             raise RuntimeError(f'{dns_log}: packaged DNS provider output mismatch')
         dns_config_image = smoke / 'dns-config.vmb'
-        command([compiler, 'vm-build', FIXTURES / 'vm_asm_resolver_config.vi', '-o', dns_config_image],
+        command([compiler, 'vm-build', FIXTURES / 'cấu hình phân giải hợp ngữ máy ảo.vi', '-o', dns_config_image],
                 env, out / 'package-dns-config-build.log', cwd=smoke)
         command([extracted / 'bin/vpp-vm.exe', dns_config_image], run_env,
                 out / 'package-dns-config-run.log', expected=b'DNS WINDOWS CONFIG OK\n', cwd=smoke)

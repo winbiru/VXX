@@ -68,7 +68,7 @@ Stage 2 biên dịch và chạy smoke `exit 42`, binary trùng byte khi chỉ c�
 
 Compiler có lệnh `assemble <nguồn.s> -o <output.o>`.
 Encoder, parser Assembly, symbol/fixup resolution và ELF writer nằm trong
-`gói/biên dịch/bản địa/assembler.vi`; compiler nhập trực tiếp module này.
+`gói/biên dịch/bản địa/trình hợp dịch.vi`; compiler nhập trực tiếp module này.
 `trình hợp dịch.vi` cũng cung cấp một executable assembler độc lập.
 
 Nguồn bộ máy nằm theo chức năng trong `scripts/ASM/linux/tu_chu_x86_64/`.
@@ -462,7 +462,7 @@ Tham số arena không hợp lệ trả `-1` và `vpp_native_os_errno() = EINVAL
 `mmap` lỗi giữ lại errno thực.
 
 `scripts/build-vpp-aot-runtime.sh` hiện cho phép chạy trên Linux x86-64
-để tạo `runtime.o` từ `runtime AOT.vi` bằng trình biên dịch i32 V++, sau đó
+để tạo `runtime.o` từ `môi trường chạy biên dịch trước.vi` bằng trình biên dịch i32 V++, sau đó
 kiểm tra ELF64 relocatable qua `readelf`. Bước compiler bootstrap vẫn sử dụng
 công cụ liên kết ngoài. Runtime động đã liên kết vào ELF freestanding và
 kiểm chứng chạy trên Ubuntu 24.04 linux/amd64 trong Docker.
@@ -475,9 +475,9 @@ bash scripts/quality/check_linux_dynamic_vpp_docker.sh
 ```
 
 Bài kiểm tra xây Stage 0 C++ (chỉ dùng lúc bootstrap), Stage 1 compiler viết
-bằng V++, `runtime.o` từ `runtime syscall.vi`, sau đó dùng đường
-`--emit-native` biên dịch ba fixture `hello`, `vm_asm.vi` và
-`native_dynamic_vpp.vi` thành ELF tĩnh. Nó kiểm tra `PT_INTERP`,
+bằng V++, `runtime.o` từ `môi trường chạy lời gọi hệ thống.vi`, sau đó dùng đường
+`--emit-native` biên dịch ba fixture `hello`, `hợp ngữ máy ảo.vi` và
+`môi trường VPP động bản địa.vi` thành ELF tĩnh. Nó kiểm tra `PT_INTERP`,
 `PT_DYNAMIC`, `DT_NEEDED`, symbol chưa định nghĩa và so khớp output của
 các fixture bao gồm closure, đối tượng, ngoại lệ và áp lực GC. Build tạm và
 log ở `build/native-dynamic-vpp-ubuntu-docker/` (các file `stage0-*.log`,

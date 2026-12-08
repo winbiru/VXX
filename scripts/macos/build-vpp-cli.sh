@@ -98,7 +98,7 @@ audit "$out/bin/vpp-native.new"
 # The direct V++ linker needs the canonical V++ object.
 progress 75 'Biên dịch và kiểm tra tệp đối tượng bộ thực thi V++ chuẩn'
 VPP_NATIVE_MACHO_REL_LINK=1 vpp_timed_command "$bootstrap_runtime/vpp-i32" runtime-object \
-  "$root/gói/máy ảo/runtime AOT.vi" -o "$runtime/runtime-direct.o"
+  "$root/gói/máy ảo/môi trường chạy biên dịch trước.vi" -o "$runtime/runtime-direct.o"
 test -s "$runtime/runtime-direct.o"
 file "$runtime/runtime-direct.o" | grep -q 'Mach-O 64-bit object arm64'
 progress 90 'Hoàn thiện bộ biên dịch, các tệp đối tượng và trình khởi chạy'

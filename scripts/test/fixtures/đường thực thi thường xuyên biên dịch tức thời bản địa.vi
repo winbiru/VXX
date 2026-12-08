@@ -1,0 +1,25 @@
+hàm cộng thường xuyên(a, b) { trả về a + b; };
+hàm trừ thường xuyên(a, b) { trả về a - b; };
+hàm nhân thường xuyên(a, b) { trả về a * b; };
+hàm và bit thường xuyên(a, b) { trả về a & b; };
+hàm hoặc bit thường xuyên(a, b) { trả về a | b; };
+hàm loại trừ bit thường xuyên(a, b) { trả về a ^ b; };
+hàm cộng ít gọi(a, b) { trả về a + b; };
+hàm cộng tổng quát(a, b) { trả về (a + b) + 1; };
+hàm chính() {
+    lặp(i = 0; i < 40; i++) {
+        a = cộng thường xuyên(i, -3);
+        b = trừ thường xuyên(i, -3);
+        c = nhân thường xuyên(i, -3);
+        d = và bit thường xuyên(i, -3);
+        e = hoặc bit thường xuyên(i, -3);
+        f = loại trừ bit thường xuyên(i, -3);
+        g = cộng tổng quát(i, 1);
+    };
+    in a; in b; in c; in d; in e; in f; in g;
+    in cộng thường xuyên("Tiếng ", "Việt");
+    in cộng thường xuyên(1.25, 2.5);
+    in cộng thường xuyên(2147483647, 1);
+    in cộng thường xuyên(-2147483648, -1);
+    in cộng ít gọi(19, 23);
+};

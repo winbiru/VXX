@@ -1,0 +1,24 @@
+nhập scripts.test.fixtures.dự án giao diện lập trình.cơ sở dữ liệu.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.giao diện.kho dữ liệu.*;
+
+lớp công khai Kho Người Dùng triển khai Giao Diện Kho Người Dùng {
+    hàm công khai lấy tất cả người dùng(dbSession) {
+        trả về truy vấn cơ sở dữ liệu thử nghiệm(dbSession, "SELECT * FROM users");
+    };
+
+    hàm công khai tạo người dùng(dbSession, payload) {
+        trả về truy vấn cơ sở dữ liệu thử nghiệm(dbSession, "INSERT INTO users");
+    };
+
+    hàm công khai cập nhật người dùng(dbSession, userId, payload) {
+        trả về truy vấn cơ sở dữ liệu thử nghiệm(dbSession, "UPDATE users");
+    };
+
+    hàm công khai xóa người dùng(dbSession, userId) {
+        trả về truy vấn cơ sở dữ liệu thử nghiệm(dbSession, "DELETE users");
+    };
+
+    hàm công khai tìm người dùng(dbSession, keyword) {
+        trả về tìm người dùng trong cơ sở dữ liệu(dbSession, keyword);
+    };
+};

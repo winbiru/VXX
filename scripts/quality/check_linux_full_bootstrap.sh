@@ -83,7 +83,7 @@ export VPP_AOT_LINUX_TLS=0
 if [[ "$phase" == all || "$phase" == prepare ]]; then
     progress 10 'Biên dịch bộ thực thi V++ từ mã nguồn'
     vpp_timed_command "$out/i32/bin/vpp-i32" runtime-object \
-        "$VPP_HOME/gói/máy ảo/runtime syscall.vi" -o "$out/runtime.o" 2>&1 | tee "$out/runtime-build.log"
+        "$VPP_HOME/gói/máy ảo/môi trường chạy lời gọi hệ thống.vi" -o "$out/runtime.o" 2>&1 | tee "$out/runtime-build.log"
 fi
 if [[ "$phase" == all || "$phase" == stage1 ]]; then
     progress 25 'Hợp dịch và liên kết seed Linux x86-64 trong repository'

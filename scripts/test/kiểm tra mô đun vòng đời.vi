@@ -1,0 +1,10 @@
+// Khóa thứ tự runtime module initializer: dependency trước importer,
+// rồi mới chạy mã trung gian của entry module.
+nhập modules.vòng đời trung gian.*;
+nhập modules.vòng đời lá.*;
+
+hàm chính() {
+    in "entry";
+    in giá trị trung gian();
+    in giá trị lá();
+};

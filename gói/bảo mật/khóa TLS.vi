@@ -6,7 +6,7 @@ nhập gói.bảo mật.mật mã.mật mã sha256 các byte;
 
 lớp công khai Khóa TLS VPP {
     hàm công khai khởi tạo() { mình.băm = Bộ Mật Mã(); };
-    hàm công khai bytes(data, maximum) {
+    hàm công khai kiểm tra danh sách byte(data, maximum) {
         nếu (loại của(data) != "danh sách" || độ dài(data) > maximum) {
             ném "TLS: cần danh sách byte trong giới hạn";
         };
@@ -23,8 +23,8 @@ lớp công khai Khóa TLS VPP {
         lặp(i = 0; i < độ dài(b); i++) { thêm(result, b[i]); };
         trả về result;
     };
-    hàm công khai hmac(key, data) {
-        mình.bytes(key, 1048576); mình.bytes(data, 1048576);
+    hàm công khai tính mã xác thực HMAC(key, data) {
+        mình.kiểm tra danh sách byte(key, 1048576); mình.kiểm tra danh sách byte(data, 1048576);
         nếu (độ dài(key) > 64) { key = mật mã sha256 các byte(key); };
         inner = []; outer = [];
         lặp(i = 0; i < 64; i++) {
@@ -35,16 +35,16 @@ lớp công khai Khóa TLS VPP {
         digest = mật mã sha256 các byte(mình.nối(inner, data));
         trả về mật mã sha256 các byte(mình.nối(outer, digest));
     };
-    hàm công khai trích(salt, ikm) { trả về mình.hmac(salt, ikm); };
+    hàm công khai trích(salt, ikm) { trả về mình.tính mã xác thực HMAC(salt, ikm); };
     hàm công khai mở rộng(prk, info, count) {
-        mình.bytes(prk, 1048576); mình.bytes(info, 65535);
+        mình.kiểm tra danh sách byte(prk, 1048576); mình.kiểm tra danh sách byte(info, 65535);
         nếu (độ dài(prk) < 32 || loại của(count) != "số nguyên" || count < 0 || count > 8160) {
             ném "TLS: HKDF độ dài không hợp lệ";
         };
         previous = []; result = []; block = 1;
         khi (độ dài(result) < count) {
             input = mình.nối(previous, info); thêm(input, block);
-            previous = mình.hmac(prk, input);
+            previous = mình.tính mã xác thực HMAC(prk, input);
             lặp(i = 0; i < 32 && độ dài(result) < count; i++) { thêm(result, previous[i]); };
             block = block + 1;
         };
@@ -54,7 +54,7 @@ lớp công khai Khóa TLS VPP {
         nếu (loại của(label) != "chuỗi" || loại của(count) != "số nguyên" || count < 0 || count > 8160) {
             ném "TLS: HKDF label không hợp lệ";
         };
-        mình.bytes(context, 255);
+        mình.kiểm tra danh sách byte(context, 255);
         encoded = chuỗi thành byte máy ảo("tls13 " + label);
         nếu (độ dài(encoded) < 7 || độ dài(encoded) > 255) { ném "TLS: HKDF label quá dài hoặc trống"; };
         info = [(count - count % 256) / 256, count % 256, độ dài(encoded)];
@@ -62,7 +62,7 @@ lớp công khai Khóa TLS VPP {
         trả về mình.mở rộng(secret, mình.nối(info, context), count);
     };
     hàm công khai dẫn xuất(secret, label, transcript) {
-        mình.bytes(transcript, 1048576);
+        mình.kiểm tra danh sách byte(transcript, 1048576);
         trả về mình.nhãn(secret, label, mật mã sha256 các byte(transcript), 32);
     };
 };

@@ -40,15 +40,25 @@ done
 source_file="$root/gói/biên dịch/dòng lệnh AOT tự chủ.vi"
 compiler="$build/bin/vpp-native"
 check_stage() {
-  local stage=$1 executable=$2 fixture
+  local stage=$1 executable=$2 fixture fixture_pair source_name
   test -x "$executable"
   file "$executable" | grep -q 'Mach-O 64-bit executable arm64'
   /usr/bin/codesign --verify "$executable"
   test "$(/usr/bin/otool -L "$executable" | tail -n +2 | awk '{print $1}')" = /usr/lib/libSystem.B.dylib
   "$executable" --version
   mkdir -p "$out/stage$stage-fixtures"
-  for fixture in native_dynamic_vpp native_aot_private_method native_loop_stack_gc native_path_kind native_linux_heap_capacity native_managed_buffer native_managed_mapping native_managed_file_mapping; do
-    "$executable" build "$root/scripts/test/fixtures/$fixture.vi" -o "$out/stage$stage-$fixture" > "$out/stage$stage-$fixture.build.log" 2>&1 || {
+  for fixture_pair in \
+      'native_dynamic_vpp|môi trường VPP động bản địa' \
+      'native_aot_private_method|phương thức riêng biên dịch trước bản địa' \
+      'native_loop_stack_gc|thu gom rác ngăn xếp vòng lặp bản địa' \
+      'native_path_kind|loại đường dẫn bản địa' \
+      'native_linux_heap_capacity|dung lượng vùng nhớ động Linux bản địa' \
+      'native_managed_buffer|bộ đệm được quản lý bản địa' \
+      'native_managed_mapping|ánh xạ được quản lý bản địa' \
+      'native_managed_file_mapping|ánh xạ tệp được quản lý bản địa'; do
+    fixture=${fixture_pair%%|*}
+    source_name=${fixture_pair#*|}
+    "$executable" build "$root/scripts/test/fixtures/$source_name.vi" -o "$out/stage$stage-$fixture" > "$out/stage$stage-$fixture.build.log" 2>&1 || {
       cat "$out/stage$stage-$fixture.build.log" >&2; return 1;
     }
     /usr/bin/codesign --verify "$out/stage$stage-$fixture"

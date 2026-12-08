@@ -1,0 +1,17 @@
+// Các contract của tầng HTTP controller trong api_project.
+
+giao diện Giao Diện Điều Khiển Người Dùng {
+    hàm lấy người dùng(dbSession, từ tố, requestId);
+    hàm tạo người dùng(dbSession, từ tố, requestBody, requestId);
+    hàm cập nhật người dùng(dbSession, từ tố, userId, requestBody, requestId);
+    hàm xóa người dùng(dbSession, từ tố, userId, requestId);
+    hàm tìm người dùng(dbSession, từ tố, keyword, requestId);
+};
+
+giao diện Giao Diện Điều Khiển Sức Khỏe {
+    hàm kiểm tra sức khỏe(requestId);
+};
+
+giao diện Giao Diện Điều Khiển Xác Thực {
+    hàm đăng nhập(usernameBody, passwordBody, requestId);
+};

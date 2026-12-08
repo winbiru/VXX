@@ -195,7 +195,7 @@ hàm riêng tư vdk quản lý(gốc) {
         các tệp = [bản["executables"]["vpp"], bản["executables"]["native"], bản["executables"]["i32"], bản["executables"]["vm"], bản["executables"]["jit"], bản["executables"]["vdk"], bản["executables"]["vdkInfo"], bản["libraryCatalog"], "bin/dns-provider.vmb", "share/vpp/native-vpp-runtime/runtime.o", "share/vpp/vpp-language.json"];
         máy ảo thêm cuối danh sách(các tệp, bản["executables"]["tools"]);
         máy ảo thêm cuối danh sách(các tệp, "share/vpp/templates/application/src/chính.vi");
-        máy ảo thêm cuối danh sách(các tệp, "share/vpp/templates/backend/application.vi");
+        máy ảo thêm cuối danh sách(các tệp, "share/vpp/templates/backend/ứng dụng.vi");
         runtime = "share/vpp/native-vpp-runtime/";
         nền = bản["platform"];
         nếu (nền == "windows") { máy ảo thêm cuối danh sách(các tệp, "bin/vdk-display.ps1"); }

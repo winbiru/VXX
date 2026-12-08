@@ -1,0 +1,111 @@
+nhập gói.kiểm thử.khẳng định.*;
+nhập gói.hệ thống.tiến trình.*;
+nhập gói.hệ thống.môi trường.*;
+nhập gói.nhập xuất.tệp.*;
+nhập gói.nhập xuất.thư mục.*;
+nhập gói.nhập xuất.đường dẫn.*;
+
+hàm chạy công cụ(tool, args) {
+    k = chạy tiến trình(tool, args, {}, 30000);
+    khẳng định đúng(k["khởi chạy"] && k["mã thoát"] == 0, tool + ": " + k["đầu ra"] + k["lỗi"]);
+};
+hàm chạy công cụ dựng(args) { chạy công cụ(đọc biến môi trường("VPP_TEST_CMAKE", "cmake"), args); };
+hàm dựng đồ thị(build, target) {
+    args = ["--build", build, "--parallel", "8"];
+    nếu (target != "") { máy ảo thêm cuối danh sách(args, "--target"); máy ảo thêm cuối danh sách(args, target); };
+    chạy công cụ dựng(args);
+};
+hàm nhật ký đồ thị(build, expected, alternatives = "") {
+    path = build + "/invocations.log"; actual = đọc tệp(path);
+    hợp lệ = actual == expected;
+    nếu (alternatives != "") {
+        lặp(i = 0; i < độ dài(alternatives); i++) { nếu (actual == alternatives[i]) { hợp lệ = đúng; }; };
+    };
+    khẳng định đúng(hợp lệ, "build graph invocations: " + actual);
+    ghi tệp(path, "");
+};
+hàm nhật ký dựng khởi tạo(build, jit, tools) {
+    nếu (jit && tools) {
+        nhật ký đồ thị(build, "bootstrap\nvm\nJIT\ntools\n", ["bootstrap\nvm\ntools\nJIT\n", "bootstrap\nJIT\nvm\ntools\n", "bootstrap\nJIT\ntools\nvm\n", "bootstrap\ntools\nvm\nJIT\n", "bootstrap\ntools\nJIT\nvm\n"]);
+    } hoặc nếu (tools) { nhật ký đồ thị(build, "bootstrap\nvm\ntools\n", ["bootstrap\ntools\nvm\n"]); }
+    hoặc { nhật ký đồ thị(build, "bootstrap\nvm\n"); };
+};
+hàm tạo đồ thị kiểm thử(root, work, target) {
+    source = work + "/source"; build = work + "/build";
+    tạo thư mục(source);
+    sao chép tệp(root + "/CMakeLists.txt", source + "/CMakeLists.txt");
+    parts = ["bootstrap/macos-arm64/vpp-native", "bootstrap/macos-arm64/vpp-i32", "bootstrap/macos-arm64/SHA256SUMS", "bootstrap/macos-arm64/vpp-full.S.gz", "scripts/build-vpp-aot-runtime.sh", "scripts/build-vpp-progress.sh", "scripts/macos/vpp-native-launcher.sh.in", "gói/máy ảo/chính.vi", "gói/biên dịch/dòng lệnh JIT.vi", "scripts/vdk/giao diện dòng lệnh.vi", "scripts/ASM/fixture.inc", "scripts/ASM/macos/vpp_graphics_arm64.S", "scripts/ASM/macos/vpp_metal_arm64.S", "scripts/graphics/CMakeLists.txt", "templates/fixture.vi", "vpp-language.json", "vpp-libraries.json"];
+    lặp(i = 0; i < độ dài(parts); i++) {
+        path = source + "/" + parts[i];
+        tạo thư mục(đường dẫn cha(path)); ghi tệp(path, "");
+    };
+    sao chép tệp(root + "/scripts/vdk/uninstall-native.sh", source + "/scripts/vdk/uninstall-native.sh");
+    sao chép tệp(root + "/scripts/vdk/install-manifest.cmake", source + "/scripts/vdk/install-manifest.cmake");
+    // Fake toolchain only publishes the outputs CMake declares. The test exercises the real dependency graph.
+    bootstrap = "#!/bin/bash\nset -eu\nroot=$1\nmkdir -p \"$root\"\nprintf 'bootstrap\\n' >> \"$root/invocations.log\"\nprintf '%s' \"${@: -1}\" > \"$root/bootstrap-mode.log\"\nmkdir \"$root/bootstrap-active\"\ntrap 'rmdir \"$root/bootstrap-active\"' EXIT\nsleep 0.3\nmkdir -p \"$root/bin\" \"$root/native-vpp-runtime\"\nprintf 'compiler\\n' > \"$root/bin/vpp-native\"\ncp \"$(dirname \"$0\")/fake-jit.sh\" \"$root/bin/vpp\"\nchmod +x \"$root/bin/vpp\"\ncp \"$(dirname \"$0\")/fake-vm.sh\" \"$root/bin/vpp-i32\"\nchmod +x \"$root/bin/vpp-i32\"\nfor part in runtime.o platform.o dynamic-bridge.o; do printf 'object\\n' > \"$root/native-vpp-runtime/$part\"; done\n";
+    vm = "#!/bin/bash\nset -eu\noutput=${@: -1}\nroot=$(dirname \"$(dirname \"$output\")\")\ntest -f \"$root/bin/vpp-native\"\ntest -f \"$root/native-vpp-runtime/runtime.o\"\nprintf 'vm\\n' >> \"$root/invocations.log\"\nprintf 'shared VM\\n' > \"$output\"\nchmod +x \"$output\"\n";
+    ghi tệp(source + "/scripts/macos/build-vpp-cli.sh", bootstrap);
+    // CMake now calls a dedicated standalone VM builder with compiler and output.
+    ghi tệp(source + "/scripts/macos/build-vpp-vm.sh", vm);
+    ghi tệp(source + "/scripts/macos/fake-vm.sh", vm);
+    ghi tệp(source + "/scripts/macos/fake-jit.sh", "#!/bin/bash\nset -eu\ntest \"$#\" = 4 && test \"$1\" = build && test \"$3\" = -o\ntest -f \"$2\"\noutput=$4\nroot=$(dirname \"$(dirname \"$output\")\")\ncase \"$(basename \"$output\")\" in\n  vpp-jit) test \"$(basename \"$2\")\" = 'dòng lệnh JIT.vi'; kind=JIT ;;\n  vpp-tools) test \"$(basename \"$2\")\" = 'giao diện dòng lệnh.vi'; kind=tools ;;\n  *) exit 2 ;;\nesac\nprintf '%s\\n' \"$kind\" >> \"$root/invocations.log\"\nprintf '%s\\n' \"$kind\" > \"$output\"\nchmod +x \"$output\"\n");
+    graphics = source + "/scripts/macos/fake-clang.sh";
+    ghi tệp(graphics, "#!/bin/bash\nset -eu\ntest \"$1\" = -arch && test \"$2\" = arm64\ntest -f \"$3\"\noutput=${@: -1}\ncase \"$(basename \"$3\")\" in\n  vpp_graphics_arm64.S) test \"$(basename \"$output\")\" = vpp-graphics-macos ;;\n  vpp_metal_arm64.S) test \"$(basename \"$output\")\" = vpp-graphics-metal ;;\n  *) exit 2 ;;\nesac\nprintf '%s\\n' \"$(basename \"$output\")\" > \"$output\"\nchmod +x \"$output\"\n");
+    chạy công cụ("/bin/chmod", ["+x", graphics]);
+    chạy công cụ dựng(["-G", "Unix Makefiles", "-S", source, "-B", build, "-DBUILD_TESTING=OFF", "-DVPP_GRAPHICS_CLANG=" + graphics]);
+    tất cả = target == "";
+    dựng đồ thị(build, target); nhật ký dựng khởi tạo(build, tất cả, tất cả);
+    nếu (tất cả) {
+        khẳng định đúng(là tệp(build + "/bin/vpp-graphics-macos") && là tệp(build + "/bin/vpp-graphics-metal"), "missing graphics helpers");
+    } hoặc {
+        khẳng định đúng(!là tệp(build + "/bin/vpp-tools"), "vpp-vm must not build vpp-tools");
+        khẳng định đúng(!là tệp(build + "/bin/vpp-graphics-macos") && !là tệp(build + "/bin/vpp-graphics-metal"), "vpp-vm must not build graphics helpers");
+    };
+    dựng đồ thị(build, target); nhật ký đồ thị(build, "");
+    chạy công cụ("/bin/sleep", ["1.05"]); chạy công cụ("/usr/bin/touch", [build + "/bin/vpp-i32"]);
+    dựng đồ thị(build, target); nhật ký đồ thị(build, "vm\n");
+    chạy công cụ("/bin/sleep", ["1.05"]); chạy công cụ("/usr/bin/touch", [source + "/scripts/macos/build-vpp-vm.sh"]);
+    dựng đồ thị(build, target); nhật ký đồ thị(build, "vm\n");
+    dựng đồ thị(build, target); nhật ký đồ thị(build, "");
+    chạy công cụ("/bin/sleep", ["1.05"]); ghi tệp(source + "/gói/máy ảo/chính.vi", "updated VM source\n");
+    dựng đồ thị(build, target); nhật ký dựng khởi tạo(build, tất cả, tất cả);
+    dựng đồ thị(build, target); nhật ký đồ thị(build, "");
+    chạy công cụ dựng(["--build", build, "--target", "vpp-jit"]);
+    nếu (tất cả) { nhật ký đồ thị(build, ""); } hoặc { nhật ký đồ thị(build, "JIT\n"); };
+    chạy công cụ dựng(["--build", build, "--target", "vpp-tools"]);
+    nếu (tất cả) { nhật ký đồ thị(build, ""); } hoặc { nhật ký đồ thị(build, "tools\n"); };
+    chạy công cụ("/bin/sleep", ["1.05"]); ghi tệp(source + "/scripts/vdk/giao diện dòng lệnh.vi", "updated tools source\n");
+    dựng đồ thị(build, target);
+    nếu (tất cả) { nhật ký đồ thị(build, "tools\n"); } hoặc {
+        nhật ký đồ thị(build, "");
+        dựng đồ thị(build, "vpp-tools"); nhật ký đồ thị(build, "tools\n");
+    };
+    dựng đồ thị(build, "vpp-tools"); nhật ký đồ thị(build, "");
+    dựng đồ thị(build, "vpp-graphics"); nhật ký đồ thị(build, "");
+    chạy công cụ dựng(["--install", build, "--prefix", work + "/installed"]);
+    khẳng định bằng(đọc tệp(work + "/installed/bin/vpp-vm"), "shared VM\n");
+    khẳng định bằng(đọc tệp(work + "/installed/bin/vpp-jit"), "JIT\n");
+    khẳng định bằng(đọc tệp(work + "/installed/bin/vpp-tools"), "tools\n");
+    khẳng định bằng(đọc tệp(work + "/installed/bin/vpp-graphics-macos"), "vpp-graphics-macos\n");
+    khẳng định bằng(đọc tệp(work + "/installed/bin/vpp-graphics-metal"), "vpp-graphics-metal\n");
+    khẳng định đúng(là tệp(work + "/installed/vpp-install-manifest.tsv"), "missing install manifest");
+    khẳng định bằng(đọc tệp(build + "/bootstrap-mode.log"), "OFF");
+    prepared = work + "/prepared"; tạo thư mục(prepared);
+    parts = ["vpp-i32", "runtime.o", "platform.o", "dynamic-bridge.o"];
+    lặp(i = 0; i < độ dài(parts); i++) { ghi tệp(prepared + "/" + parts[i], ""); };
+    modes = ["ON", "OFF"];
+    lặp(i = 0; i < 2; i++) {
+        mode = modes[i]; chạy công cụ("/bin/sleep", ["1.05"]);
+        chạy công cụ dựng(["-S", source, "-B", build, "-DVPP_PREBUILT_I32_RUNTIME=" + prepared, "-DVPP_CI_PINNED_FULL_STAGE1=" + mode]);
+        dựng đồ thị(build, target); nhật ký dựng khởi tạo(build, tất cả && mode == "OFF", tất cả);
+        khẳng định bằng(đọc tệp(build + "/bootstrap-mode.log"), mode);
+        dựng đồ thị(build, target); nhật ký đồ thị(build, "");
+    };
+};
+hàm chính() {
+    root = đọc biến môi trường("VPP_TEST_ROOT", ""); work = đọc biến môi trường("VPP_TEST_WORK", "");
+    khẳng định đúng(root != "" && work != "", "missing test paths");
+    tạo đồ thị kiểm thử(root, work + "/all targets", "");
+    tạo đồ thị kiểm thử(root, work + "/vm target", "vpp-vm");
+    in "VPP BUILD GRAPH OK";
+};

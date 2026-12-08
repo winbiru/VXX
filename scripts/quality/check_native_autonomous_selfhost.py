@@ -109,7 +109,7 @@ def verify_paged_object(path):
 def asm_stream_parity(compiler, root, out, env):
     # Capture the actual program.S passed to clang, without changing the
     # compiler's private-directory ownership or requiring PATH lookup.
-    fixture = root / 'scripts/test/fixtures/native_return_semantics.vi'
+    fixture = root / 'scripts/test/fixtures/ngữ nghĩa trả về bản địa.vi'
     for direct in ('1', '0'):
         captures = []
         executables = []
@@ -188,7 +188,16 @@ def macho_reader_expected(path):
 
 
 def prepare_probe(compiler, root, out, env, name, *, jit=None):
-    source = root / 'scripts/test/fixtures' / (name + '.vi')
+    fixture_names = {
+        'native_macho_reader': 'bộ đọc Mach-O bản địa',
+        'native_macho_dynamic_object': 'đối tượng động Mach-O bản địa',
+        'native_macho_paged_relocations': 'tái định vị theo trang Mach-O bản địa',
+        'native_arm64_chunked_object': 'đối tượng ARM64 chia đoạn bản địa',
+        'native_macho_layout': 'bố trí Mach-O bản địa',
+        'native_macho_patch': 'vá Mach-O bản địa',
+        'native_macho_executable': 'tệp thực thi Mach-O bản địa',
+    }
+    source = root / 'scripts/test/fixtures' / (fixture_names.get(name, name) + '.vi')
     if jit is not None:
         return [jit, '--dynamic', source]
     probe = out / name
@@ -254,7 +263,7 @@ def macho_reader_smoke(compiler, root, out, env, *, jit=None):
 
 def file_seek_smoke(compiler, root, out, env):
     probe = out / 'native_file_seek'
-    run([compiler, 'build', root / 'scripts/test/fixtures/native_file_seek.vi', '-o', probe], env)
+    run([compiler, 'build', root / 'scripts/test/fixtures/di chuyển con trỏ tệp bản địa.vi', '-o', probe], env)
     path = out / 'seek-\u1ec7.bin'
     result, _ = run(probe_command(probe, path), env)
     assert result.stdout == b'Native file seek: PASS\n' and not result.stderr
@@ -358,32 +367,33 @@ def smoke(compiler, root, out, env):
     assert image.stat().st_size > 0
     # Exercise the full language through the autonomous compiler itself,
     # including closures, exception unwinding and dynamic method dispatch.
-    for name, code in (('native_return_semantics', 42), ('native_loop_stack_gc', 0),
-                       ('native_protected_loop', 0)):
-        fixture = root / 'scripts/test/fixtures' / (name + '.vi')
+    for name, filename, code in (('native_return_semantics', 'ngữ nghĩa trả về bản địa', 42),
+                                 ('native_loop_stack_gc', 'thu gom rác ngăn xếp vòng lặp bản địa', 0),
+                                 ('native_protected_loop', 'vòng lặp được bảo vệ bản địa', 0)):
+        fixture = root / 'scripts/test/fixtures' / (filename + '.vi')
         expected = (root / 'scripts/test/expected' / (name + '.expected')).read_bytes()
         target = out / name
         run([compiler, 'build', fixture, '-o', target], env)
         result, _ = run([target], env, code=code)
         assert result.stdout == expected and not result.stderr, name
     target = out / 'native_frame_pool_gc'
-    run([compiler, 'build', root / 'scripts/test/fixtures/native_frame_pool_gc.vi', '-o', target], env)
+    run([compiler, 'build', root / 'scripts/test/fixtures/thu gom rác vùng khung bản địa.vi', '-o', target], env)
     result, _ = run([target], env)
     assert result.stdout == '8388608\n8388608\n8388608\n8388608\n42\n43\n[lỗi, 42]\nFrame pool GC: PASS\n'.encode() and not result.stderr
     target = out / 'native_asm_join_gc'
-    run([compiler, 'build', root / 'scripts/test/fixtures/native_asm_join_gc.vi', '-o', target], env)
+    run([compiler, 'build', root / 'scripts/test/fixtures/hợp ngữ bản địa kết hợp thu gom rác.vi', '-o', target], env)
     result, _ = run([target], env)
     assert result.stdout == b'ASM join GC: PASS\n' and not result.stderr
     file_seek_smoke(compiler, root, out, env)
     macho_reader_smoke(compiler, root, out, env)
     layout_probe = out / "native_macho_layout"
-    run([compiler, "build", root / "scripts/test/fixtures/native_macho_layout.vi", "-o", layout_probe], env)
+    run([compiler, "build", root / "scripts/test/fixtures/bố trí Mach-O bản địa.vi", "-o", layout_probe], env)
     layout_smoke(layout_probe, out, env)
     patch_probe = out / "native_macho_patch"
-    run([compiler, "build", root / "scripts/test/fixtures/native_macho_patch.vi", "-o", patch_probe], env)
+    run([compiler, "build", root / "scripts/test/fixtures/vá Mach-O bản địa.vi", "-o", patch_probe], env)
     patch_smoke(patch_probe, out, env)
     exe_probe = out / "native_macho_executable"
-    run([compiler, "build", root / "scripts/test/fixtures/native_macho_executable.vi", "-o", exe_probe], env)
+    run([compiler, "build", root / "scripts/test/fixtures/tệp thực thi Mach-O bản địa.vi", "-o", exe_probe], env)
     executable_smoke(exe_probe, out, env)
     if not direct:
         asm_stream_parity(compiler, root, out, env)

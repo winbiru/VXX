@@ -1,5 +1,5 @@
 {
-  "workload": "benchmark/native_i32_backend_calls.vi",
+  "workload": "benchmark/gọi hàm số nguyên bản địa.vi",
   "date": "2026-11-13",
   "provenance": {
     "baseline": "isolated copy of current g\u00f3i tree with the four pre-task source snapshots restored; rebuilt with the same Stage 0 and current static libraries",

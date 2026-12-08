@@ -237,39 +237,39 @@
 
 | Bài test | Mô tả | Trạng thái |
 |---------|-------|-----------|
-| `kiem_tra_so_nguyen.vi` | Số nguyên và phép tính | |
-| `kiem_tra_so_chan_1-20.vi` | Lọc số chẵn 1–20 | |
-| `kiem_tra_so_le_chia_het_cho_5.vi` | Số lẻ chia hết cho 5 | |
-| `kiem_tra_so_chia_het_cho_3_va_4.vi` | Chia hết 3 và 4 | |
-| `kiem_tra_dieu_kien_phu_dinh.vi` | Điều kiện phủ định | |
-| `kiem_tra_dieu_kien_long_nhieu_cap.vi` | Điều kiện lồng nhau | |
-| `kiem_tra_noi_chuoi.vi` | Nối chuỗi | |
-| `kiem_tra_mang_3_chieu.vi` | Vòng lặp lồng ba chiều (không phải runtime array) | |
-| `kiem_tra_chon_ca.vi` | Switch/case | |
-| `kiem_tra_ham_tham_so.vi` | Hàm có tham số | |
-| `kiem_tra_ham_4_tham_so.vi` | Hàm 4 tham số | |
-| `kiem_tra_tra_ve.vi` | `trả về` có/không có giá trị | |
+| `kiểm tra số nguyên.vi` | Số nguyên và phép tính | |
+| `kiểm tra số chẵn từ một đến hai mươi.vi` | Lọc số chẵn 1–20 | |
+| `kiểm tra số lẻ chia hết cho năm.vi` | Số lẻ chia hết cho 5 | |
+| `kiểm tra số chia hết cho ba và bốn.vi` | Chia hết 3 và 4 | |
+| `kiểm tra điều kiện phủ định.vi` | Điều kiện phủ định | |
+| `kiểm tra điều kiện lồng nhiều cấp.vi` | Điều kiện lồng nhau | |
+| `kiểm tra nối chuỗi.vi` | Nối chuỗi | |
+| `kiểm tra mảng ba chiều.vi` | Vòng lặp lồng ba chiều (không phải runtime array) | |
+| `kiểm tra chọn ca.vi` | Switch/case | |
+| `kiểm tra hàm tham số.vi` | Hàm có tham số | |
+| `kiểm tra hàm bốn tham số.vi` | Hàm 4 tham số | |
+| `kiểm tra trả về.vi` | `trả về` có/không có giá trị | |
 | `import_main.vi` | Import module | |
 | `program.vi` | Chương trình tổng hợp | |
-| `kiem_tra_bo_qua.vi` | `bỏ qua` (continue) | |
-| `kiem_tra_toan_tu_moi.vi` | `--`, `+=`, `-=`, `*=`, `/=`, `%=` | |
-| `kiem_tra_boolean.vi` | `đúng`/`sai` boolean literals | |
-| `kiem_tra_de_quy.vi` | Đệ quy: Fibonacci, giai thừa | |
-| `kiem_tra_ngoai_le.vi` | `thử`/`bắt lỗi`/`ném` | |
-| `kiem_tra_so_thuc.vi` | Số thực (float/double) | |
-| `kiem_tra_rong_va_map.vi` | Kiểu `rỗng` và literal map | |
-| `kiem_tra_lambda_hof_mac_dinh.vi` | Lambda + higher-order + tham số mặc định | |
-| `kiem_tra_namespace_module.vi` | Namespace alias khi import module | |
-| `kiem_tra_package_modules.vi` | Import trực tiếp toàn bộ entrypoint package tiếng Việt | |
-| `kiem_tra_package_tieng_viet.vi` | Import bare/quoted package tiếng Việt, kể cả qua `VPP_HOME` ngoài repo | |
-| `kiem_tra_stdlib.vi` | Import và dùng stdlib tiếng Việt | |
-| `kiem_tra_stdlib_starter.vi` | Import starter facade và dùng API cốt lõi | |
-| `kiem_tra_stdlib_http.vi` | Native API: HTTP call thành công | |
-| `kiem_tra_stdlib_http_post_put.vi` | Native API: HTTP POST/PUT thành công | |
-| `http_fixture.vi` | HTTP fixture nội bộ viết bằng V++ cho test GET/POST/PUT/DELETE và body request | |
-| `kiem_tra_stdlib_tinh_toan.vi` | Bộ hàm tính toán stdlib đầy đủ | |
-| `kiem_tra_stdlib_io_config_time.vi` | Native API: file/config/time | |
-| `kiem_tra_tong_hop_khong_xung_dot.vi` | Test tích hợp nhiều tính năng trong cùng chương trình | |
+| `kiểm tra bỏ qua.vi` | `bỏ qua` (continue) | |
+| `kiểm tra toán tử mới.vi` | `--`, `+=`, `-=`, `*=`, `/=`, `%=` | |
+| `kiểm tra luận lý.vi` | `đúng`/`sai` boolean literals | |
+| `kiểm tra đệ quy.vi` | Đệ quy: Fibonacci, giai thừa | |
+| `kiểm tra ngoại lệ.vi` | `thử`/`bắt lỗi`/`ném` | |
+| `kiểm tra số thực.vi` | Số thực (float/double) | |
+| `kiểm tra rỗng và từ điển.vi` | Kiểu `rỗng` và literal map | |
+| `kiểm tra hàm vô danh bậc cao mặc định.vi` | Lambda + higher-order + tham số mặc định | |
+| `kiểm tra không gian tên mô đun.vi` | Namespace alias khi import module | |
+| `kiểm tra gói mô đun.vi` | Import trực tiếp toàn bộ entrypoint package tiếng Việt | |
+| `kiểm tra gói tiếng Việt.vi` | Import bare/quoted package tiếng Việt, kể cả qua `VPP_HOME` ngoài repo | |
+| `kiểm tra thư viện chuẩn.vi` | Import và dùng stdlib tiếng Việt | |
+| `kiểm tra thư viện chuẩn khởi đầu.vi` | Import starter facade và dùng API cốt lõi | |
+| `kiểm tra thư viện chuẩn HTTP.vi` | Native API: HTTP call thành công | |
+| `kiểm tra thư viện chuẩn HTTP gửi và cập nhật.vi` | Native API: HTTP POST/PUT thành công | |
+| `dữ liệu kiểm thử HTTP.vi` | HTTP fixture nội bộ viết bằng V++ cho test GET/POST/PUT/DELETE và body request | |
+| `kiểm tra thư viện chuẩn tính toán.vi` | Bộ hàm tính toán stdlib đầy đủ | |
+| `kiểm tra thư viện chuẩn nhập xuất cấu hình thời gian.vi` | Native API: file/config/time | |
+| `kiểm tra tổng hợp không xung đột.vi` | Test tích hợp nhiều tính năng trong cùng chương trình | |
 | `compiler_support_tests.cpp` — StringPool | Thêm/lấy/xóa, dedupe, invalid index | |
 | `compiler_support_tests.cpp` — symbolTable / hamMap | ID ổn định, caller-map độc lập, reset allocator | |
 | `vm_opcode_smoke_tests.cpp` | Số học, modulo, so sánh và chuỗi ở VM | — smoke, chưa bao phủ mọi opcode |

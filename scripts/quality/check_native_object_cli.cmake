@@ -5,7 +5,7 @@ foreach(required IN ITEMS VPP_NATIVE_CLI VPP_STAGE0 VPP_ROOT VPP_OUTPUT_DIR)
 endforeach()
 file(MAKE_DIRECTORY "${VPP_OUTPUT_DIR}/tệp có dấu")
 set(source "${VPP_OUTPUT_DIR}/tệp có dấu/kernels.vi")
-configure_file("${VPP_ROOT}/benchmark/native/kernels.vi" "${source}" COPYONLY)
+configure_file("${VPP_ROOT}/benchmark/native/bộ tính toán.vi" "${source}" COPYONLY)
 
 # An object compiler already contains the V++ parser, lowering, encoders and
 # writers. Empty PATH and unset toolchain roots prove this route needs neither
@@ -107,7 +107,7 @@ endif()
 
 # The raw leaf encoder is entirely V++ and preserves the old ABI bytes.
 set(raw "${VPP_OUTPUT_DIR}/leaf-raw.bin")
-set(leaf "${VPP_ROOT}/scripts/test/kiem_tra_native_leaf.vi")
+set(leaf "${VPP_ROOT}/scripts/test/kiểm tra bản địa lá.vi")
 execute_process(COMMAND ${native_command} build --target x86_64-linux-gnu
     --emit-raw cong_dao "${leaf}" "${raw}"
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 60)

@@ -10,7 +10,7 @@ foreach(func IN ITEMS tinh tong tong_khi dieu_khien_khi max_i32 tong_bon tru_dao
     set(source "${VPP_SOURCE}")
     if(func STREQUAL "logic_vet")
         get_filename_component(fixture_directory "${VPP_SOURCE}" DIRECTORY)
-        set(source "${fixture_directory}/fixtures/native_logical_side_effects.vi")
+        set(source "${fixture_directory}/fixtures/tác dụng phụ luận lý bản địa.vi")
     endif()
     set(obj "${VPP_OUTPUT_DIR}/machine-${func}.o")
     execute_process(

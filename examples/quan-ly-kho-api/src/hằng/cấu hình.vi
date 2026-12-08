@@ -1,4 +1,4 @@
-hằng TỆP_DEMO_SẢN_PHẨM = "data/demo-san-pham.json";
-hằng TỆP_DEMO_ĐƠN_HÀNG = "data/demo-don-hang.json";
-hằng BIẾN_CỔNG_KHO = "VPP_WAREHOUSE_PORT";
-hằng CỔNG_KHO_MẶC_ĐỊNH = "8088";
+hằng TỆP MINH HỌA SẢN PHẨM = "data/minh họa sản phẩm.json";
+hằng TỆP MINH HỌA ĐƠN HÀNG = "data/minh họa đơn hàng.json";
+hằng BIẾN CỔNG KHO = "VPP_WAREHOUSE_PORT";
+hằng CỔNG KHO MẶC ĐỊNH = "8088";

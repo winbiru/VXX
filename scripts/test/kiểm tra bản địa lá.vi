@@ -1,0 +1,24 @@
+// Raw native codegen chỉ hạ một hàm leaf thuần i32 theo tên.
+hàm trả về bốn mươi hai() { trả về 42; }
+
+hàm trả số âm() { trả về -7; }
+hàm trả số nguyên() { trả về 2147483647; }
+hàm trả số nguyên âm() { trả về -2147483648; }
+hàm trả số nguyên âm trong ngoặc() { trả về -(2147483648); }
+hàm tính hằng() { trả về (9 + 3) * (8 - 4); }
+hàm tính số âm() { trả về -(2 + 5); }
+hàm tính sâu() { trả về 100 - 2 * (4 + 3); }
+
+hàm cộng(a, b) { trả về a + b; }
+hàm cộng đảo(a, b) { trả về b + a; }
+hàm trừ(a, b) { trả về a - b; }
+// Thứ tự đối số đảo ngược chưa nằm trong tập leaf AOT được hỗ trợ.
+hàm trừ đảo(a, b) { trả về b - a; }
+hàm hằng tràn() { trả về 2147483647 + 1; }
+hàm hằng tràn trung gian() { trả về (2147483647 + 1) - 1; }
+hàm hằng chia() { trả về 20 / 4; }
+
+hàm chưa hỗ trợ(a) {
+    in a;
+    trả về a;
+}

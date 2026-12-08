@@ -1,0 +1,74 @@
+// Đối chiếu compiler C++ với linker V++: function ID, tên runtime và đủ
+// bốn trường của từng opcode. Oracle không xuất initializer của dependency.
+nhập gói.biên dịch.kết quả.*;
+nhập gói.biên dịch.liên kết.*;
+
+hàm đối chiếu mã trung gian khớp(cũ, mới) {
+    nếu (độ dài(cũ) != độ dài(mới)) { trả về sai; };
+    lặp(i = 0; i < độ dài(cũ); i++) {
+        nếu (cũ[i]["op"] != mới[i]["op"] ||
+            cũ[i]["toán hạng"] != mới[i]["toán hạng"] ||
+            cũ[i]["chỉ số"] != mới[i]["chỉ số"] ||
+            cũ[i]["giá trị"] != mới[i]["giá trị"]) {
+            trả về sai;
+        };
+    };
+    trả về đúng;
+};
+
+hàm đối chiếu phần gốc khớp(cũ, mới) {
+    nếu (độ dài(mới) != độ dài(cũ) + 2) { trả về sai; };
+    lặp(i = 0; i < độ dài(cũ); i++) {
+        nếu (cũ[i]["op"] != mới[i]["op"] ||
+            cũ[i]["toán hạng"] != mới[i]["toán hạng"] ||
+            cũ[i]["chỉ số"] != mới[i]["chỉ số"] ||
+            cũ[i]["giá trị"] != mới[i]["giá trị"]) {
+            trả về sai;
+        };
+    };
+    trả về đúng;
+};
+
+hàm đối chiếu hàm khớp(cũ, mới) {
+    nếu (độ dài(cũ) != độ dài(mới)) { trả về sai; };
+    lặp(i = 0; i < độ dài(cũ); i++) {
+        nếu (cũ[i]["id"] != mới[i]["id"] ||
+            cũ[i]["tên"] != mới[i]["tên chạy"] ||
+            !đối chiếu mã trung gian khớp(cũ[i]["bytecode"], mới[i]["bytecode"])) {
+            trả về sai;
+        };
+    };
+    trả về đúng;
+};
+
+hàm chạy ca đối chiếu(nguồn_gốc) {
+    oracle = biên dịch snapshot nội bộ(
+        nguồn_gốc, "fixtures/đối chiếu bộ biên dịch/ứng dụng");
+    vpp = biên dịch chương trình mô đun tự chủ("ứng dụng/chính", {
+        "ứng dụng/chính": nguồn_gốc,
+        "thư viện/tính năng": "công khai nhập toán như số; " +
+                       "hàm tính() { trả về số.cộng(); };",
+        "thư viện/toán": "hàm cộng() { trả về 41 + 1; }; in 99;"
+    });
+    in oracle["hợp lệ"] == 1;
+    nếu (oracle["hợp lệ"] == 1) {
+        in đối chiếu phần gốc khớp(oracle["bytecode"], vpp["bytecode"]);
+        in đối chiếu hàm khớp(oracle["hàm"], vpp["hàm"]);
+    } hoặc {
+        in sai;
+        in sai;
+    };
+};
+
+hàm chính() {
+    // Import một cấp có re-export xuyên qua bí danh.
+    chạy ca đối chiếu("nhập ..thư viện.tính năng.* như api; " +
+                  "hàm chính() { in api.tính(); in api.số.cộng(); };");
+    // Cùng một module xuất hiện qua hai đường, chỉ khởi tạo một lần nhưng
+    // mỗi bí danh phải trỏ về cùng function ID và không rơi vào late-binding.
+    chạy ca đối chiếu("nhập ..thư viện.tính năng.* như api; nhập ..thư viện.toán.* như toán; " +
+                  "hàm chính() { in api.tính(); in toán.cộng(); in api.số.cộng(); };");
+    // Import lại module cấp trên dưới bí danh khác, giữ cả re-export.
+    chạy ca đối chiếu("nhập ..thư viện.tính năng.* như api; nhập ..thư viện.tính năng.* như alt; " +
+                  "hàm chính() { in alt.tính(); in alt.số.cộng(); in api.tính(); };");
+};

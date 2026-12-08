@@ -10,7 +10,7 @@ set(raw_file "${VPP_OUTPUT_DIR}/raw-leaf-test.bin")
 # including unary plus, logical not, and negation of a parameter expression.
 get_filename_component(source_dir "${VPP_SOURCE}" DIRECTORY)
 execute_process(
-    COMMAND "${VPP_EXEC}" chạy "${source_dir}/kiem_tra_native_unary.vi"
+    COMMAND "${VPP_EXEC}" chạy "${source_dir}/kiểm tra bản địa một ngôi.vi"
     RESULT_VARIABLE unary_result OUTPUT_VARIABLE unary_output ERROR_VARIABLE unary_error)
 if (NOT unary_result EQUAL 0 OR
     NOT unary_output STREQUAL "-7\n7\n-2\n7\n-7\n-7\n1\n-2147483648\n-2147483648\n7\n-3.0\n")

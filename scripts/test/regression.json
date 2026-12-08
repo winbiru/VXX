@@ -2,21 +2,21 @@
   "cases": [
     {
       "id": "constant_contexts",
-      "source": "scripts/test/fixtures/constants/contexts.vi",
+      "source": "scripts/test/fixtures/hằng số/ngữ cảnh.vi",
       "suite": "full",
       "stdout": "1\n2\n3\n-12\n17\n",
       "jit": true
     },
     {
       "id": "constant_import_contexts",
-      "source": "scripts/test/fixtures/constants/imports/contexts.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/ngữ cảnh.vi",
       "suite": "full",
       "stdout": "init\n-7\n7\n8\n9\n10\n11\nSELECT\n42\nexplicit\n3\nSELECT\n9\n19\n",
       "jit": true
     },
     {
       "id": "constant_context_bad_key",
-      "source": "scripts/test/fixtures/constants/imports/context_bad_key.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/ngữ cảnh khóa sai.vi",
       "suite": "full",
       "diagnostic": "hằng khóa từ điển phải là chuỗi",
       "exit": 1,
@@ -24,7 +24,7 @@
     },
     {
       "id": "constant_context_dynamic_default",
-      "source": "scripts/test/fixtures/constants/imports/context_dynamic_default.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/ngữ cảnh giá trị mặc định động.vi",
       "suite": "full",
       "diagnostic": "hằng 'COMPUTED' cần giá trị tĩnh",
       "exit": 1,
@@ -32,14 +32,14 @@
     },
     {
       "id": "constant_valid",
-      "source": "scripts/test/fixtures/constants/valid.vi",
+      "source": "scripts/test/fixtures/hằng số/hợp lệ.vi",
       "suite": "full",
       "stdout": "SELECT rows\n5\n",
       "jit": true
     },
     {
       "id": "constant_assign",
-      "source": "scripts/test/fixtures/constants/assign.vi",
+      "source": "scripts/test/fixtures/hằng số/gán lại.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -47,7 +47,7 @@
     },
     {
       "id": "constant_compound",
-      "source": "scripts/test/fixtures/constants/compound.vi",
+      "source": "scripts/test/fixtures/hằng số/phép gán kết hợp.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -55,7 +55,7 @@
     },
     {
       "id": "constant_increment",
-      "source": "scripts/test/fixtures/constants/increment.vi",
+      "source": "scripts/test/fixtures/hằng số/tăng giá trị.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -63,7 +63,7 @@
     },
     {
       "id": "constant_missing",
-      "source": "scripts/test/fixtures/constants/missing.vi",
+      "source": "scripts/test/fixtures/hằng số/thiếu giá trị.vi",
       "suite": "full",
       "diagnostic": "hằng phải có giá trị khởi tạo",
       "exit": 1,
@@ -71,7 +71,7 @@
     },
     {
       "id": "constant_duplicate",
-      "source": "scripts/test/fixtures/constants/duplicate.vi",
+      "source": "scripts/test/fixtures/hằng số/trùng lặp.vi",
       "suite": "full",
       "diagnostic": "trùng khai báo hằng 'VALUE'",
       "exit": 1,
@@ -79,7 +79,7 @@
     },
     {
       "id": "constant_global",
-      "source": "scripts/test/fixtures/constants/global.vi",
+      "source": "scripts/test/fixtures/hằng số/toàn cục.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -87,7 +87,7 @@
     },
     {
       "id": "constant_closure",
-      "source": "scripts/test/fixtures/constants/closure.vi",
+      "source": "scripts/test/fixtures/hằng số/bao đóng.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -95,7 +95,7 @@
     },
     {
       "id": "constant_nested",
-      "source": "scripts/test/fixtures/constants/nested.vi",
+      "source": "scripts/test/fixtures/hằng số/lồng nhau.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -103,7 +103,7 @@
     },
     {
       "id": "constant_loop",
-      "source": "scripts/test/fixtures/constants/loop.vi",
+      "source": "scripts/test/fixtures/hằng số/vòng lặp.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -111,7 +111,7 @@
     },
     {
       "id": "constant_class",
-      "source": "scripts/test/fixtures/constants/class.vi",
+      "source": "scripts/test/fixtures/hằng số/lớp.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -119,77 +119,77 @@
     },
     {
       "id": "constant_collection",
-      "source": "scripts/test/fixtures/constants/collection.vi",
+      "source": "scripts/test/fixtures/hằng số/bộ sưu tập.vi",
       "suite": "full",
       "stdout": "2\n",
       "jit": true
     },
     {
       "id": "constant_shadow",
-      "source": "scripts/test/fixtures/constants/shadow.vi",
+      "source": "scripts/test/fixtures/hằng số/che khuất.vi",
       "suite": "full",
       "stdout": "5\n1\n",
       "jit": true
     },
     {
       "id": "constant_import_selected",
-      "source": "scripts/test/fixtures/constants/imports/selected.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/nhập lựa chọn.vi",
       "suite": "full",
       "stdout": "init\nSELECT rows\n43\n42\n",
       "jit": true
     },
     {
       "id": "constant_import_wildcard",
-      "source": "scripts/test/fixtures/constants/imports/wildcard.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/nhập toàn bộ.vi",
       "suite": "full",
       "stdout": "init\n42\n43\n",
       "jit": true
     },
     {
       "id": "constant_import_alias",
-      "source": "scripts/test/fixtures/constants/imports/alias.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/bí danh.vi",
       "suite": "full",
       "stdout": "init\n42\nSELECT\n42\n",
       "jit": true
     },
     {
       "id": "constant_import_shadow",
-      "source": "scripts/test/fixtures/constants/imports/shadow.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/che khuất.vi",
       "suite": "full",
       "stdout": "init\n2\n42\n",
       "jit": true
     },
     {
       "id": "constant_import_collection",
-      "source": "scripts/test/fixtures/constants/imports/collection.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/bộ sưu tập.vi",
       "suite": "full",
       "stdout": "init\n5\n5\n",
       "jit": true
     },
     {
       "id": "constant_import_reexport",
-      "source": "scripts/test/fixtures/constants/imports/reexport.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/tái xuất.vi",
       "suite": "full",
       "stdout": "init\n42\n",
       "jit": true
     },
     {
       "id": "constant_import_stdlib",
-      "source": "scripts/test/fixtures/constants/imports/stdlib.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/thư viện chuẩn.vi",
       "suite": "full",
       "stdout": "jdbc:mysql://\n64\n5432\n",
       "jit": true
     },
     {
       "id": "constant_import_mixed",
-      "source": "scripts/test/fixtures/constants/imports/mixed.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/nhập hỗn hợp.vi",
       "suite": "full",
       "stdout": "init\n52\n3358\n42\n10\n",
       "jit": true
     },
     {
       "id": "constant_import_assign",
-      "source": "scripts/test/fixtures/constants/imports/assign.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/gán lại.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -197,7 +197,7 @@
     },
     {
       "id": "constant_import_compound",
-      "source": "scripts/test/fixtures/constants/imports/compound.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/phép gán kết hợp.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -205,7 +205,7 @@
     },
     {
       "id": "constant_import_increment",
-      "source": "scripts/test/fixtures/constants/imports/increment.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/tăng giá trị.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'VALUE'",
       "exit": 1,
@@ -213,7 +213,7 @@
     },
     {
       "id": "constant_import_namespace_assign",
-      "source": "scripts/test/fixtures/constants/imports/namespace_assign.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/gán trong không gian tên.vi",
       "suite": "full",
       "diagnostic": "không thể gán lại hằng 'DB.VALUE'",
       "exit": 1,
@@ -221,7 +221,7 @@
     },
     {
       "id": "constant_import_conflict",
-      "source": "scripts/test/fixtures/constants/imports/conflict.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/xung đột.vi",
       "suite": "full",
       "diagnostic": "trùng tên hằng 'VALUE'",
       "exit": 1,
@@ -229,7 +229,7 @@
     },
     {
       "id": "constant_import_missing",
-      "source": "scripts/test/fixtures/constants/imports/missing.vi",
+      "source": "scripts/test/fixtures/hằng số/nhập mô đun/thiếu giá trị.vi",
       "suite": "full",
       "diagnostic": "không có tên công khai 'ABSENT'",
       "exit": 1,
@@ -238,240 +238,240 @@
     {
       "id": "anonymous_functions",
       "jit": true,
-      "source": "scripts/test/fixtures/anonymous_functions/entry.vi",
+      "source": "scripts/test/fixtures/hàm ẩn danh/điểm vào.vi",
       "expected": "scripts/test/expected/anonymous_functions.expected",
       "suite": "full"
     },
     {
       "id": "dns-mock",
-      "source": "scripts/test/kiem_tra_dns_vpp_mock.vi",
+      "source": "scripts/test/kiểm tra DNS VPP mô phỏng.vi",
       "suite": "full",
       "dns_mock": true
     },
     {
       "id": "import_main",
-      "source": "scripts/test/import_main.vi",
+      "source": "scripts/test/kiểm tra nhập mô đun chính.vi",
       "expected": "scripts/test/expected/import_main.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_do_hoa",
-      "source": "scripts/test/kiem_tra_do_hoa.vi",
+      "source": "scripts/test/kiểm tra đồ họa.vi",
       "expected": "scripts/test/expected/kiem_tra_do_hoa.expected",
       "python_fixture": true,
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_byte_scan",
-      "source": "scripts/test/kiem_tra_aot_byte_scan.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước byte quét.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_byte_scan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_byte_scan_heap",
-      "source": "scripts/test/kiem_tra_aot_byte_scan_heap.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước byte quét vùng nhớ.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_byte_scan_heap.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_byte_scan_set",
-      "source": "scripts/test/kiem_tra_aot_byte_scan_set.vi",
+      "source": "scripts/test/kiểm tra quét byte theo tập hợp biên dịch trước.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_byte_scan_set.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_decimal_long_source",
-      "source": "scripts/test/kiem_tra_aot_decimal_long_source.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước thập phân lồng nguồn.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_decimal_long_source.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_decimal_scan",
-      "source": "scripts/test/kiem_tra_aot_decimal_scan.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước thập phân quét.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_decimal_scan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_i32_run",
-      "source": "scripts/test/kiem_tra_aot_i32_run.vi",
+      "source": "scripts/test/kiểm tra chạy số nguyên biên dịch trước.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_i32_run.expected",
       "suite": "full",
       "smoke": true
     },
     {
       "id": "kiem_tra_aot_index_offset",
-      "source": "scripts/test/kiem_tra_aot_index_offset.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước chỉ số độ lệch.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_index_offset.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_map_remove_value",
-      "source": "scripts/test/kiem_tra_aot_map_remove_value.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước từ điển xóa giá trị.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_map_remove_value.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_replace_single_pass",
-      "source": "scripts/test/kiem_tra_aot_replace_single_pass.vi",
+      "source": "scripts/test/kiểm tra thay thế một lượt biên dịch trước.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_replace_single_pass.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_string_intrinsics",
-      "source": "scripts/test/kiem_tra_aot_string_intrinsics.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước chuỗi hàm nội tại.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_string_intrinsics.expected",
       "suite": "full",
       "smoke": true
     },
     {
       "id": "kiem_tra_aot_tang",
-      "source": "scripts/test/kiem_tra_aot_tang.vi",
+      "source": "scripts/test/kiểm tra tầng biên dịch trước.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_tang.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_type_branch",
-      "source": "scripts/test/kiem_tra_aot_type_branch.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước kiểu nhánh.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_type_branch.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_type_branch_edge",
-      "source": "scripts/test/kiem_tra_aot_type_branch_edge.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước kiểu nhánh biên.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_type_branch_edge.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_type_branch_missing",
-      "source": "scripts/test/kiem_tra_aot_type_branch_missing.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước kiểu nhánh thiếu.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_type_branch_missing.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_type_forward",
-      "source": "scripts/test/kiem_tra_aot_type_forward.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước kiểu chuyển tiếp.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_type_forward.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_aot_utf8_word_scan",
-      "source": "scripts/test/kiem_tra_aot_utf8_word_scan.vi",
+      "source": "scripts/test/kiểm tra biên dịch trước UTF8 từ quét.vi",
       "expected": "scripts/test/expected/kiem_tra_aot_utf8_word_scan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_api_db_project",
-      "source": "scripts/test/kiem_tra_api_db_project.vi",
+      "source": "scripts/test/kiểm tra API cơ sở dữ liệu dự án.vi",
       "expected": "scripts/test/expected/kiem_tra_api_db_project.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_api_thuc_thu",
-      "source": "scripts/test/kiem_tra_api_thuc_thu.vi",
+      "source": "scripts/test/kiểm tra API thực thử.vi",
       "expected": "scripts/test/expected/kiem_tra_api_thuc_thu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_application_server",
-      "source": "scripts/test/kiem_tra_application_server.vi",
+      "source": "scripts/test/kiểm tra máy chủ ứng dụng.vi",
       "expected": "scripts/test/expected/kiem_tra_application_server.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ast_oop",
-      "source": "scripts/test/kiem_tra_ast_oop.vi",
+      "source": "scripts/test/kiểm tra cây cú pháp hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_ast_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_backend_i32",
-      "source": "scripts/test/kiem_tra_backend_i32.vi",
+      "source": "scripts/test/kiểm tra phần sau số nguyên ba mươi hai bit.vi",
       "expected": "scripts/test/expected/kiem_tra_backend_i32.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bien_dich_bieu_thuc_vi",
-      "source": "scripts/test/kiem_tra_bien_dich_bieu_thuc_vi.vi",
+      "source": "scripts/test/kiểm tra biên dịch biểu thực Việt.vi",
       "expected": "scripts/test/expected/kiem_tra_bien_dich_bieu_thuc_vi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bien_dich_chuong_trinh_vi",
-      "source": "scripts/test/kiem_tra_bien_dich_chuong_trinh_vi.vi",
+      "source": "scripts/test/kiểm tra biên dịch chương trình tiếng Việt.vi",
       "expected": "scripts/test/expected/kiem_tra_bien_dich_chuong_trinh_vi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bien_dich_chuong_trinh_vm",
-      "source": "scripts/test/kiem_tra_bien_dich_chuong_trinh_vm.vi",
+      "source": "scripts/test/kiểm tra biên dịch chương trình máy ảo.vi",
       "expected": "scripts/test/expected/kiem_tra_bien_dich_chuong_trinh_vm.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bien_dich_khi",
-      "source": "scripts/test/kiem_tra_bien_dich_khi.vi",
+      "source": "scripts/test/kiểm tra biên dịch khi.vi",
       "expected": "scripts/test/expected/kiem_tra_bien_dich_khi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bien_dich_khi_vm",
-      "source": "scripts/test/kiem_tra_bien_dich_khi_vm.vi",
+      "source": "scripts/test/kiểm tra biên dịch khi máy ảo.vi",
       "expected": "scripts/test/expected/kiem_tra_bien_dich_khi_vm.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bien_dich_tu_vung_vi",
-      "source": "scripts/test/kiem_tra_bien_dich_tu_vung_vi.vi",
+      "source": "scripts/test/kiểm tra biên dịch từ vựng Việt.vi",
       "expected": "scripts/test/expected/kiem_tra_bien_dich_tu_vung_vi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bo_dang_ky_ham",
-      "source": "scripts/test/kiem_tra_bo_dang_ky_ham.vi",
+      "source": "scripts/test/kiểm tra bộ đăng ký hàm.vi",
       "expected": "scripts/test/expected/kiem_tra_bo_dang_ky_ham.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bo_noi_chuoi",
-      "source": "scripts/test/kiem_tra_bo_noi_chuoi.vi",
+      "source": "scripts/test/kiểm tra bộ nối chuỗi.vi",
       "expected": "scripts/test/expected/kiem_tra_bo_noi_chuoi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_bo_qua",
       "jit": true,
-      "source": "scripts/test/kiem_tra_bo_qua.vi",
+      "source": "scripts/test/kiểm tra bỏ qua.vi",
       "expected": "scripts/test/expected/kiem_tra_bo_qua.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_boolean",
       "jit": true,
-      "source": "scripts/test/kiem_tra_boolean.vi",
+      "source": "scripts/test/kiểm tra luận lý.vi",
       "expected": "scripts/test/expected/kiem_tra_boolean.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_embedded_vm",
-      "source": "scripts/test/kiem_tra_embedded_vm.vi",
+      "source": "scripts/test/kiểm tra nhúng máy ảo.vi",
       "expected": "scripts/test/expected/kiem_tra_embedded_vm.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_chay_bytecode_tu_chu",
-      "source": "scripts/test/kiem_tra_chay_bytecode_tu_chu.vi",
+      "source": "scripts/test/kiểm tra chạy mã byte tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_chay_bytecode_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_chi_muc_ast_bo_kiem_thu",
-      "source": "scripts/test/kiem_tra_chi_muc_ast_bo_kiem_thu.vi",
+      "source": "scripts/test/kiểm tra chỉ mục cây cú pháp bộ kiểm thử.vi",
       "expected": "scripts/test/expected/kiem_tra_chi_muc_ast_bo_kiem_thu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_chia_nhom_golden",
-      "source": "scripts/test/kiem_tra_chia_nhom_golden.vi",
+      "source": "scripts/test/kiểm tra chia nhóm chuẩn.vi",
       "stdout": "VPP GOLDEN SHARDING OK\n",
       "suite": "full",
       "tooling_test": true
@@ -479,79 +479,79 @@
     {
       "id": "kiem_tra_chon_ca",
       "jit": true,
-      "source": "scripts/test/kiem_tra_chon_ca.vi",
+      "source": "scripts/test/kiểm tra chọn ca.vi",
       "expected": "scripts/test/expected/kiem_tra_chon_ca.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_chuoi_co_ban",
-      "source": "scripts/test/kiem_tra_chuoi_co_ban.vi",
+      "source": "scripts/test/kiểm tra chuỗi cơ bản.vi",
       "expected": "scripts/test/expected/kiem_tra_chuoi_co_ban.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_chuoi_nen_tang",
-      "source": "scripts/test/kiem_tra_chuoi_nen_tang.vi",
+      "source": "scripts/test/kiểm tra chuỗi nền tăng.vi",
       "expected": "scripts/test/expected/kiem_tra_chuoi_nen_tang.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_closure_capture",
       "jit": true,
-      "source": "scripts/test/kiem_tra_closure_capture.vi",
+      "source": "scripts/test/kiểm tra bao đóng nắm giữ.vi",
       "expected": "scripts/test/expected/kiem_tra_closure_capture.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_codec_uuid_bitset",
-      "source": "scripts/test/kiem_tra_codec_uuid_bitset.vi",
+      "source": "scripts/test/kiểm tra bộ mã hóa UUID tập bit.vi",
       "expected": "scripts/test/expected/kiem_tra_codec_uuid_bitset.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_collection_bai_63_75",
       "jit": true,
-      "source": "scripts/test/kiem_tra_collection_bai_63_75.vi",
+      "source": "scripts/test/kiểm tra bộ sưu tập bài sáu mươi ba đến bảy mươi lăm.vi",
       "expected": "scripts/test/expected/kiem_tra_collection_bai_63_75.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_collections_oop",
       "jit": true,
-      "source": "scripts/test/kiem_tra_collections_oop.vi",
+      "source": "scripts/test/kiểm tra bộ sưu tập hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_collections_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_constructor_tham_so",
       "jit": true,
-      "source": "scripts/test/kiem_tra_constructor_tham_so.vi",
+      "source": "scripts/test/kiểm tra hàm khởi tạo tham số.vi",
       "expected": "scripts/test/expected/kiem_tra_constructor_tham_so.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_cu_phap_modifier_cu",
       "jit": true,
-      "source": "scripts/test/kiem_tra_cu_phap_modifier_cu.vi",
+      "source": "scripts/test/kiểm tra cú pháp bổ nghĩa cũ.vi",
       "expected": "scripts/test/expected/kiem_tra_cu_phap_modifier_cu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_database_oop",
-      "source": "scripts/test/kiem_tra_database_oop.vi",
+      "source": "scripts/test/kiểm tra cơ sở dữ liệu hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_database_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_de_quy",
       "jit": true,
-      "source": "scripts/test/kiem_tra_de_quy.vi",
+      "source": "scripts/test/kiểm tra đệ quy.vi",
       "expected": "scripts/test/expected/kiem_tra_de_quy.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_de_quy_vuot_gioi_han",
-      "source": "scripts/test/kiem_tra_de_quy_vuot_gioi_han.vi",
+      "source": "scripts/test/kiểm tra đệ quy vượt giới hạn.vi",
       "historical_expected": "scripts/test/expected/kiem_tra_de_quy_vuot_gioi_han.expected",
       "suite": "full",
       "exit": 1,
@@ -560,38 +560,38 @@
     },
     {
       "id": "kiem_tra_dich_vu",
-      "source": "scripts/test/kiem_tra_dich_vu.vi",
+      "source": "scripts/test/kiểm tra dịch vụ.vi",
       "expected": "scripts/test/expected/kiem_tra_dich_vu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_diem_vao_ke_thua",
-      "source": "scripts/test/kiem_tra_diem_vao_ke_thua.vi",
+      "source": "scripts/test/kiểm tra điểm vào kế thừa.vi",
       "expected": "scripts/test/expected/kiem_tra_diem_vao_ke_thua.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_diem_vao_lop_chinh",
-      "source": "scripts/test/kiem_tra_diem_vao_lop_chinh.vi",
+      "source": "scripts/test/kiểm tra điểm vào lớp chính.vi",
       "expected": "scripts/test/expected/kiem_tra_diem_vao_lop_chinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_diem_vao_ke_thua_module",
-      "source": "scripts/test/fixtures/entrypoint_inheritance/imported.vi",
-      "sources": ["scripts/test/fixtures/entrypoint_inheritance/parent.vi"],
+      "source": "scripts/test/fixtures/kế thừa điểm vào/đã nhập.vi",
+      "sources": ["scripts/test/fixtures/kế thừa điểm vào/lớp cha.vi"],
       "stdout": "17\n",
       "suite": "full"
     },
     {
       "id": "kiem_tra_diem_vao_mac_dinh",
-      "source": "scripts/test/fixtures/entrypoint_inheritance/defaults.vi",
+      "source": "scripts/test/fixtures/kế thừa điểm vào/giá trị mặc định.vi",
       "stdout": "52\n",
       "suite": "full"
     },
     {
       "id": "kiem_tra_diem_vao_rieng_tu",
-      "source": "scripts/test/fixtures/entrypoint_inheritance/private.vi",
+      "source": "scripts/test/fixtures/kế thừa điểm vào/riêng tư.vi",
       "suite": "full",
       "diagnostic": "biên dịch điểm vào: lớp Chính cần phương thức chạy() công khai không yêu cầu tham số",
       "exit": 1,
@@ -599,7 +599,7 @@
     },
     {
       "id": "kiem_tra_diem_vao_thieu_phuong_thuc",
-      "source": "scripts/test/fixtures/entrypoint_inheritance/missing.vi",
+      "source": "scripts/test/fixtures/kế thừa điểm vào/thiếu điểm vào.vi",
       "suite": "full",
       "diagnostic": "biên dịch điểm vào: lớp Chính cần phương thức chạy() công khai không yêu cầu tham số",
       "exit": 1,
@@ -608,62 +608,62 @@
     {
       "id": "kiem_tra_dieu_kien_long_nhieu_cap",
       "jit": true,
-      "source": "scripts/test/kiem_tra_dieu_kien_long_nhieu_cap.vi",
+      "source": "scripts/test/kiểm tra điều kiện lồng nhiều cấp.vi",
       "expected": "scripts/test/expected/kiem_tra_dieu_kien_long_nhieu_cap.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dieu_kien_phu_dinh",
       "jit": true,
-      "source": "scripts/test/kiem_tra_dieu_kien_phu_dinh.vi",
+      "source": "scripts/test/kiểm tra điều kiện phủ định.vi",
       "expected": "scripts/test/expected/kiem_tra_dieu_kien_phu_dinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dinh_dang",
-      "source": "scripts/test/kiem_tra_dinh_dang.vi",
+      "source": "scripts/test/kiểm tra định dạng.vi",
       "expected": "scripts/test/expected/kiem_tra_dinh_dang.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dns_cache",
-      "source": "scripts/test/kiem_tra_dns_cache.vi",
+      "source": "scripts/test/kiểm tra DNS bộ nhớ đệm.vi",
       "expected": "scripts/test/expected/kiem_tra_dns_cache.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dns_cau_hinh",
-      "source": "scripts/test/kiem_tra_dns_cau_hinh.vi",
+      "source": "scripts/test/kiểm tra DNS cấu hình.vi",
       "expected": "scripts/test/expected/kiem_tra_dns_cau_hinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dns_goi_tin",
-      "source": "scripts/test/kiem_tra_dns_goi_tin.vi",
+      "source": "scripts/test/kiểm tra DNS gói tin.vi",
       "expected": "scripts/test/expected/kiem_tra_dns_goi_tin.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dns_hosts",
-      "source": "scripts/test/kiem_tra_dns_hosts.vi",
+      "source": "scripts/test/kiểm tra DNS máy chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_dns_hosts.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dns_search",
-      "source": "scripts/test/kiem_tra_dns_search.vi",
+      "source": "scripts/test/kiểm tra DNS tìm kiếm.vi",
       "expected": "scripts/test/expected/kiem_tra_dns_search.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_dns_transport_day_du",
-      "source": "scripts/test/kiem_tra_dns_transport_day_du.vi",
+      "source": "scripts/test/kiểm tra truyền tải DNS đầy đủ.vi",
       "expected": "scripts/test/expected/kiem_tra_dns_transport_day_du.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_do_thi_build",
-      "source": "scripts/test/kiem_tra_do_thi_build.vi",
+      "source": "scripts/test/kiểm tra đồ thị dựng.vi",
       "stdout": "VPP BUILD GRAPH OK\n",
       "suite": "full",
       "platforms": [
@@ -673,87 +673,87 @@
     },
     {
       "id": "kiem_tra_do_thi_module_tu_chu",
-      "source": "scripts/test/kiem_tra_do_thi_module_tu_chu.vi",
+      "source": "scripts/test/kiểm tra đồ thị mô đun tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_do_thi_module_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_doc_chi_so_ket_qua_goi",
       "jit": true,
-      "source": "scripts/test/kiem_tra_doc_chi_so_ket_qua_goi.vi",
+      "source": "scripts/test/kiểm tra đọc chỉ số kết quả gọi.vi",
       "expected": "scripts/test/expected/kiem_tra_doc_chi_so_ket_qua_goi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_du_lieu_oop",
-      "source": "scripts/test/kiem_tra_du_lieu_oop.vi",
+      "source": "scripts/test/kiểm tra dữ liệu hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_du_lieu_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_duong_dan_windows",
-      "source": "scripts/test/kiem_tra_duong_dan_windows.vi",
+      "source": "scripts/test/kiểm tra đường dẫn Windows.vi",
       "expected": "scripts/test/expected/kiem_tra_duong_dan_windows.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_escape_bien_dich_tu_chu",
-      "source": "scripts/test/kiem_tra_escape_bien_dich_tu_chu.vi",
+      "source": "scripts/test/kiểm tra thoát ký tự biên dịch tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_escape_bien_dich_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_dns",
-      "source": "scripts/test/kiem_tra_ffi_dns.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại DNS.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_dns.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_don_dieu",
-      "source": "scripts/test/kiem_tra_ffi_don_dieu.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại đơn điều.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_don_dieu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_entropy",
-      "source": "scripts/test/kiem_tra_ffi_entropy.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại độ hỗn loạn.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_entropy.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_gio_dia_phuong",
-      "source": "scripts/test/kiem_tra_ffi_gio_dia_phuong.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại giờ địa phương.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_gio_dia_phuong.expected",
       "suite": "full",
       "timezone": "EST5EDT,M3.2.0/2,M11.1.0/2"
     },
     {
       "id": "kiem_tra_ffi_http_transport_bat_loi",
-      "source": "scripts/test/kiem_tra_ffi_http_transport_bat_loi.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại HTTP vận chuyển bắt lỗi.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_http_transport_bat_loi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_local_windows",
-      "source": "scripts/test/kiem_tra_ffi_local_windows.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại cục bộ Windows.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_local_windows.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_moi_truong",
-      "source": "scripts/test/kiem_tra_ffi_moi_truong.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại môi trường.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_moi_truong.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_ngu",
-      "source": "scripts/test/kiem_tra_ffi_ngu.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại ngủ.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_ngu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_process_spawn",
-      "source": "scripts/test/kiem_tra_ffi_process_spawn.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại tạo tiến trình.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_process_spawn.expected",
       "suite": "full",
       "platforms": [
@@ -763,7 +763,7 @@
     },
     {
       "id": "kiem_tra_ffi_process_spawn_windows",
-      "source": "scripts/test/kiem_tra_ffi_process_spawn_windows.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại tạo tiến trình Windows.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_process_spawn_windows.expected",
       "suite": "full",
       "platforms": [
@@ -772,7 +772,7 @@
     },
     {
       "id": "kiem_tra_ffi_process_timeout_windows",
-      "source": "scripts/test/kiem_tra_ffi_process_timeout_windows.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại tiến trình hết thời gian chờ Windows.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_process_timeout_windows.expected",
       "suite": "full",
       "platforms": [
@@ -781,660 +781,660 @@
     },
     {
       "id": "kiem_tra_ffi_socket",
-      "source": "scripts/test/kiem_tra_ffi_socket.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại ổ cắm.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_socket.expected",
       "suite": "full",
       "http": true
     },
     {
       "id": "kiem_tra_ffi_socket_loi",
-      "source": "scripts/test/kiem_tra_ffi_socket_loi.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại ổ cắm lỗi.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_socket_loi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_tep",
-      "source": "scripts/test/kiem_tra_ffi_tep.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại tệp.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_tep.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_thu_muc",
-      "source": "scripts/test/kiem_tra_ffi_thu_muc.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại thư mục.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_thu_muc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_thu_muc_windows",
-      "source": "scripts/test/kiem_tra_ffi_thu_muc_windows.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại thư mục Windows.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_thu_muc_windows.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_tien_trinh",
-      "source": "scripts/test/kiem_tra_ffi_tien_trinh.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại tiến trình.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_tien_trinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_tls",
-      "source": "scripts/test/kiem_tra_ffi_tls.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại TLS.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_tls.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ffi_utc",
-      "source": "scripts/test/kiem_tra_ffi_utc.vi",
+      "source": "scripts/test/kiểm tra giao diện hàm ngoại UTC.vi",
       "expected": "scripts/test/expected/kiem_tra_ffi_utc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_file_dem",
-      "source": "scripts/test/kiem_tra_file_dem.vi",
+      "source": "scripts/test/kiểm tra tệp đệm.vi",
       "expected": "scripts/test/expected/kiem_tra_file_dem.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_file_stream_oop",
-      "source": "scripts/test/kiem_tra_file_stream_oop.vi",
+      "source": "scripts/test/kiểm tra tệp luồng hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_file_stream_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_gc_mvp",
-      "source": "scripts/test/kiem_tra_gc_mvp.vi",
+      "source": "scripts/test/kiểm tra thu gom rác tối thiểu khả dụng.vi",
       "expected": "scripts/test/expected/kiem_tra_gc_mvp.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_gia_tri",
-      "source": "scripts/test/kiem_tra_gia_tri.vi",
+      "source": "scripts/test/kiểm tra giá trị.vi",
       "expected": "scripts/test/expected/kiem_tra_gia_tri.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_giao_dien_trien_khai",
       "jit": true,
-      "source": "scripts/test/kiem_tra_giao_dien_trien_khai.vi",
+      "source": "scripts/test/kiểm tra giao diện triển khai.vi",
       "expected": "scripts/test/expected/kiem_tra_giao_dien_trien_khai.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_ban_dia_hoa",
-      "source": "scripts/test/kiem_tra_goi_ban_dia_hoa.vi",
+      "source": "scripts/test/kiểm tra gói bản địa hóa.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_ban_dia_hoa.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_bang_ma",
-      "source": "scripts/test/kiem_tra_goi_bang_ma.vi",
+      "source": "scripts/test/kiểm tra gói bảng mã.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_bang_ma.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_bien_dich",
-      "source": "scripts/test/kiem_tra_goi_bien_dich.vi",
+      "source": "scripts/test/kiểm tra gói biên dịch.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_bien_dich.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_bien_dich_moi",
-      "source": "scripts/test/kiem_tra_goi_bien_dich_moi.vi",
+      "source": "scripts/test/kiểm tra gói biên dịch mới.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_bien_dich_moi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_bo_suu_tap",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_bo_suu_tap.vi",
+      "source": "scripts/test/kiểm tra gói bộ sưu tập.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_bo_suu_tap.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_cau_hinh",
-      "source": "scripts/test/kiem_tra_goi_cau_hinh.vi",
+      "source": "scripts/test/kiểm tra gói cấu hình.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_cau_hinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_cong_cu_luu_tru",
-      "source": "scripts/test/kiem_tra_goi_cong_cu_luu_tru.vi",
+      "source": "scripts/test/kiểm tra gói công cụ lưu trữ.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_cong_cu_luu_tru.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_dau_noi_mang",
-      "source": "scripts/test/kiem_tra_goi_dau_noi_mang.vi",
+      "source": "scripts/test/kiểm tra gói đầu nối mạng.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_dau_noi_mang.expected",
       "suite": "full",
       "http": true
     },
     {
       "id": "kiem_tra_goi_db_config",
-      "source": "scripts/test/kiem_tra_goi_db_config.vi",
+      "source": "scripts/test/kiểm tra gói cấu hình cơ sở dữ liệu.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_db_config.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_dns",
-      "source": "scripts/test/kiem_tra_goi_dns.vi",
+      "source": "scripts/test/kiểm tra gói DNS.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_dns.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_dong_goi_ung_dung",
-      "source": "scripts/test/kiem_tra_goi_dong_goi_ung_dung.vi",
+      "source": "scripts/test/kiểm tra gói đóng gói ứng dụng.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_dong_goi_ung_dung.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_dong_thoi",
-      "source": "scripts/test/kiem_tra_goi_dong_thoi.vi",
+      "source": "scripts/test/kiểm tra gói đồng thời.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_dong_thoi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_dung",
-      "source": "scripts/test/kiem_tra_goi_dung.vi",
+      "source": "scripts/test/kiểm tra gói giá trị đúng.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_dung.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_ham",
-      "source": "scripts/test/kiem_tra_goi_ham.vi",
+      "source": "scripts/test/kiểm tra gọi hàm.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_ham.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_hoa_hoc",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_hoa_hoc.vi",
+      "source": "scripts/test/kiểm tra gói hóa học.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_hoa_hoc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_http",
-      "source": "scripts/test/kiem_tra_goi_http.vi",
+      "source": "scripts/test/kiểm tra gói HTTP.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_http.expected",
       "suite": "full",
       "http": true
     },
     {
       "id": "kiem_tra_goi_json",
-      "source": "scripts/test/kiem_tra_goi_json.vi",
+      "source": "scripts/test/kiểm tra gói JSON.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_json.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_kich_ban",
-      "source": "scripts/test/kiem_tra_goi_kich_ban.vi",
+      "source": "scripts/test/kiểm tra gói kịch bản.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_kich_ban.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_kiem_thu",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_kiem_thu.vi",
+      "source": "scripts/test/kiểm tra gói kiểm thử.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_kiem_thu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_luong_tu",
-      "source": "scripts/test/kiem_tra_goi_luong_tu.vi",
+      "source": "scripts/test/kiểm tra gói lượng tử.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_luong_tu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_luu_tru",
-      "source": "scripts/test/kiem_tra_goi_luu_tru.vi",
+      "source": "scripts/test/kiểm tra gói lưu trữ.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_luu_tru.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_mang",
-      "source": "scripts/test/kiem_tra_goi_mang.vi",
+      "source": "scripts/test/kiểm tra gói mảng.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_mang.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_mat_ma",
-      "source": "scripts/test/kiem_tra_goi_mat_ma.vi",
+      "source": "scripts/test/kiểm tra gói mật mã.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_mat_ma.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_may_chu_http",
-      "source": "scripts/test/kiem_tra_goi_may_chu_http.vi",
+      "source": "scripts/test/kiểm tra gói máy chủ HTTP.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_may_chu_http.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_ngau_nhien",
-      "source": "scripts/test/kiem_tra_goi_ngau_nhien.vi",
+      "source": "scripts/test/kiểm tra gói ngẫu nhiên.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_ngau_nhien.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_nhat_ky_1_0",
-      "source": "scripts/test/kiem_tra_goi_nhat_ky_1_0.vi",
+      "source": "scripts/test/kiểm tra gói nhật ký phiên bản một.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_nhat_ky_1_0.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_nhat_ky_moi",
-      "source": "scripts/test/kiem_tra_goi_nhat_ky_moi.vi",
+      "source": "scripts/test/kiểm tra gói nhật ký mới.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_nhat_ky_moi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_phan_tich_phu_thuoc",
-      "source": "scripts/test/kiem_tra_goi_phan_tich_phu_thuoc.vi",
+      "source": "scripts/test/kiểm tra gói phân tích phụ thuộc.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_phan_tich_phu_thuoc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_quan_ly_goi",
-      "source": "scripts/test/kiem_tra_goi_quan_ly_goi.vi",
+      "source": "scripts/test/kiểm tra gói quản lý gói.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_quan_ly_goi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_regex",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_regex.vi",
+      "source": "scripts/test/kiểm tra gói biểu thức chính quy.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_regex.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_repl",
-      "source": "scripts/test/kiem_tra_goi_repl.vi",
+      "source": "scripts/test/kiểm tra gói tương tác.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_repl.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_soan_thao_tuong_tac",
-      "source": "scripts/test/kiem_tra_goi_soan_thao_tuong_tac.vi",
+      "source": "scripts/test/kiểm tra gói soạn thảo tương tác.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_soan_thao_tuong_tac.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_tai_lieu",
-      "source": "scripts/test/kiem_tra_goi_tai_lieu.vi",
+      "source": "scripts/test/kiểm tra gói tài liệu.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_tai_lieu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_tap_ban_ghi",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_tap_ban_ghi.vi",
+      "source": "scripts/test/kiểm tra gói tập bản ghi.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_tap_ban_ghi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_thoi_gian",
-      "source": "scripts/test/kiem_tra_goi_thoi_gian.vi",
+      "source": "scripts/test/kiểm tra gói thời gian.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_thoi_gian.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_thoi_gian_1_0",
-      "source": "scripts/test/kiem_tra_goi_thoi_gian_1_0.vi",
+      "source": "scripts/test/kiểm tra gói thời gian phiên bản một.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_thoi_gian_1_0.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_toan_hoc",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_toan_hoc.vi",
+      "source": "scripts/test/kiểm tra gói toán học.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_toan_hoc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_tuy_chon",
-      "source": "scripts/test/kiem_tra_goi_tuy_chon.vi",
+      "source": "scripts/test/kiểm tra gói tùy chọn.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_tuy_chon.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_van_ban",
-      "source": "scripts/test/kiem_tra_goi_van_ban.vi",
+      "source": "scripts/test/kiểm tra gói văn bản.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_van_ban.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_vat_ly",
       "jit": true,
-      "source": "scripts/test/kiem_tra_goi_vat_ly.vi",
+      "source": "scripts/test/kiểm tra gói vật lý.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_vat_ly.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_xml",
-      "source": "scripts/test/kiem_tra_goi_xml.vi",
+      "source": "scripts/test/kiểm tra gói XML.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_xml.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_xml_dom",
-      "source": "scripts/test/kiem_tra_goi_xml_dom.vi",
+      "source": "scripts/test/kiểm tra gói XML cây tài liệu.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_xml_dom.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_goi_zipfs",
-      "source": "scripts/test/kiem_tra_goi_zipfs.vi",
+      "source": "scripts/test/kiểm tra gói hệ tệp nén.vi",
       "expected": "scripts/test/expected/kiem_tra_goi_zipfs.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ha_tang_oop",
-      "source": "scripts/test/kiem_tra_ha_tang_oop.vi",
+      "source": "scripts/test/kiểm tra hạ tầng hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_ha_tang_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ham.vi",
+      "source": "scripts/test/kiểm tra hàm.vi",
       "expected": "scripts/test/expected/kiem_tra_ham.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham_4_tham_so",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ham_4_tham_so.vi",
+      "source": "scripts/test/kiểm tra hàm bốn tham số.vi",
       "expected": "scripts/test/expected/kiem_tra_ham_4_tham_so.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham_an_danh",
       "jit": true,
-      "source": "scripts/test/fixtures/anonymous_functions/entry.vi",
+      "source": "scripts/test/fixtures/hàm ẩn danh/điểm vào.vi",
       "expected": "scripts/test/expected/kiem_tra_ham_an_danh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham_an_danh_module",
-      "source": "scripts/test/fixtures/anonymous_modules/entry.vi",
+      "source": "scripts/test/fixtures/mô đun ẩn danh/điểm vào.vi",
       "expected": "scripts/test/expected/kiem_tra_ham_an_danh_module.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham_an_danh_tu_chu",
-      "source": "scripts/test/kiem_tra_ham_an_danh_tu_chu.vi",
+      "source": "scripts/test/kiểm tra hàm ẩn danh tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_ham_an_danh_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham_da_tu_khong_nhay",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ham_da_tu_khong_nhay.vi",
+      "source": "scripts/test/kiểm tra hàm đa từ không nhảy.vi",
       "expected": "scripts/test/expected/kiem_tra_ham_da_tu_khong_nhay.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ham_tham_so",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ham_tham_so.vi",
+      "source": "scripts/test/kiểm tra hàm tham số.vi",
       "expected": "scripts/test/expected/kiem_tra_ham_tham_so.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_hoi_quy_tong_hop",
       "jit": true,
-      "source": "scripts/test/kiem_tra_hoi_quy_tong_hop.vi",
+      "source": "scripts/test/kiểm tra hồi quy tổng hợp.vi",
       "expected": "scripts/test/expected/kiem_tra_hoi_quy_tong_hop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_http_client_oop",
-      "source": "scripts/test/kiem_tra_http_client_oop.vi",
+      "source": "scripts/test/kiểm tra HTTP máy khách hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_http_client_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_http_may_chu_thuan_vpp",
-      "source": "scripts/test/kiem_tra_http_may_chu_thuan_vpp.vi",
+      "source": "scripts/test/kiểm tra máy chủ HTTP thuần VPP.vi",
       "expected": "scripts/test/expected/kiem_tra_http_may_chu_thuan_vpp.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_http_response_vpp",
-      "source": "scripts/test/kiem_tra_http_response_vpp.vi",
+      "source": "scripts/test/kiểm tra HTTP phản hồi VPP.vi",
       "expected": "scripts/test/expected/kiem_tra_http_response_vpp.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_http_thuan_vpp",
-      "source": "scripts/test/kiem_tra_http_thuan_vpp.vi",
+      "source": "scripts/test/kiểm tra HTTP thuần VPP.vi",
       "expected": "scripts/test/expected/kiem_tra_http_thuan_vpp.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_http_transport_bat_loi",
-      "source": "scripts/test/kiem_tra_http_transport_bat_loi.vi",
+      "source": "scripts/test/kiểm tra HTTP vận chuyển bắt lỗi.vi",
       "expected": "scripts/test/expected/kiem_tra_http_transport_bat_loi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_inline_chuoi_gc",
-      "source": "scripts/test/kiem_tra_inline_chuoi_gc.vi",
+      "source": "scripts/test/kiểm tra nội tuyến chuỗi thu gom rác.vi",
       "expected": "scripts/test/expected/kiem_tra_inline_chuoi_gc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ir_bytecode_tu_chu",
-      "source": "scripts/test/kiem_tra_ir_bytecode_tu_chu.vi",
+      "source": "scripts/test/kiểm tra biểu diễn trung gian mã byte tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_ir_bytecode_tu_chu.expected",
       "env": {"VPP_OPTIMIZE_IR": "0"},
       "suite": "full"
     },
     {
       "id": "kiem_tra_jit_mvp",
-      "source": "scripts/test/kiem_tra_jit_mvp.vi",
+      "source": "scripts/test/kiểm tra biên dịch tức thời tối thiểu khả dụng.vi",
       "expected": "scripts/test/expected/kiem_tra_jit_mvp.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_jit_staging",
-      "source": "scripts/test/kiem_tra_jit_staging.vi",
+      "source": "scripts/test/kiểm tra chuẩn bị biên dịch tức thời.vi",
       "expected": "scripts/test/expected/kiem_tra_jit_staging.expected",
       "suite": "full",
       "platforms": ["Darwin", "Linux", "Windows"]
     },
     {
       "id": "kiem_tra_gan_ket_hop",
-      "source": "scripts/test/kiem_tra_gan_ket_hop.vi",
+      "source": "scripts/test/kiểm tra gán kết hợp.vi",
       "expected": "scripts/test/expected/kiem_tra_gan_ket_hop.expected",
       "suite": "full",
       "platforms": ["Darwin", "Linux", "Windows"]
     },
     {
       "id": "kiem_tra_jit_vpp",
-      "source": "scripts/test/kiem_tra_jit_vpp.vi",
+      "source": "scripts/test/kiểm tra biên dịch tức thời VPP.vi",
       "expected": "scripts/test/expected/kiem_tra_jit_vpp.expected",
       "suite": "host",
       "platforms": ["Darwin", "Linux", "Windows"]
     },
     {
       "id": "kiem_tra_jit_guest_boundary",
-      "source": "scripts/test/kiem_tra_jit_guest_boundary.vi",
+      "source": "scripts/test/kiểm tra ranh giới mã khách biên dịch tức thời.vi",
       "expected": "scripts/test/expected/kiem_tra_jit_guest_boundary.expected",
       "suite": "guest",
       "platforms": ["Darwin", "Linux", "Windows"]
     },
     {
       "id": "kiem_tra_json_an_toan",
-      "source": "scripts/test/kiem_tra_json_an_toan.vi",
+      "source": "scripts/test/kiểm tra JSON an toàn.vi",
       "expected": "scripts/test/expected/kiem_tra_json_an_toan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_byte_view",
-      "source": "scripts/test/kiem_tra_json_byte_view.vi",
+      "source": "scripts/test/kiểm tra JSON byte khung nhìn.vi",
       "expected": "scripts/test/expected/kiem_tra_json_byte_view.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_byte_view_gc",
-      "source": "scripts/test/kiem_tra_json_byte_view_gc.vi",
+      "source": "scripts/test/kiểm tra JSON byte khung nhìn thu gom rác.vi",
       "expected": "scripts/test/expected/kiem_tra_json_byte_view_gc.expected",
       "suite": "full",
       "smoke": true
     },
     {
       "id": "kiem_tra_json_dieu_khien",
-      "source": "scripts/test/kiem_tra_json_dieu_khien.vi",
+      "source": "scripts/test/kiểm tra JSON điều khiển.vi",
       "expected": "scripts/test/expected/kiem_tra_json_dieu_khien.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_escape_byte_view",
-      "source": "scripts/test/kiem_tra_json_escape_byte_view.vi",
+      "source": "scripts/test/kiểm tra JSON thoát ký tự byte khung nhìn.vi",
       "expected": "scripts/test/expected/kiem_tra_json_escape_byte_view.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_escape_span",
-      "source": "scripts/test/kiem_tra_json_escape_span.vi",
+      "source": "scripts/test/kiểm tra JSON thoát ký tự đoạn.vi",
       "expected": "scripts/test/expected/kiem_tra_json_escape_span.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_file_roundtrip",
-      "source": "scripts/test/kiem_tra_json_file_roundtrip.vi",
+      "source": "scripts/test/kiểm tra JSON đọc ghi tệp hai chiều.vi",
       "expected": "scripts/test/expected/kiem_tra_json_file_roundtrip.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_integer_overflow_scan",
-      "source": "scripts/test/kiem_tra_json_integer_overflow_scan.vi",
+      "source": "scripts/test/kiểm tra JSON quét tràn số nguyên.vi",
       "expected": "scripts/test/expected/kiem_tra_json_integer_overflow_scan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_key_scan",
-      "source": "scripts/test/kiem_tra_json_key_scan.vi",
+      "source": "scripts/test/kiểm tra JSON quét khóa.vi",
       "expected": "scripts/test/expected/kiem_tra_json_key_scan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_member_lookup",
-      "source": "scripts/test/kiem_tra_json_member_lookup.vi",
+      "source": "scripts/test/kiểm tra JSON tra cứu thành viên.vi",
       "expected": "scripts/test/expected/kiem_tra_json_member_lookup.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_mixed_i32_run",
-      "source": "scripts/test/kiem_tra_json_mixed_i32_run.vi",
+      "source": "scripts/test/kiểm tra JSON chạy hỗn hợp số nguyên ba mươi hai bit.vi",
       "expected": "scripts/test/expected/kiem_tra_json_mixed_i32_run.expected",
       "suite": "full",
       "smoke": true
     },
     {
       "id": "kiem_tra_json_phan_tich",
-      "source": "scripts/test/kiem_tra_json_phan_tich.vi",
+      "source": "scripts/test/kiểm tra JSON phân tích.vi",
       "expected": "scripts/test/expected/kiem_tra_json_phan_tich.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_json_utf8",
-      "source": "scripts/test/kiem_tra_json_utf8.vi",
+      "source": "scripts/test/kiểm tra JSON UTF8.vi",
       "expected": "scripts/test/expected/kiem_tra_json_utf8.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ke_thua",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ke_thua.vi",
+      "source": "scripts/test/kiểm tra kế thừa.vi",
       "expected": "scripts/test/expected/kiem_tra_ke_thua.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_khai_bao_bien_runtime",
       "jit": true,
-      "source": "scripts/test/kiem_tra_khai_bao_bien_runtime.vi",
+      "source": "scripts/test/kiểm tra khai báo biến môi trường chạy.vi",
       "expected": "scripts/test/expected/kiem_tra_khai_bao_bien_runtime.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_khai_bao_kieu_ffi_tu_chu",
-      "source": "scripts/test/kiem_tra_khai_bao_kieu_ffi_tu_chu.vi",
+      "source": "scripts/test/kiểm tra khai báo kiểu giao diện hàm ngoại tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_khai_bao_kieu_ffi_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_khi",
       "jit": true,
-      "source": "scripts/test/kiem_tra_khi.vi",
+      "source": "scripts/test/kiểm tra khi.vi",
       "expected": "scripts/test/expected/kiem_tra_khi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_khung_bien_module",
-      "source": "scripts/test/kiem_tra_khung_bien_module.vi",
+      "source": "scripts/test/kiểm tra khung biến mô đun.vi",
       "expected": "scripts/test/expected/kiem_tra_khung_bien_module.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_kien_truc_oop_compiler",
-      "source": "scripts/test/kiem_tra_kien_truc_oop_compiler.vi",
+      "source": "scripts/test/kiểm tra kiến trúc hướng đối tượng trình biên dịch.vi",
       "expected": "scripts/test/expected/kiem_tra_kien_truc_oop_compiler.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_kieu_dong_call_boundary",
       "jit": true,
-      "source": "scripts/test/kiem_tra_kieu_dong_call_boundary.vi",
+      "source": "scripts/test/kiểm tra ranh giới gọi kiểu động.vi",
       "expected": "scripts/test/expected/kiem_tra_kieu_dong_call_boundary.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lambda_hof_mac_dinh",
       "jit": true,
-      "source": "scripts/test/kiem_tra_lambda_hof_mac_dinh.vi",
+      "source": "scripts/test/kiểm tra hàm vô danh bậc cao mặc định.vi",
       "expected": "scripts/test/expected/kiem_tra_lambda_hof_mac_dinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lexer_bang_byte",
-      "source": "scripts/test/kiem_tra_lexer_bang_byte.vi",
+      "source": "scripts/test/kiểm tra phân tích từ vựng bảng byte.vi",
       "expected": "scripts/test/expected/kiem_tra_lexer_bang_byte.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lexer_token_gon",
-      "source": "scripts/test/kiem_tra_lexer_token_gon.vi",
+      "source": "scripts/test/kiểm tra từ tố ngắn của bộ phân tích từ vựng.vi",
       "expected": "scripts/test/expected/kiem_tra_lexer_token_gon.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lien_ket_module_tu_chu",
-      "source": "scripts/test/kiem_tra_lien_ket_module_tu_chu.vi",
+      "source": "scripts/test/kiểm tra liên kết mô đun tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_lien_ket_module_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lien_ket_tu_chu",
-      "source": "scripts/test/kiem_tra_lien_ket_tu_chu.vi",
+      "source": "scripts/test/kiểm tra liên kết tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_lien_ket_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_list_literal",
-      "source": "scripts/test/kiem_tra_list_literal.vi",
+      "source": "scripts/test/kiểm tra danh sách hằng trực tiếp.vi",
       "expected": "scripts/test/expected/kiem_tra_list_literal.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_logger_oop",
-      "source": "scripts/test/kiem_tra_logger_oop.vi",
+      "source": "scripts/test/kiểm tra ghi nhật ký hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_logger_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_loi_can_so_nguyen",
-      "source": "scripts/test/kiem_tra_loi_can_so_nguyen.vi",
+      "source": "scripts/test/kiểm tra lỗi căn số nguyên.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_can_so_nguyen.expected",
@@ -1443,7 +1443,7 @@
     },
     {
       "id": "kiem_tra_loi_chi_so_vuot_pham_vi",
-      "source": "scripts/test/kiem_tra_loi_chi_so_vuot_pham_vi.vi",
+      "source": "scripts/test/kiểm tra lỗi chỉ số vượt phạm vi.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_chi_so_vuot_pham_vi.expected",
@@ -1452,7 +1452,7 @@
     },
     {
       "id": "kiem_tra_loi_chia_cho_0",
-      "source": "scripts/test/kiem_tra_loi_chia_cho_0.vi",
+      "source": "scripts/test/kiểm tra lỗi chia cho không.vi",
       "suite": "full",
       "exit": 1,
       "expected_stderr": "scripts/test/expected/kiem_tra_loi_chia_cho_0.expected",
@@ -1460,7 +1460,7 @@
     },
     {
       "id": "kiem_tra_loi_chia_du_cho_0",
-      "source": "scripts/test/kiem_tra_loi_chia_du_cho_0.vi",
+      "source": "scripts/test/kiểm tra lỗi chia dư cho không.vi",
       "suite": "full",
       "exit": 1,
       "expected_stderr": "scripts/test/expected/kiem_tra_loi_chia_du_cho_0.expected",
@@ -1468,7 +1468,7 @@
     },
     {
       "id": "kiem_tra_loi_chia_du_so_thuc",
-      "source": "scripts/test/kiem_tra_loi_chia_du_so_thuc.vi",
+      "source": "scripts/test/kiểm tra lỗi chia dư số thực.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_chia_du_so_thuc.expected",
@@ -1477,7 +1477,7 @@
     },
     {
       "id": "kiem_tra_loi_chuyen_so_thuc_that_bai",
-      "source": "scripts/test/kiem_tra_loi_chuyen_so_thuc_that_bai.vi",
+      "source": "scripts/test/kiểm tra lỗi chuyển số thực thất bại.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_chuyen_so_thuc_that_bai.expected",
@@ -1486,7 +1486,7 @@
     },
     {
       "id": "kiem_tra_loi_doc_tep_that_bai",
-      "source": "scripts/test/kiem_tra_loi_doc_tep_that_bai.vi",
+      "source": "scripts/test/kiểm tra lỗi đọc tệp thất bại.vi",
       "suite": "full",
       "historical_expected": "scripts/test/expected/kiem_tra_loi_doc_tep_that_bai.expected",
       "stdout": "",
@@ -1495,7 +1495,7 @@
     },
     {
       "id": "kiem_tra_loi_du_lieu_khong_the_danh_chi_so",
-      "source": "scripts/test/kiem_tra_loi_du_lieu_khong_the_danh_chi_so.vi",
+      "source": "scripts/test/kiểm tra lỗi dữ liệu không thể đánh chỉ số.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_du_lieu_khong_the_danh_chi_so.expected",
@@ -1504,7 +1504,7 @@
     },
     {
       "id": "kiem_tra_loi_gia_tri_khong_the_goi",
-      "source": "scripts/test/kiem_tra_loi_gia_tri_khong_the_goi.vi",
+      "source": "scripts/test/kiểm tra lỗi giá trị không thể gọi.vi",
       "suite": "full",
       "historical_expected": "scripts/test/expected/kiem_tra_loi_gia_tri_khong_the_goi.expected",
       "stdout": "",
@@ -1513,7 +1513,7 @@
     },
     {
       "id": "kiem_tra_loi_giam_sai_kieu",
-      "source": "scripts/test/kiem_tra_loi_giam_sai_kieu.vi",
+      "source": "scripts/test/kiểm tra lỗi giảm sai kiểu.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_giam_sai_kieu.expected",
@@ -1522,7 +1522,7 @@
     },
     {
       "id": "kiem_tra_loi_ham_khong_ton_tai",
-      "source": "scripts/test/kiem_tra_loi_ham_khong_ton_tai.vi",
+      "source": "scripts/test/kiểm tra lỗi hàm không tồn tại.vi",
       "expected": "scripts/test/expected/kiem_tra_loi_ham_khong_ton_tai.expected",
       "suite": "full",
       "diagnostic": "lời gọi chưa phân giải 'hamKhongTonTai'",
@@ -1531,7 +1531,7 @@
     },
     {
       "id": "kiem_tra_loi_khong_phai_doi_tuong",
-      "source": "scripts/test/kiem_tra_loi_khong_phai_doi_tuong.vi",
+      "source": "scripts/test/kiểm tra lỗi không phải đối tượng.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_khong_phai_doi_tuong.expected",
@@ -1540,7 +1540,7 @@
     },
     {
       "id": "kiem_tra_loi_kieu_chi_so",
-      "source": "scripts/test/kiem_tra_loi_kieu_chi_so.vi",
+      "source": "scripts/test/kiểm tra lỗi kiểu chỉ số.vi",
       "suite": "full",
       "historical_expected": "scripts/test/expected/kiem_tra_loi_kieu_chi_so.expected",
       "stdout": "",
@@ -1549,7 +1549,7 @@
     },
     {
       "id": "kiem_tra_loi_phep_tinh_can_so",
-      "source": "scripts/test/kiem_tra_loi_phep_tinh_can_so.vi",
+      "source": "scripts/test/kiểm tra lỗi phép tính căn số.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_phep_tinh_can_so.expected",
@@ -1558,7 +1558,7 @@
     },
     {
       "id": "kiem_tra_loi_phuong_thuc_khong_ton_tai",
-      "source": "scripts/test/kiem_tra_loi_phuong_thuc_khong_ton_tai.vi",
+      "source": "scripts/test/kiểm tra lỗi phương thức không tồn tại.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_phuong_thuc_khong_ton_tai.expected",
@@ -1567,7 +1567,7 @@
     },
     {
       "id": "kiem_tra_loi_sai_so_luong_doi_so",
-      "source": "scripts/test/kiem_tra_loi_sai_so_luong_doi_so.vi",
+      "source": "scripts/test/kiểm tra lỗi sai số lượng đối số.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_sai_so_luong_doi_so.expected",
@@ -1576,7 +1576,7 @@
     },
     {
       "id": "kiem_tra_loi_so_sanh_khac_kieu",
-      "source": "scripts/test/kiem_tra_loi_so_sanh_khac_kieu.vi",
+      "source": "scripts/test/kiểm tra lỗi so sánh khác kiểu.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_so_sanh_khac_kieu.expected",
@@ -1585,7 +1585,7 @@
     },
     {
       "id": "kiem_tra_loi_tang_sai_kieu",
-      "source": "scripts/test/kiem_tra_loi_tang_sai_kieu.vi",
+      "source": "scripts/test/kiểm tra lỗi tăng sai kiểu.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_tang_sai_kieu.expected",
@@ -1594,13 +1594,13 @@
     },
     {
       "id": "kiem_tra_loi_tep_co_cau_truc",
-      "source": "scripts/test/kiem_tra_loi_tep_co_cau_truc.vi",
+      "source": "scripts/test/kiểm tra lỗi tệp có cấu trúc.vi",
       "expected": "scripts/test/expected/kiem_tra_loi_tep_co_cau_truc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_loi_tep_gia_thong_bao",
-      "source": "scripts/test/kiem_tra_loi_tep_gia_thong_bao.vi",
+      "source": "scripts/test/kiểm tra lỗi tệp giả thông báo.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_tep_gia_thong_bao.expected",
@@ -1609,7 +1609,7 @@
     },
     {
       "id": "kiem_tra_loi_opcode_nem",
-      "source": "scripts/test/kiem_tra_loi_opcode_nem.vi",
+      "source": "scripts/test/kiểm tra lỗi mã lệnh ném.vi",
       "suite": "full",
       "exit": 1,
       "stdout": "",
@@ -1617,7 +1617,7 @@
     },
     {
       "id": "kiem_tra_loi_opcode_host_byte",
-      "source": "scripts/test/kiem_tra_loi_opcode_host_byte.vi",
+      "source": "scripts/test/kiểm tra lỗi mã lệnh máy chủ byte.vi",
       "suite": "full",
       "exit": 1,
       "stdout": "",
@@ -1625,7 +1625,7 @@
     },
     {
       "id": "kiem_tra_loi_opcode_tien_trinh",
-      "source": "scripts/test/kiem_tra_loi_opcode_tien_trinh.vi",
+      "source": "scripts/test/kiểm tra lỗi mã lệnh tiến trình.vi",
       "suite": "full",
       "exit": 1,
       "stdout": "",
@@ -1633,7 +1633,7 @@
     },
     {
       "id": "kiem_tra_loi_thuoc_tinh_khong_ton_tai",
-      "source": "scripts/test/kiem_tra_loi_thuoc_tinh_khong_ton_tai.vi",
+      "source": "scripts/test/kiểm tra lỗi thuộc tính không tồn tại.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_thuoc_tinh_khong_ton_tai.expected",
@@ -1642,7 +1642,7 @@
     },
     {
       "id": "kiem_tra_loi_truy_cap_thanh_vien_bi_cam",
-      "source": "scripts/test/kiem_tra_loi_truy_cap_thanh_vien_bi_cam.vi",
+      "source": "scripts/test/kiểm tra lỗi truy cập thành viên bị cấm.vi",
       "suite": "full",
       "exit": 1,
       "historical_expected": "scripts/test/expected/kiem_tra_loi_truy_cap_thanh_vien_bi_cam.expected",
@@ -1651,282 +1651,282 @@
     },
     {
       "id": "kiem_tra_lop_mo_rong_compiler",
-      "source": "scripts/test/kiem_tra_lop_mo_rong_compiler.vi",
+      "source": "scripts/test/kiểm tra lớp mở rộng trình biên dịch.vi",
       "expected": "scripts/test/expected/kiem_tra_lop_mo_rong_compiler.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lop_phuong_thuc_forward",
       "jit": true,
-      "source": "scripts/test/kiem_tra_lop_phuong_thuc_forward.vi",
+      "source": "scripts/test/kiểm tra lớp phương thức chuyển tiếp.vi",
       "expected": "scripts/test/expected/kiem_tra_lop_phuong_thuc_forward.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_lop_truy_cap",
       "jit": true,
-      "source": "scripts/test/kiem_tra_lop_truy_cap.vi",
+      "source": "scripts/test/kiểm tra lớp truy cập.vi",
       "expected": "scripts/test/expected/kiem_tra_lop_truy_cap.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_luong_du_lieu",
-      "source": "scripts/test/kiem_tra_luong_du_lieu.vi",
+      "source": "scripts/test/kiểm tra luồng dữ liệu.vi",
       "expected": "scripts/test/expected/kiem_tra_luong_du_lieu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_luong_tu_openqasm",
-      "source": "scripts/test/kiem_tra_luong_tu_openqasm.vi",
+      "source": "scripts/test/kiểm tra lượng tử OpenQASM.vi",
       "expected": "scripts/test/expected/kiem_tra_luong_tu_openqasm.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_luong_tu_qiskit",
-      "source": "scripts/test/kiem_tra_luong_tu_qiskit.vi",
+      "source": "scripts/test/kiểm tra lượng tử Qiskit.vi",
       "expected": "scripts/test/expected/kiem_tra_luong_tu_qiskit.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_luong_vm",
-      "source": "scripts/test/kiem_tra_luong_vm.vi",
+      "source": "scripts/test/kiểm tra luồng máy ảo.vi",
       "expected": "scripts/test/expected/kiem_tra_luong_vm.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_machine_jit",
-      "source": "scripts/test/kiem_tra_machine_jit.vi",
+      "source": "scripts/test/kiểm tra máy biên dịch tức thời.vi",
       "expected": "scripts/test/expected/kiem_tra_machine_jit.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_mang_3_chieu",
       "jit": true,
-      "source": "scripts/test/kiem_tra_mang_3_chieu.vi",
+      "source": "scripts/test/kiểm tra mảng ba chiều.vi",
       "expected": "scripts/test/expected/kiem_tra_mang_3_chieu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_module_alias_lifecycle",
-      "source": "scripts/test/kiem_tra_module_alias_lifecycle.vi",
+      "source": "scripts/test/kiểm tra mô đun bí danh vòng đời.vi",
       "expected": "scripts/test/expected/kiem_tra_module_alias_lifecycle.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_module_alias_trung",
-      "source": "scripts/test/kiem_tra_module_alias_trung.vi",
+      "source": "scripts/test/kiểm tra mô đun bí danh trùng.vi",
       "expected": "scripts/test/expected/kiem_tra_module_alias_trung.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_module_khoi_tao_mot_lan",
-      "source": "scripts/test/kiem_tra_module_khoi_tao_mot_lan.vi",
+      "source": "scripts/test/kiểm tra mô đun khởi tạo một lần.vi",
       "expected": "scripts/test/expected/kiem_tra_module_khoi_tao_mot_lan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_module_lifecycle",
-      "source": "scripts/test/kiem_tra_module_lifecycle.vi",
+      "source": "scripts/test/kiểm tra mô đun vòng đời.vi",
       "expected": "scripts/test/expected/kiem_tra_module_lifecycle.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_module_reexport",
-      "source": "scripts/test/kiem_tra_module_reexport.vi",
+      "source": "scripts/test/kiểm tra mô đun xuất lại.vi",
       "expected": "scripts/test/expected/kiem_tra_module_reexport.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_namespace_module",
-      "source": "scripts/test/kiem_tra_namespace_module.vi",
+      "source": "scripts/test/kiểm tra không gian tên mô đun.vi",
       "expected": "scripts/test/expected/kiem_tra_namespace_module.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_control_flow",
       "jit": true,
-      "source": "scripts/test/kiem_tra_native_control_flow.vi",
+      "source": "scripts/test/kiểm tra bản địa điều khiển luồng.vi",
       "expected": "scripts/test/expected/kiem_tra_native_control_flow.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_facade",
-      "source": "scripts/test/fixtures/native_aot_facade/entry.vi",
+      "source": "scripts/test/fixtures/giao diện biên dịch trước bản địa/điểm vào.vi",
       "expected": "scripts/test/expected/kiem_tra_native_facade.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_ffi_binding",
-      "source": "scripts/test/kiem_tra_native_ffi_binding.vi",
+      "source": "scripts/test/kiểm tra bản địa giao diện hàm ngoại ràng buộc.vi",
       "expected": "scripts/test/expected/kiem_tra_native_ffi_binding.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_kich_ban_loi",
-      "source": "scripts/test/kiem_tra_native_kich_ban_loi.vi",
+      "source": "scripts/test/kiểm tra kịch bản lỗi bản địa.vi",
       "expected": "scripts/test/expected/kiem_tra_native_kich_ban_loi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_oop",
-      "source": "scripts/test/kiem_tra_native_oop.vi",
+      "source": "scripts/test/kiểm tra bản địa hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_native_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_oop_snapshot",
-      "source": "scripts/test/kiem_tra_native_oop_snapshot.vi",
+      "source": "scripts/test/kiểm tra bản địa hướng đối tượng ảnh chụp.vi",
       "expected": "scripts/test/expected/kiem_tra_native_oop_snapshot.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_native_worker",
-      "source": "scripts/test/kiem_tra_native_worker.vi",
+      "source": "scripts/test/kiểm tra tác vụ bản địa.vi",
       "expected": "scripts/test/expected/kiem_tra_native_worker.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ngan_xep_oop",
-      "source": "scripts/test/kiem_tra_ngan_xep_oop.vi",
+      "source": "scripts/test/kiểm tra ngăn xếp hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_ngan_xep_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ngoai_le",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ngoai_le.vi",
+      "source": "scripts/test/kiểm tra ngoại lệ.vi",
       "expected": "scripts/test/expected/kiem_tra_ngoai_le.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ngoai_le_xuyen_ham",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ngoai_le_xuyen_ham.vi",
+      "source": "scripts/test/kiểm tra ngoại lệ xuyên hàm.vi",
       "expected": "scripts/test/expected/kiem_tra_ngoai_le_xuyen_ham.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_nhanh_dieu_kien_moi",
       "jit": true,
-      "source": "scripts/test/kiem_tra_nhanh_dieu_kien_moi.vi",
+      "source": "scripts/test/kiểm tra nhánh điều kiện mới.vi",
       "expected": "scripts/test/expected/kiem_tra_nhanh_dieu_kien_moi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_nhat_ky",
-      "source": "scripts/test/kiem_tra_nhat_ky.vi",
+      "source": "scripts/test/kiểm tra nhật ký.vi",
       "expected": "scripts/test/expected/kiem_tra_nhat_ky.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_noi_chuoi",
       "jit": true,
-      "source": "scripts/test/kiem_tra_noi_chuoi.vi",
+      "source": "scripts/test/kiểm tra nối chuỗi.vi",
       "expected": "scripts/test/expected/kiem_tra_noi_chuoi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_o_cam_tcp_oop",
-      "source": "scripts/test/kiem_tra_o_cam_tcp_oop.vi",
+      "source": "scripts/test/kiểm tra ổ cắm TCP hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_o_cam_tcp_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_object_model",
       "jit": true,
-      "source": "scripts/test/kiem_tra_object_model.vi",
+      "source": "scripts/test/kiểm tra đối tượng mô hình.vi",
       "expected": "scripts/test/expected/kiem_tra_object_model.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_oop_bytecode_tu_chu",
-      "source": "scripts/test/kiem_tra_oop_bytecode_tu_chu.vi",
+      "source": "scripts/test/kiểm tra hướng đối tượng mã byte tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_oop_bytecode_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_oop_module_tu_chu",
-      "source": "scripts/test/kiem_tra_oop_module_tu_chu.vi",
+      "source": "scripts/test/kiểm tra hướng đối tượng mô đun tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_oop_module_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_opcode_chon_ca",
-      "source": "scripts/test/kiem_tra_opcode_chon_ca.vi",
+      "source": "scripts/test/kiểm tra mã lệnh chọn ca.vi",
       "expected": "scripts/test/expected/kiem_tra_opcode_chon_ca.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_oracle_chuoi_module",
-      "source": "scripts/test/kiem_tra_oracle_chuoi_module.vi",
+      "source": "scripts/test/kiểm tra đối chiếu chuẩn chuỗi mô đun.vi",
       "expected": "scripts/test/expected/kiem_tra_oracle_chuoi_module.expected",
       "env": {"VPP_OPTIMIZE_IR": "0"},
       "suite": "full"
     },
     {
       "id": "kiem_tra_oracle_module_tu_chu",
-      "source": "scripts/test/kiem_tra_oracle_module_tu_chu.vi",
+      "source": "scripts/test/kiểm tra đối chiếu chuẩn mô đun tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_oracle_module_tu_chu.expected",
       "env": {"VPP_OPTIMIZE_IR": "0"},
       "suite": "full"
     },
     {
       "id": "kiem_tra_package_09",
-      "source": "scripts/test/kiem_tra_package_09.vi",
+      "source": "scripts/test/kiểm tra gói phiên bản chín.vi",
       "expected": "scripts/test/expected/kiem_tra_package_09.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_package_modules",
-      "source": "scripts/test/kiem_tra_package_modules.vi",
+      "source": "scripts/test/kiểm tra gói mô đun.vi",
       "expected": "scripts/test/expected/kiem_tra_package_modules.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_package_tieng_viet",
-      "source": "scripts/test/kiem_tra_package_tieng_viet.vi",
+      "source": "scripts/test/kiểm tra gói tiếng Việt.vi",
       "expected": "scripts/test/expected/kiem_tra_package_tieng_viet.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_phien_bien_dich_oop",
-      "source": "scripts/test/kiem_tra_phien_bien_dich_oop.vi",
+      "source": "scripts/test/kiểm tra phiên biên dịch hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_phien_bien_dich_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_process_quote_windows",
-      "source": "scripts/test/kiem_tra_process_quote_windows.vi",
+      "source": "scripts/test/kiểm tra trích dẫn lệnh tiến trình Windows.vi",
       "expected": "scripts/test/expected/kiem_tra_process_quote_windows.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_quet_tach_chuoi",
-      "source": "scripts/test/kiem_tra_quet_tach_chuoi.vi",
+      "source": "scripts/test/kiểm tra quét tách chuỗi.vi",
       "expected": "scripts/test/expected/kiem_tra_quet_tach_chuoi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_quoc_te_hoa",
-      "source": "scripts/test/kiem_tra_quoc_te_hoa.vi",
+      "source": "scripts/test/kiểm tra quốc tế hóa.vi",
       "expected": "scripts/test/expected/kiem_tra_quoc_te_hoa.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_quy_trinh_oop",
-      "source": "scripts/test/kiem_tra_quy_trinh_oop.vi",
+      "source": "scripts/test/kiểm tra quy trình hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_quy_trinh_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_rc_hardening",
-      "source": "scripts/test/kiem_tra_rc_hardening.vi",
+      "source": "scripts/test/kiểm tra đếm tham chiếu gia cố.vi",
       "suite": "full",
       "expected": "scripts/test/expected/kiem_tra_rc_hardening.expected"
     },
     {
       "id": "kiem_tra_regression_runner",
-      "source": "scripts/test/kiem_tra_regression_runner.vi",
+      "source": "scripts/test/kiểm tra bộ chạy hồi quy.vi",
       "stdout": "VPP REGRESSION RUNNER OK\n",
       "suite": "full",
       "tooling_test": true
@@ -1934,126 +1934,126 @@
     {
       "id": "kiem_tra_receiver_minh",
       "jit": true,
-      "source": "scripts/test/kiem_tra_receiver_minh.vi",
+      "source": "scripts/test/kiểm tra phương thức nhận mình.vi",
       "expected": "scripts/test/expected/kiem_tra_receiver_minh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_receiver_minh_de_quy",
       "jit": true,
-      "source": "scripts/test/kiem_tra_receiver_minh_de_quy.vi",
+      "source": "scripts/test/kiểm tra phương thức nhận mình đệ quy.vi",
       "expected": "scripts/test/expected/kiem_tra_receiver_minh_de_quy.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_receiver_minh_dieu_khien",
       "jit": true,
-      "source": "scripts/test/kiem_tra_receiver_minh_dieu_khien.vi",
+      "source": "scripts/test/kiểm tra phương thức nhận mình điều khiển.vi",
       "expected": "scripts/test/expected/kiem_tra_receiver_minh_dieu_khien.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_receiver_minh_nhieu_instance",
       "jit": true,
-      "source": "scripts/test/kiem_tra_receiver_minh_nhieu_instance.vi",
+      "source": "scripts/test/kiểm tra phương thức nhận mình nhiều thể hiện.vi",
       "expected": "scripts/test/expected/kiem_tra_receiver_minh_nhieu_instance.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_rest_json_jwt",
-      "source": "scripts/test/kiem_tra_rest_json_jwt.vi",
+      "source": "scripts/test/kiểm tra REST JSON JWT.vi",
       "expected": "scripts/test/expected/kiem_tra_rest_json_jwt.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_rong_va_map",
-      "source": "scripts/test/kiem_tra_rong_va_map.vi",
+      "source": "scripts/test/kiểm tra rỗng và từ điển.vi",
       "expected": "scripts/test/expected/kiem_tra_rong_va_map.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_selfhost_i32_artifact",
-      "source": "scripts/test/kiem_tra_selfhost_i32_artifact.vi",
+      "source": "scripts/test/kiểm tra tự biên dịch số nguyên ba mươi hai bit sản phẩm.vi",
       "expected": "scripts/test/expected/kiem_tra_selfhost_i32_artifact.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_semantics_gia_tri",
       "jit": true,
-      "source": "scripts/test/kiem_tra_semantics_gia_tri.vi",
+      "source": "scripts/test/kiểm tra ngữ nghĩa giá trị.vi",
       "expected": "scripts/test/expected/kiem_tra_semantics_gia_tri.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_chan_1-20",
       "jit": true,
-      "source": "scripts/test/kiem_tra_so_chan_1-20.vi",
+      "source": "scripts/test/kiểm tra số chẵn từ một đến hai mươi.vi",
       "expected": "scripts/test/expected/kiem_tra_so_chan_1-20.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_chia_het_cho_3_va_4",
       "jit": true,
-      "source": "scripts/test/kiem_tra_so_chia_het_cho_3_va_4.vi",
+      "source": "scripts/test/kiểm tra số chia hết cho ba và bốn.vi",
       "expected": "scripts/test/expected/kiem_tra_so_chia_het_cho_3_va_4.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_ham_module_tu_chu",
-      "source": "scripts/test/kiem_tra_so_ham_module_tu_chu.vi",
+      "source": "scripts/test/kiểm tra số hàm mô đun tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_so_ham_module_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_le_chia_het_cho_5",
       "jit": true,
-      "source": "scripts/test/kiem_tra_so_le_chia_het_cho_5.vi",
+      "source": "scripts/test/kiểm tra số lẻ chia hết cho năm.vi",
       "expected": "scripts/test/expected/kiem_tra_so_le_chia_het_cho_5.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_nguyen",
       "jit": true,
-      "source": "scripts/test/kiem_tra_so_nguyen.vi",
+      "source": "scripts/test/kiểm tra số nguyên.vi",
       "expected": "scripts/test/expected/kiem_tra_so_nguyen.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_thuc",
       "jit": true,
-      "source": "scripts/test/kiem_tra_so_thuc.vi",
+      "source": "scripts/test/kiểm tra số thực.vi",
       "expected": "scripts/test/expected/kiem_tra_so_thuc.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_socket_hosts",
-      "source": "scripts/test/kiem_tra_socket_hosts.vi",
+      "source": "scripts/test/kiểm tra ổ cắm máy chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_socket_hosts.expected",
       "hosts_fixture": true,
       "suite": "full"
     },
     {
       "id": "kiem_tra_socket_ip",
-      "source": "scripts/test/kiem_tra_socket_ip.vi",
+      "source": "scripts/test/kiểm tra ổ cắm IP.vi",
       "expected": "scripts/test/expected/kiem_tra_socket_ip.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_sort_early_exit",
-      "source": "scripts/test/kiem_tra_sort_early_exit.vi",
+      "source": "scripts/test/kiểm tra sắp xếp thoát sớm.vi",
       "expected": "scripts/test/expected/kiem_tra_sort_early_exit.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_sort_merge",
-      "source": "scripts/test/kiem_tra_sort_merge.vi",
+      "source": "scripts/test/kiểm tra sắp xếp hợp nhất.vi",
       "expected": "scripts/test/expected/kiem_tra_sort_merge.expected",
       "suite": "full",
       "smoke": true
     },
     {
       "id": "kiem_tra_stack_trace",
-      "source": "scripts/test/kiem_tra_stack_trace.vi",
+      "source": "scripts/test/kiểm tra ngăn xếp truy vết.vi",
       "expected_stderr": "scripts/test/expected/kiem_tra_stack_trace.expected",
       "stdout": "",
       "exit": 1,
@@ -2061,7 +2061,7 @@
     },
     {
       "id": "kiem_tra_stack_trace_module",
-      "source": "scripts/test/kiem_tra_stack_trace_module.vi",
+      "source": "scripts/test/kiểm tra ngăn xếp truy vết mô đun.vi",
       "expected_stderr": "scripts/test/expected/kiem_tra_stack_trace_module.expected",
       "stdout": "",
       "exit": 1,
@@ -2069,235 +2069,235 @@
     },
     {
       "id": "kiem_tra_stdio_vpp",
-      "source": "scripts/test/kiem_tra_stdio_vpp.vi",
+      "source": "scripts/test/kiểm tra vào ra chuẩn VPP.vi",
       "expected": "scripts/test/expected/kiem_tra_stdio_vpp.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib",
-      "source": "scripts/test/kiem_tra_stdlib.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib_crypto",
-      "source": "scripts/test/kiem_tra_stdlib_crypto.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn mật mã.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_crypto.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib_http",
-      "source": "scripts/test/kiem_tra_stdlib_http.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn HTTP.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_http.expected",
       "suite": "full",
       "http": true
     },
     {
       "id": "kiem_tra_stdlib_http_manual",
-      "source": "scripts/test/kiem_tra_stdlib_http_manual.vi",
+      "source": "scripts/test/kiểm tra thủ công thư viện chuẩn HTTP.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_http_manual.expected",
       "suite": "full",
       "manual": "requires public HTTPS endpoint and working external network/TLS"
     },
     {
       "id": "kiem_tra_stdlib_http_post_put",
-      "source": "scripts/test/kiem_tra_stdlib_http_post_put.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn HTTP gửi và cập nhật.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_http_post_put.expected",
       "suite": "full",
       "http": true
     },
     {
       "id": "kiem_tra_stdlib_io_config_time",
-      "source": "scripts/test/kiem_tra_stdlib_io_config_time.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn nhập xuất cấu hình thời gian.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_io_config_time.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib_mo_rong",
-      "source": "scripts/test/kiem_tra_stdlib_mo_rong.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn mở rộng.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_mo_rong.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib_nen_tang",
-      "source": "scripts/test/kiem_tra_stdlib_nen_tang.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn nền tảng.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_nen_tang.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib_starter",
-      "source": "scripts/test/kiem_tra_stdlib_starter.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn khởi đầu.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_starter.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_stdlib_tinh_toan",
-      "source": "scripts/test/kiem_tra_stdlib_tinh_toan.vi",
+      "source": "scripts/test/kiểm tra thư viện chuẩn tính toán.vi",
       "expected": "scripts/test/expected/kiem_tra_stdlib_tinh_toan.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_su_kien",
-      "source": "scripts/test/kiem_tra_su_kien.vi",
+      "source": "scripts/test/kiểm tra sự kiện.vi",
       "expected": "scripts/test/expected/kiem_tra_su_kien.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tai_nguyen_luu_tru_oop",
-      "source": "scripts/test/kiem_tra_tai_nguyen_luu_tru_oop.vi",
+      "source": "scripts/test/kiểm tra tài nguyên lưu trữ hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_tai_nguyen_luu_tru_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tap_hop_bien_dich_tu_chu",
-      "source": "scripts/test/kiem_tra_tap_hop_bien_dich_tu_chu.vi",
+      "source": "scripts/test/kiểm tra tập hợp biên dịch tự chủ.vi",
       "expected": "scripts/test/expected/kiem_tra_tap_hop_bien_dich_tu_chu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ten_kieu_nhieu_tu",
       "jit": true,
-      "source": "scripts/test/kiem_tra_ten_kieu_nhieu_tu.vi",
+      "source": "scripts/test/kiểm tra tên kiểu nhiều từ.vi",
       "expected": "scripts/test/expected/kiem_tra_ten_kieu_nhieu_tu.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_thoat_vong_lap",
       "jit": true,
-      "source": "scripts/test/kiem_tra_thoat_vong_lap.vi",
+      "source": "scripts/test/kiểm tra thoát vòng lặp.vi",
       "expected": "scripts/test/expected/kiem_tra_thoat_vong_lap.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_thoi_gian_lich",
-      "source": "scripts/test/kiem_tra_thoi_gian_lich.vi",
+      "source": "scripts/test/kiểm tra thời gian lịch.vi",
       "expected": "scripts/test/expected/kiem_tra_thoi_gian_lich.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tien_ich_oop",
-      "source": "scripts/test/kiem_tra_tien_ich_oop.vi",
+      "source": "scripts/test/kiểm tra tiện ích hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_tien_ich_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tien_trinh_oop",
-      "source": "scripts/test/kiem_tra_tien_trinh_oop.vi",
+      "source": "scripts/test/kiểm tra tiến trình hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_tien_trinh_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_toan_tu_bit",
       "jit": true,
-      "source": "scripts/test/kiem_tra_toan_tu_bit.vi",
+      "source": "scripts/test/kiểm tra toán tử bit.vi",
       "expected": "scripts/test/expected/kiem_tra_toan_tu_bit.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_toan_tu_moi",
       "jit": true,
-      "source": "scripts/test/kiem_tra_toan_tu_moi.vi",
+      "source": "scripts/test/kiểm tra toán tử mới.vi",
       "expected": "scripts/test/expected/kiem_tra_toan_tu_moi.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tong_hop_khong_xung_dot",
-      "source": "scripts/test/kiem_tra_tong_hop_khong_xung_dot.vi",
+      "source": "scripts/test/kiểm tra tổng hợp không xung đột.vi",
       "expected": "scripts/test/expected/kiem_tra_tong_hop_khong_xung_dot.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tra_ve",
       "jit": true,
-      "source": "scripts/test/kiem_tra_tra_ve.vi",
+      "source": "scripts/test/kiểm tra trả về.vi",
       "expected": "scripts/test/expected/kiem_tra_tra_ve.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_trang_thai_oop",
-      "source": "scripts/test/kiem_tra_trang_thai_oop.vi",
+      "source": "scripts/test/kiểm tra trạng thái hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_trang_thai_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tu_vung_oop",
-      "source": "scripts/test/kiem_tra_tu_vung_oop.vi",
+      "source": "scripts/test/kiểm tra từ vựng hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_tu_vung_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tuong_thich_oop_toan_thu_vien",
-      "source": "scripts/test/kiem_tra_tuong_thich_oop_toan_thu_vien.vi",
+      "source": "scripts/test/kiểm tra tương thích hướng đối tượng toàn thư viện.vi",
       "expected": "scripts/test/expected/kiem_tra_tuong_thich_oop_toan_thu_vien.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_tuy_chon_thong_ke",
-      "source": "scripts/test/kiem_tra_tuy_chon_thong_ke.vi",
+      "source": "scripts/test/kiểm tra tùy chọn thống kê.vi",
       "expected": "scripts/test/expected/kiem_tra_tuy_chon_thong_ke.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_ung_dung_oop",
-      "source": "scripts/test/kiem_tra_ung_dung_oop.vi",
+      "source": "scripts/test/kiểm tra ứng dụng hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_ung_dung_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_uu_tien_diem_vao",
       "jit": true,
-      "source": "scripts/test/kiem_tra_uu_tien_diem_vao.vi",
+      "source": "scripts/test/kiểm tra ưu tiên điểm vào.vi",
       "expected": "scripts/test/expected/kiem_tra_uu_tien_diem_vao.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_van_ban_oop",
-      "source": "scripts/test/kiem_tra_van_ban_oop.vi",
+      "source": "scripts/test/kiểm tra văn bản hướng đối tượng.vi",
       "expected": "scripts/test/expected/kiem_tra_van_ban_oop.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_visibility_instance",
       "jit": true,
-      "source": "scripts/test/kiem_tra_visibility_instance.vi",
+      "source": "scripts/test/kiểm tra khả năng truy cập thể hiện.vi",
       "expected": "scripts/test/expected/kiem_tra_visibility_instance.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_vm_ieee754",
-      "source": "scripts/test/kiem_tra_vm_ieee754.vi",
+      "source": "scripts/test/kiểm tra máy ảo IEEE754.vi",
       "expected": "scripts/test/expected/kiem_tra_vm_ieee754.expected",
       "suite": "full"
     },
     {
       "id": "kiemtrabootstrapvpp",
-      "source": "scripts/test/kiemtrabootstrapvpp.vi",
+      "source": "scripts/test/kiểm tra khởi tạo VPP.vi",
       "expected": "scripts/test/expected/kiemtrabootstrapvpp.expected",
       "suite": "full"
     },
     {
       "id": "kiemtracompilervpp",
-      "source": "scripts/test/kiemtracompilervpp.vi",
+      "source": "scripts/test/kiểm tra bộ biên dịch VPP.vi",
       "expected": "scripts/test/expected/kiemtracompilervpp.expected",
       "suite": "full"
     },
     {
       "id": "kiemtramacdinh",
       "jit": true,
-      "source": "scripts/test/kiemtramacdinh.vi",
+      "source": "scripts/test/kiểm tra mặc định.vi",
       "expected": "scripts/test/expected/kiemtramacdinh.expected",
       "suite": "full"
     },
     {
       "id": "kiemtranativetuchu",
-      "source": "scripts/test/kiemtranativetuchu.vi",
+      "source": "scripts/test/kiểm tra bản địa tự chủ.vi",
       "expected": "scripts/test/expected/kiemtranativetuchu.expected",
       "suite": "full"
     },
     {
       "id": "kiemtrathamsotrung",
       "jit": true,
-      "source": "scripts/test/kiemtrathamsotrung.vi",
+      "source": "scripts/test/kiểm tra tham số trùng.vi",
       "expected": "scripts/test/expected/kiemtrathamsotrung.expected",
       "suite": "full"
     },
@@ -2309,19 +2309,19 @@
     },
     {
       "id": "native_aot_index",
-      "source": "scripts/test/fixtures/native_aot_index.vi",
+      "source": "scripts/test/fixtures/chỉ số biên dịch trước bản địa.vi",
       "expected": "scripts/test/expected/native_aot_index.expected",
       "suite": "full"
     },
     {
       "id": "native_aot_indirect_slot",
-      "source": "scripts/test/fixtures/native_aot_indirect_slot.vi",
+      "source": "scripts/test/fixtures/ô gián tiếp biên dịch trước bản địa.vi",
       "expected": "scripts/test/expected/native_aot_indirect_slot.expected",
       "suite": "full"
     },
     {
       "id": "native_aot_indirect_slot_error",
-      "source": "scripts/test/fixtures/native_aot_indirect_slot_error.vi",
+      "source": "scripts/test/fixtures/lỗi ô gián tiếp biên dịch trước bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_aot_indirect_slot_error.expected",
       "exit": 1,
@@ -2329,40 +2329,40 @@
     },
     {
       "id": "native_aot_private_method",
-      "source": "scripts/test/fixtures/native_aot_private_method.vi",
+      "source": "scripts/test/fixtures/phương thức riêng biên dịch trước bản địa.vi",
       "expected": "scripts/test/expected/native_aot_private_method.expected",
       "suite": "full"
     },
     {
       "id": "native_aot_slots",
-      "source": "scripts/test/fixtures/native_aot_slots.vi",
+      "source": "scripts/test/fixtures/các ô biên dịch trước bản địa.vi",
       "expected": "scripts/test/expected/native_aot_slots.expected",
       "suite": "full"
     },
     {
       "id": "native_asm_join_gc",
-      "source": "scripts/test/fixtures/native_asm_join_gc.vi",
+      "source": "scripts/test/fixtures/hợp ngữ bản địa kết hợp thu gom rác.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_asm_join_gc.expected"
     },
     {
       "id": "native_dynamic_vpp",
       "jit": true,
-      "source": "scripts/test/fixtures/native_dynamic_vpp.vi",
+      "source": "scripts/test/fixtures/môi trường VPP động bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_dynamic_vpp.expected"
     },
     {
       "id": "native_exit_scalar",
       "jit": true,
-      "source": "scripts/test/fixtures/native_exit_scalar.vi",
+      "source": "scripts/test/fixtures/thoát bằng giá trị đơn bản địa.vi",
       "expected": "scripts/test/expected/native_exit_scalar.expected",
       "suite": "full",
       "exit": 42
     },
     {
       "id": "native_file_seek",
-      "source": "scripts/test/fixtures/native_file_seek.vi",
+      "source": "scripts/test/fixtures/di chuyển con trỏ tệp bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_file_seek.expected",
       "args": [
@@ -2377,62 +2377,62 @@
     },
     {
       "id": "native_managed_buffer",
-      "source": "scripts/test/fixtures/native_managed_buffer.vi",
+      "source": "scripts/test/fixtures/bộ đệm được quản lý bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_managed_buffer.expected"
     },
     {
       "id": "native_managed_mapping",
-      "source": "scripts/test/fixtures/native_managed_mapping.vi",
+      "source": "scripts/test/fixtures/ánh xạ được quản lý bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_managed_mapping.expected"
     },
     {
       "id": "native_managed_file_mapping",
-      "source": "scripts/test/fixtures/native_managed_file_mapping.vi",
+      "source": "scripts/test/fixtures/ánh xạ tệp được quản lý bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_managed_file_mapping.expected",
       "absent": ["mapping-ệ.bin"]
     },
     {
       "id": "native_frame_pool_gc",
-      "source": "scripts/test/fixtures/native_frame_pool_gc.vi",
+      "source": "scripts/test/fixtures/thu gom rác vùng khung bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_frame_pool_gc.expected"
     },
     {
       "id": "native_i32_backend_calls",
-      "source": "scripts/test/fixtures/native_i32_backend_calls.vi",
+      "source": "scripts/test/fixtures/lời gọi tầng sinh mã số nguyên bản địa.vi",
       "expected": "scripts/test/expected/native_i32_backend_calls.expected",
       "suite": "full"
     },
     {
       "id": "native_i32_call_chain",
-      "source": "scripts/test/fixtures/native_i32_call_chain.vi",
+      "source": "scripts/test/fixtures/chuỗi lời gọi số nguyên bản địa.vi",
       "expected": "scripts/test/expected/native_i32_call_chain.expected",
       "suite": "full"
     },
     {
       "id": "native_i32_direct_calls",
-      "source": "scripts/test/fixtures/native_i32_direct_calls.vi",
+      "source": "scripts/test/fixtures/lời gọi số nguyên trực tiếp bản địa.vi",
       "expected": "scripts/test/expected/native_i32_direct_calls.expected",
       "suite": "full"
     },
     {
       "id": "native_i32_expression",
-      "source": "scripts/test/fixtures/native_i32_expression.vi",
+      "source": "scripts/test/fixtures/biểu thức số nguyên bản địa.vi",
       "expected": "scripts/test/expected/native_i32_expression.expected",
       "suite": "full"
     },
     {
       "id": "native_i32_expression_calls",
-      "source": "scripts/test/fixtures/native_i32_expression_calls.vi",
+      "source": "scripts/test/fixtures/lời gọi biểu thức số nguyên bản địa.vi",
       "expected": "scripts/test/expected/native_i32_expression_calls.expected",
       "suite": "full"
     },
     {
       "id": "native_i32_expression_error",
-      "source": "scripts/test/fixtures/native_i32_expression_error.vi",
+      "source": "scripts/test/fixtures/lỗi biểu thức số nguyên bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_i32_expression_error.expected",
       "exit": 1,
@@ -2440,39 +2440,39 @@
     },
     {
       "id": "native_i32_nested_calls",
-      "source": "scripts/test/fixtures/native_i32_nested_calls.vi",
+      "source": "scripts/test/fixtures/lời gọi số nguyên lồng nhau bản địa.vi",
       "expected": "scripts/test/expected/native_i32_nested_calls.expected",
       "suite": "full"
     },
     {
       "id": "native_linux_heap_capacity",
-      "source": "scripts/test/fixtures/native_linux_heap_capacity.vi",
+      "source": "scripts/test/fixtures/dung lượng vùng nhớ động Linux bản địa.vi",
       "expected": "scripts/test/expected/native_linux_heap_capacity.expected",
       "suite": "full"
     },
     {
       "id": "native_loop_stack_gc",
-      "source": "scripts/test/fixtures/native_loop_stack_gc.vi",
+      "source": "scripts/test/fixtures/thu gom rác ngăn xếp vòng lặp bản địa.vi",
       "expected": "scripts/test/expected/native_loop_stack_gc.expected",
       "suite": "full"
     },
     {
       "id": "native_path_kind",
-      "source": "scripts/test/fixtures/native_path_kind.vi",
+      "source": "scripts/test/fixtures/loại đường dẫn bản địa.vi",
       "expected": "scripts/test/expected/native_path_kind.expected",
       "suite": "full"
     },
     {
       "id": "native_protected_loop",
       "jit": true,
-      "source": "scripts/test/fixtures/native_protected_loop.vi",
+      "source": "scripts/test/fixtures/vòng lặp được bảo vệ bản địa.vi",
       "expected": "scripts/test/expected/native_protected_loop.expected",
       "suite": "full"
     },
     {
       "id": "native_return_semantics",
       "jit": true,
-      "source": "scripts/test/fixtures/native_return_semantics.vi",
+      "source": "scripts/test/fixtures/ngữ nghĩa trả về bản địa.vi",
       "expected": "scripts/test/expected/native_return_semantics.expected",
       "suite": "full",
       "exit": 42
@@ -2480,103 +2480,103 @@
     {
       "id": "program",
       "jit": true,
-      "source": "scripts/test/program.vi",
+      "source": "scripts/test/chương trình vòng lặp.vi",
       "expected": "scripts/test/expected/program.expected",
       "suite": "full"
     },
     {
       "id": "rc-malformed",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-class",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-class.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp lớp.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-expression",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-expression.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp biểu thức.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-function",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-function.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp hàm.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-import",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-import.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp nhập mô đun.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-interface",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-interface.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp giao diện.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-list",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-list.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp danh sách.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-map",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-map.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp ánh xạ.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-string",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-string.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp chuỗi.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "rc-malformed-try",
-      "source": "scripts/test/fixtures/rc_malformed/rc-malformed-try.vi",
+      "source": "scripts/test/fixtures/đếm tham chiếu sai cú pháp/đếm tham chiếu sai cú pháp xử lý lỗi.vi",
       "suite": "full",
       "compile_reject": true
     },
     {
       "id": "vm_asm",
-      "source": "scripts/test/fixtures/vm_asm.vi",
+      "source": "scripts/test/fixtures/hợp ngữ máy ảo.vi",
       "expected": "scripts/test/expected/vm_asm.expected",
       "suite": "full"
     },
     {
       "id": "vm_tls_crypto",
-      "source": "scripts/test/fixtures/vm_tls_crypto.vi",
+      "source": "scripts/test/fixtures/mật mã TLS máy ảo.vi",
       "expected": "scripts/test/expected/vm_tls_crypto.expected",
       "suite": "full"
     },
     {
       "id": "i32-bulk",
-      "source": "scripts/test/nativeaotbulk.vi",
+      "source": "scripts/test/kiểm tra dữ liệu lớn biên dịch trước bản địa.vi",
       "suite": "i32",
       "cmake": "checknativebulk.cmake"
     },
     {
       "id": "i32-bytefile",
-      "source": "scripts/test/nativeaotbytefile.vi",
+      "source": "scripts/test/kiểm tra tệp byte biên dịch trước bản địa.vi",
       "suite": "i32",
       "cmake": "checknativebytefile.cmake"
     },
     {
       "id": "i32-bytesops",
-      "source": "scripts/test/nativeaotbytesops.vi",
+      "source": "scripts/test/kiểm tra phép toán byte biên dịch trước bản địa.vi",
       "suite": "i32",
       "cmake": "checknativebytesops.cmake"
     },
     {
       "id": "i32-codegen",
-      "source": "scripts/test/nativecodegenharness.vi",
+      "source": "scripts/test/kiểm tra sinh mã bản địa.vi",
       "suite": "i32",
       "cmake": "checknativecodegen.cmake",
       "platforms": [
@@ -2585,56 +2585,56 @@
     },
     {
       "id": "i32-lexer",
-      "source": "scripts/test/nativelexerharness.vi",
+      "source": "scripts/test/kiểm tra phân tích từ vựng bản địa.vi",
       "suite": "i32",
       "cmake": "checknativelexer.cmake"
     },
     {
       "id": "i32-parser",
-      "source": "scripts/test/nativeparserharness.vi",
+      "source": "scripts/test/kiểm tra phân tích cú pháp bản địa.vi",
       "suite": "i32",
       "cmake": "checknativeparser.cmake"
     },
     {
       "id": "i32-print",
-      "source": "scripts/test/nativeaotprint.vi",
+      "source": "scripts/test/kiểm tra in biên dịch trước bản địa.vi",
       "suite": "i32",
       "cmake": "checknativeprint.cmake"
     },
     {
       "id": "i32-program",
-      "source": "scripts/test/nativeaotprogram.vi",
+      "source": "scripts/test/kiểm tra chương trình biên dịch trước bản địa.vi",
       "suite": "i32",
       "exit": 42,
       "stdout": ""
     },
     {
       "id": "i32-read",
-      "source": "scripts/test/nativeaotread.vi",
+      "source": "scripts/test/kiểm tra đọc biên dịch trước bản địa.vi",
       "suite": "i32",
       "cmake": "checknativeread.cmake"
     },
     {
       "id": "rc-dump-ast",
-      "source": "scripts/test/kiem_tra_rc_hardening.vi",
+      "source": "scripts/test/kiểm tra đếm tham chiếu gia cố.vi",
       "suite": "full",
       "dump": "dump-ast"
     },
     {
       "id": "rc-dump-ir",
-      "source": "scripts/test/kiem_tra_rc_hardening.vi",
+      "source": "scripts/test/kiểm tra đếm tham chiếu gia cố.vi",
       "suite": "full",
       "dump": "dump-ir"
     },
     {
       "id": "rc-disassemble",
-      "source": "scripts/test/kiem_tra_rc_hardening.vi",
+      "source": "scripts/test/kiểm tra đếm tham chiếu gia cố.vi",
       "suite": "full",
       "dump": "disassemble"
     },
     {
       "id": "native-aot-index-0",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "âm"
@@ -2645,7 +2645,7 @@
     },
     {
       "id": "native-aot-index-1",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "cuối"
@@ -2656,7 +2656,7 @@
     },
     {
       "id": "native-aot-index-2",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "kiểu"
@@ -2667,7 +2667,7 @@
     },
     {
       "id": "native-aot-index-3",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "danh sách"
@@ -2678,7 +2678,7 @@
     },
     {
       "id": "native-aot-index-4",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "phép toán"
@@ -2689,7 +2689,7 @@
     },
     {
       "id": "native-aot-index-5",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "truy cập"
@@ -2700,7 +2700,7 @@
     },
     {
       "id": "native-aot-index-6",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "tham số"
@@ -2711,7 +2711,7 @@
     },
     {
       "id": "native-aot-index-7",
-      "source": "scripts/test/fixtures/native_aot_index_error.vi",
+      "source": "scripts/test/fixtures/lỗi chỉ số biên dịch trước bản địa.vi",
       "suite": "full",
       "env": {
         "VPP_AOT_TEST_ERROR": "utf8"
@@ -2722,7 +2722,7 @@
     },
     {
       "id": "native-aot-private-shadow",
-      "source": "scripts/test/fixtures/native_aot_private_shadow.vi",
+      "source": "scripts/test/fixtures/che khuất riêng biên dịch trước bản địa.vi",
       "suite": "full",
       "exit": 1,
       "stdout": "",
@@ -2730,95 +2730,95 @@
     },
     {
       "id": "kiem_tra_toi_uu_ir",
-      "source": "scripts/test/kiem_tra_toi_uu_ir.vi",
+      "source": "scripts/test/kiểm tra tối ưu biểu diễn trung gian.vi",
       "expected": "scripts/test/expected/kiem_tra_toi_uu_ir.expected",
       "suite": "full"
     },
     {
       "id": "ir_optimizer_runtime",
-      "source": "scripts/test/fixtures/ir_optimizer_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi tối ưu biểu diễn trung gian.vi",
       "expected": "scripts/test/expected/ir_optimizer_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "scoped_collection_runtime",
-      "source": "scripts/test/fixtures/scoped_collection_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi bộ sưu tập theo phạm vi.vi",
       "expected": "scripts/test/expected/scoped_collection_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "scoped_args_runtime",
-      "source": "scripts/test/fixtures/scoped_args_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi đối số theo phạm vi.vi",
       "expected": "scripts/test/expected/scoped_args_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "scoped_dispatch_runtime",
-      "source": "scripts/test/fixtures/scoped_dispatch_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi phân phối theo phạm vi.vi",
       "expected": "scripts/test/expected/scoped_dispatch_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "interprocedural_escape_runtime",
-      "source": "scripts/test/fixtures/interprocedural_escape_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi thoát phạm vi liên hàm.vi",
       "expected": "scripts/test/expected/interprocedural_escape_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "interprocedural_projection_runtime",
-      "source": "scripts/test/fixtures/interprocedural_projection_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi dự đoán liên hàm.vi",
       "expected": "scripts/test/expected/interprocedural_projection_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "interprocedural_effect_projection_runtime",
-      "source": "scripts/test/fixtures/interprocedural_effect_projection_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi dự đoán tác động liên hàm.vi",
       "expected": "scripts/test/expected/interprocedural_effect_projection_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "direct_effect_projection_runtime",
-      "source": "scripts/test/fixtures/direct_effect_projection_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi dự đoán tác động trực tiếp.vi",
       "expected": "scripts/test/expected/direct_effect_projection_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "i32_slot_runtime",
-      "source": "scripts/test/fixtures/i32_slot_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi ô số nguyên.vi",
       "expected": "scripts/test/expected/i32_slot_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "numeric_types_runtime",
-      "source": "scripts/test/fixtures/numeric_types_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi kiểu số.vi",
       "expected": "scripts/test/expected/numeric_types_runtime.expected",
       "jit": true,
       "suite": "full"
     },
     {
       "id": "kiem_tra_so_huu_tinh",
-      "source": "scripts/test/kiem_tra_so_huu_tinh.vi",
+      "source": "scripts/test/kiểm tra số hữu tính.vi",
       "expected": "scripts/test/expected/kiem_tra_so_huu_tinh.expected",
       "suite": "full"
     },
     {
       "id": "kiem_tra_vong_doi",
-      "source": "scripts/test/kiem_tra_vong_doi.vi",
+      "source": "scripts/test/kiểm tra vòng đời.vi",
       "expected": "scripts/test/expected/kiem_tra_vong_doi.expected",
       "suite": "full"
     },
     {
       "id": "ownership-branch-invalid",
-      "source": "scripts/test/fixtures/ownership_branch_invalid.vi",
+      "source": "scripts/test/fixtures/nhánh quyền sở hữu không hợp lệ.vi",
       "suite": "full",
       "diagnostic": "OWNERSHIP_USE_AFTER_MOVE: a",
       "exit": 1,
@@ -2826,7 +2826,7 @@
     },
     {
       "id": "ownership-borrow-invalid",
-      "source": "scripts/test/fixtures/ownership_borrow_invalid.vi",
+      "source": "scripts/test/fixtures/mượn quyền sở hữu không hợp lệ.vi",
       "suite": "full",
       "diagnostic": "OWNERSHIP_BORROW_CONFLICT: a",
       "exit": 1,
@@ -2834,14 +2834,14 @@
     },
     {
       "id": "ownership-valid",
-      "source": "scripts/test/fixtures/ownership_valid.vi",
+      "source": "scripts/test/fixtures/quyền sở hữu hợp lệ.vi",
       "suite": "full",
       "stdout": "1\n"
     },
     {
       "id": "standalone-vm-core",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm.vi",
+      "source": "scripts/test/fixtures/hợp ngữ máy ảo.vi",
       "vm_phase": "core",
       "platforms": [
         "Darwin",
@@ -2850,15 +2850,15 @@
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/vm_asm_host.vi",
-        "scripts/test/fixtures/native_heap_allocator.vi",
-        "scripts/test/fixtures/native_resource_registry.vi"
+        "scripts/test/fixtures/máy chủ hợp ngữ máy ảo.vi",
+        "scripts/test/fixtures/cấp phát vùng nhớ động bản địa.vi",
+        "scripts/test/fixtures/bộ đăng ký tài nguyên bản địa.vi"
       ]
     },
     {
       "id": "standalone-vm-system",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm_system.vi",
+      "source": "scripts/test/fixtures/hệ thống hợp ngữ máy ảo.vi",
       "vm_phase": "system",
       "platforms": [
         "Darwin",
@@ -2867,13 +2867,13 @@
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/native_system_boundary.vi"
+        "scripts/test/fixtures/ranh giới hệ thống bản địa.vi"
       ]
     },
     {
       "id": "standalone-vm-directory",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm_directory.vi",
+      "source": "scripts/test/fixtures/thư mục hợp ngữ máy ảo.vi",
       "vm_phase": "directory",
       "platforms": [
         "Darwin",
@@ -2882,15 +2882,15 @@
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/native_directory_decode.vi"
+        "scripts/test/fixtures/giải mã thư mục bản địa.vi"
       ]
     },
     {
       "id": "standalone-vm-process",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm_process.vi",
+      "source": "scripts/test/fixtures/tiến trình hợp ngữ máy ảo.vi",
       "sources": [
-        "scripts/test/fixtures/vm_asm_process_windows.vi"
+        "scripts/test/fixtures/tiến trình hợp ngữ máy ảo Windows.vi"
       ],
       "vm_phase": "process",
       "platforms": [
@@ -2903,7 +2903,7 @@
     {
       "id": "standalone-vm-resolver",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm_resolver.vi",
+      "source": "scripts/test/fixtures/phân giải hợp ngữ máy ảo.vi",
       "vm_phase": "resolver",
       "platforms": [
         "Darwin",
@@ -2912,14 +2912,14 @@
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/vm_asm_resolver_dns.vi",
-        "scripts/test/fixtures/native_dns_mock.vi"
+        "scripts/test/fixtures/phân giải DNS hợp ngữ máy ảo.vi",
+        "scripts/test/fixtures/mô phỏng phân giải DNS bản địa.vi"
       ]
     },
     {
       "id": "standalone-vm-socket",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm_socket.vi",
+      "source": "scripts/test/fixtures/ổ cắm hợp ngữ máy ảo.vi",
       "vm_phase": "socket",
       "platforms": [
         "Darwin",
@@ -2928,14 +2928,14 @@
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/native_socket_timeout.vi",
-        "scripts/test/fixtures/native_socket_cleanup.vi"
+        "scripts/test/fixtures/ổ cắm quá thời gian chờ bản địa.vi",
+        "scripts/test/fixtures/dọn dẹp ổ cắm bản địa.vi"
       ]
     },
     {
       "id": "standalone-vm-socket-negative",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_asm.vi",
+      "source": "scripts/test/fixtures/hợp ngữ máy ảo.vi",
       "vm_phase": "socket_negative",
       "platforms": [
         "Darwin",
@@ -2947,7 +2947,7 @@
     {
       "id": "standalone-vm-tls",
       "suite": "full",
-      "source": "scripts/test/fixtures/vm_tls_crypto.vi",
+      "source": "scripts/test/fixtures/mật mã TLS máy ảo.vi",
       "vm_phase": "tls",
       "platforms": [
         "Darwin",
@@ -2959,7 +2959,7 @@
     {
       "id": "linker-reader",
       "suite": "full",
-      "source": "scripts/test/fixtures/native_macho_reader.vi",
+      "source": "scripts/test/fixtures/bộ đọc Mach-O bản địa.vi",
       "linker_phase": "reader",
       "platforms": [
         "Darwin"
@@ -2969,7 +2969,7 @@
     {
       "id": "linker-layout",
       "suite": "full",
-      "source": "scripts/test/fixtures/native_macho_layout.vi",
+      "source": "scripts/test/fixtures/bố trí Mach-O bản địa.vi",
       "linker_phase": "layout",
       "platforms": [
         "Darwin"
@@ -2979,7 +2979,7 @@
     {
       "id": "linker-patch",
       "suite": "full",
-      "source": "scripts/test/fixtures/native_macho_patch.vi",
+      "source": "scripts/test/fixtures/vá Mach-O bản địa.vi",
       "linker_phase": "patch",
       "platforms": [
         "Darwin"
@@ -2989,7 +2989,7 @@
     {
       "id": "linker-executable",
       "suite": "full",
-      "source": "scripts/test/fixtures/native_macho_executable.vi",
+      "source": "scripts/test/fixtures/tệp thực thi Mach-O bản địa.vi",
       "linker_phase": "executable",
       "platforms": [
         "Darwin"
@@ -2999,34 +2999,34 @@
     {
       "id": "linker-direct-object",
       "suite": "full",
-      "source": "scripts/test/fixtures/native_macho_dynamic_object.vi",
+      "source": "scripts/test/fixtures/đối tượng động Mach-O bản địa.vi",
       "linker_phase": "direct-object",
       "platforms": [
         "Darwin"
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/native_macho_paged_relocations.vi",
-        "scripts/test/fixtures/native_arm64_chunked_object.vi"
+        "scripts/test/fixtures/tái định vị theo trang Mach-O bản địa.vi",
+        "scripts/test/fixtures/đối tượng ARM64 chia đoạn bản địa.vi"
       ]
     },
     {
       "id": "linker-elf-partial",
       "suite": "i32",
-      "source": "scripts/test/fixtures/native_elf_partial_linker_archive.vi",
+      "source": "scripts/test/fixtures/kho lưu trữ liên kết một phần ELF bản địa.vi",
       "linker_phase": "elf-partial",
       "platforms": [
         "Linux"
       ],
       "weight_ms": 180000,
       "sources": [
-        "scripts/test/fixtures/native_elf_linker_archive.vi"
+        "scripts/test/fixtures/kho lưu trữ trình liên kết ELF bản địa.vi"
       ]
     },
     {
       "id": "i32-runtime",
       "suite": "i32",
-      "source": "scripts/test/fixtures/native_runtime.vi",
+      "source": "scripts/test/fixtures/môi trường thực thi bản địa.vi",
       "cmake": "check_native_runtime.cmake",
       "platforms": [
         "Darwin",
@@ -3036,188 +3036,188 @@
     {
       "id": "native-source-paths",
       "suite": "full",
-      "source": "scripts/test/fixtures/native_source_paths.vi",
+      "source": "scripts/test/fixtures/đường dẫn mã nguồn bản địa.vi",
       "stdout": "SOURCE PATH ROOTS OK\n"
     },
     {
       "id": "i32-calls",
-      "source": "scripts/test/kiem_tra_native_calls.vi",
+      "source": "scripts/test/kiểm tra lời gọi bản địa.vi",
       "suite": "i32",
       "stdout": "7\n1\n17\n120\n5040\n12\n0\n34\n22\n2\n55\n55\n5\n"
     },
     {
       "id": "i32-bit",
-      "source": "scripts/test/fixtures/native_bit_i32_driver.vi",
+      "source": "scripts/test/fixtures/trình kiểm tra phép bit số nguyên bản địa.vi",
       "suite": "i32",
       "expected": "scripts/test/expected/native_bit_i32_driver.expected",
       "sources": [
-        "scripts/test/fixtures/native_bit_i32.vi"
+        "scripts/test/fixtures/phép bit số nguyên bản địa.vi"
       ]
     },
     {
       "id": "i32-logical-side-effects",
-      "source": "scripts/test/fixtures/native_logical_side_effects_driver.vi",
+      "source": "scripts/test/fixtures/trình kiểm tra tác dụng phụ luận lý bản địa.vi",
       "suite": "i32",
       "expected": "scripts/test/expected/native_logical_side_effects_driver.expected",
       "sources": [
-        "scripts/test/fixtures/native_logical_side_effects.vi"
+        "scripts/test/fixtures/tác dụng phụ luận lý bản địa.vi"
       ]
     },
     {
       "id": "i32-boundaries",
-      "source": "scripts/test/native_i32_boundaries_driver.vi",
+      "source": "scripts/test/trình kiểm tra giới hạn số nguyên bản địa.vi",
       "suite": "i32",
       "stdout": "-2147483648\n2147483647\n2147483647\n-2147483648\n",
       "sources": [
-        "scripts/test/kiem_tra_native_i32_boundaries.vi"
+        "scripts/test/kiểm tra bản địa số nguyên ba mươi hai bit ranh giới.vi"
       ]
     },
     {
       "id": "native-leaf-architectures",
-      "source": "scripts/test/kiem_tra_native_leaf_vi.vi",
+      "source": "scripts/test/kiểm tra bản địa lá Việt.vi",
       "suite": "full",
       "stdout": "native_leaf_vi_ok\n"
     },
     {
       "id": "i32-logical-call-side-effects",
-      "source": "scripts/test/fixtures/native_logical_call_side_effects.vi",
+      "source": "scripts/test/fixtures/tác dụng phụ lời gọi luận lý bản địa.vi",
       "suite": "i32",
       "expected": "scripts/test/expected/native_logical_side_effects_driver.expected"
     },
     {
       "id": "native_jit_hot",
       "jit": true,
-      "source": "scripts/test/fixtures/native_jit_hot.vi",
+      "source": "scripts/test/fixtures/đường thực thi thường xuyên biên dịch tức thời bản địa.vi",
       "suite": "full",
       "expected": "scripts/test/expected/native_jit_hot.expected"
     }
   ],
   "unregistered_sources": {
-    "scripts/test/fixtures/constants/imports/context_owner.vi": "Imported constant context support module",
-    "scripts/test/fixtures/constants/imports/gói/package/chính.vi": "Imported constant support module",
-    "scripts/test/fixtures/constants/imports/other.vi": "Imported constant support module",
-    "scripts/test/fixtures/constants/imports/values.vi": "Imported constant support module",
-    "scripts/test/fixtures/vm_tls_authenticated_handshake.vi": "TLS authenticated handshake CTest fixture",
-    "scripts/test/fixtures/vm_tls_certificates.vi": "TLS X.509 parsing CTest fixture",
-    "scripts/test/fixtures/vm_tls_client.vi": "TLS client API CTest fixture",
-    "scripts/test/fixtures/vm_tls_continue_probe.vi": "Standalone loop-control probe for the TLS implementation",
-    "scripts/test/fixtures/vm_tls_ed25519.vi": "TLS Ed25519 CTest fixture",
-    "scripts/test/fixtures/vm_tls_handshake.vi": "TLS handshake framing CTest fixture",
-    "scripts/test/fixtures/vm_tls_sha512.vi": "TLS SHA-512 CTest fixture",
-    "scripts/test/fixtures/vm_tls_stream.vi": "TLS record reassembly CTest fixture",
-    "scripts/test/fixtures/vm_tls_x25519.vi": "TLS X25519 CTest fixture",
-    "scripts/test/fixtures/vm_asm_resolver_config.vi": "Windows installed VM DNS configuration fixture exercised by check_windows_full_bootstrap.py",
-    "scripts/test/fixtures/native_jit_pressure.vi": "Dynamic JIT tier pressure fixture exercised by check_jit_dynamic.py",
-    "scripts/test/bootstrapstage2.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/fixtures/anonymous_modules/counter.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/controller.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/database.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/dto.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/entity.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/giao_dien/controller.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/giao_dien/mapper.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/giao_dien/repository.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/giao_dien/service.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/mapper.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/repository.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/api_project/service.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/body-changed-dep.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/cache-key-probe.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/cache-payload-probe.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/extra-main.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/extra.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/initial-dep.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/initial-main.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/repaired-main.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_incremental/signature-changed-dep.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/inspect-archive.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/inspect-object.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/link-filesystem-policy.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/link-publish.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/link-temporary-path.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/link-validate-paths.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/policy-source.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/probe-runtime-fifo.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/runtime-path.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/wrap-single-object.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_native_vpp_runtime/write-archive-object.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_oop_pipeline/api.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_oop_pipeline/captured_receiver.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_oop_pipeline/inheritance.vi": "Specialized harness needs review/port: check_selective_imports.cmake",
-    "scripts/test/fixtures/check_oop_pipeline/missing_interface.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/check_oop_pipeline/stdlib_collection.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/checkcompilervpp/closure.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/checkcompilervpp/compiler_module.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/checkcompilervpp/embedded_native.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/checkcompilervpp/empty.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/checkcompilervpp/i32.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/checkcompilervpp/lib/math.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
-    "scripts/test/fixtures/checkcompilervpp/main.vi": "Specialized harness needs review/port: checknativedriver.cmake, checknativeprogram.cmake, check_macos_native_macho_linker.sh, check_compiler_workers.cmake",
-    "scripts/test/fixtures/compiler_oracle/app/main.vi": "Specialized harness needs review/port: checknativedriver.cmake, checknativeprogram.cmake, check_macos_native_macho_linker.sh, check_compiler_workers.cmake",
-    "scripts/test/fixtures/compiler_oracle/lib/feature.vi": "Specialized harness needs review/port: check_compiler_workers.cmake",
-    "scripts/test/fixtures/compiler_oracle/lib/math.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
-    "scripts/test/fixtures/compiler_oracle/oop/lib/core.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/compiler_oracle/string_order/app/main.vi": "Specialized harness needs review/port: checknativedriver.cmake, checknativeprogram.cmake, check_macos_native_macho_linker.sh, check_compiler_workers.cmake",
-    "scripts/test/fixtures/compiler_oracle/string_order/lib/math.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
-    "scripts/test/fixtures/kiem_tra_khung_bien_module.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/module_reexport/api.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/module_reexport/toan.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_aot_driver_plan.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_aot_facade/gói/demo/chuyển tiếp.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_aot_facade/gói/demo/chính.vi": "Specialized harness needs review/port: check_selective_imports.cmake, check_vm_asm.cmake, prepare_vm_asm.cmake",
-    "scripts/test/fixtures/native_aot_facade/gói/demo/phép cộng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_aot_facade/gói/demo/toán.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_aot_hash.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_direct_asm.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/native_elf_linker_runtime.vi": "Covered by existing Linux bootstrap convergence gate (check_native_elf_linker.sh), independent exit 42 and ELF audit.",
-    "scripts/test/fixtures/native_object_symbol_index.vi": "Covered by native CI object symbol index gate; checks ELF and COFF relocation indices with an independent Python oracle.",
-    "scripts/test/fixtures/oop_pipeline/api.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/oop_pipeline/base.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/stack_trace/module_loi.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/fixtures/temporary_frame_probe.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/http_fixture.vi": "HTTP server fixture",
-    "scripts/test/kiem_tra_asm_cache.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_cai_dat_cicd.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_chinh_sach_retry.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_hosts_resolver.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_ket_qua_mot_loai.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_resolver_day_du.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_tcp_fallback.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_tcp_negative.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_dns_transport_mang.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_dns_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_entropy_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_local_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_moi_truong_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_nen_tang_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_ngu_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_process_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_socket_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_socket_phan_giai_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_tep_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_thu_muc_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_tls_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_ffi_opcode_utc_cu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_goi_tuong_minh_tu_chu.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_goi_uri.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_khoi_tao_module_oop.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_kien_truc_vi.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_luong_tu_vpp_local.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_native_leaf.vi": "Specialized harness needs review/port: check_native_object_cli.cmake",
-    "scripts/test/kiem_tra_native_machine_vi.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_native_unary.vi": "Specialized harness needs review/port: check_raw_machine_cli.cmake",
-    "scripts/test/kiem_tra_package_git.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_package_registry.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/kiem_tra_socket_dns_vi.vi": "Specialized harness needs review/port: check_socket_dns_vi.cmake",
-    "scripts/test/kiem_tra_socket_vi_only.vi": "Specialized harness needs review/port: check_socket_hosts.cmake",
-    "scripts/test/kiem_tra_windows_install.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/fixtures/hằng số/nhập mô đun/chủ sở hữu ngữ cảnh.vi": "Imported constant context support module",
+    "scripts/test/fixtures/hằng số/nhập mô đun/gói/gói hằng/chính.vi": "Imported constant support module",
+    "scripts/test/fixtures/hằng số/nhập mô đun/khác.vi": "Imported constant support module",
+    "scripts/test/fixtures/hằng số/nhập mô đun/giá trị.vi": "Imported constant support module",
+    "scripts/test/fixtures/bắt tay có xác thực TLS máy ảo.vi": "TLS authenticated handshake CTest fixture",
+    "scripts/test/fixtures/chứng chỉ TLS máy ảo.vi": "TLS X.509 parsing CTest fixture",
+    "scripts/test/fixtures/máy khách TLS máy ảo.vi": "TLS client API CTest fixture",
+    "scripts/test/fixtures/thăm dò tiếp tục TLS máy ảo.vi": "Standalone loop-control probe for the TLS implementation",
+    "scripts/test/fixtures/thuật toán Ed25519 TLS máy ảo.vi": "TLS Ed25519 CTest fixture",
+    "scripts/test/fixtures/bắt tay TLS máy ảo.vi": "TLS handshake framing CTest fixture",
+    "scripts/test/fixtures/thuật toán SHA512 TLS máy ảo.vi": "TLS SHA-512 CTest fixture",
+    "scripts/test/fixtures/luồng TLS máy ảo.vi": "TLS record reassembly CTest fixture",
+    "scripts/test/fixtures/thuật toán X25519 TLS máy ảo.vi": "TLS X25519 CTest fixture",
+    "scripts/test/fixtures/cấu hình phân giải hợp ngữ máy ảo.vi": "Windows installed VM DNS configuration fixture exercised by check_windows_full_bootstrap.py",
+    "scripts/test/fixtures/áp lực biên dịch tức thời bản địa.vi": "Dynamic JIT tier pressure fixture exercised by check_jit_dynamic.py",
+    "scripts/test/khởi tạo giai đoạn hai.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/fixtures/mô đun ẩn danh/bộ đếm.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/bộ điều khiển.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/cơ sở dữ liệu.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/đối tượng truyền dữ liệu.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/thực thể.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/giao diện/bộ điều khiển.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/giao diện/bộ ánh xạ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/giao diện/kho dữ liệu.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/giao diện/dịch vụ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/bộ ánh xạ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/kho dữ liệu.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/dự án giao diện lập trình/dịch vụ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/phụ thuộc đổi thân hàm.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/thăm dò khóa bộ nhớ đệm.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/thăm dò nội dung bộ nhớ đệm.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/chương trình bổ sung.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/phụ thuộc bổ sung.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/phụ thuộc ban đầu.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/chương trình ban đầu.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/chương trình đã sửa.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra biên dịch bản địa tăng dần/phụ thuộc đổi chữ ký.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/kiểm tra kho lưu trữ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/kiểm tra đối tượng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/liên kết theo chính sách hệ tệp.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/công bố kết quả liên kết.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/liên kết với đường dẫn tạm.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/liên kết kiểm tra đường dẫn.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/mã nguồn chính sách.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/thăm dò hàng đợi môi trường chạy.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/đường dẫn môi trường chạy.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/đóng gói một đối tượng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra môi trường thực thi VPP bản địa/ghi đối tượng vào kho lưu trữ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra quy trình hướng đối tượng/giao diện lập trình.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra quy trình hướng đối tượng/đối tượng nhận được giữ.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra quy trình hướng đối tượng/kế thừa.vi": "Specialized harness needs review/port: check_selective_imports.cmake",
+    "scripts/test/fixtures/kiểm tra quy trình hướng đối tượng/thiếu giao diện.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra quy trình hướng đối tượng/bộ sưu tập thư viện chuẩn.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/bao đóng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/mô đun biên dịch.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/bản địa nhúng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/rỗng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/số nguyên 32 bit.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/thư viện/toán.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
+    "scripts/test/fixtures/kiểm tra bộ biên dịch VPP/chính.vi": "Specialized harness needs review/port: checknativedriver.cmake, checknativeprogram.cmake, check_macos_native_macho_linker.sh, check_compiler_workers.cmake",
+    "scripts/test/fixtures/đối chiếu bộ biên dịch/ứng dụng/chính.vi": "Specialized harness needs review/port: checknativedriver.cmake, checknativeprogram.cmake, check_macos_native_macho_linker.sh, check_compiler_workers.cmake",
+    "scripts/test/fixtures/đối chiếu bộ biên dịch/thư viện/tính năng.vi": "Specialized harness needs review/port: check_compiler_workers.cmake",
+    "scripts/test/fixtures/đối chiếu bộ biên dịch/thư viện/toán.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
+    "scripts/test/fixtures/đối chiếu bộ biên dịch/hướng đối tượng/thư viện/lõi.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/đối chiếu bộ biên dịch/thứ tự chuỗi/ứng dụng/chính.vi": "Specialized harness needs review/port: checknativedriver.cmake, checknativeprogram.cmake, check_macos_native_macho_linker.sh, check_compiler_workers.cmake",
+    "scripts/test/fixtures/đối chiếu bộ biên dịch/thứ tự chuỗi/thư viện/toán.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
+    "scripts/test/fixtures/kiểm tra khung biến mô đun.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/mô đun tái xuất/giao diện lập trình.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/mô đun tái xuất/toán.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/kế hoạch điều khiển biên dịch trước bản địa.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/giao diện biên dịch trước bản địa/gói/minh họa/chuyển tiếp.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/giao diện biên dịch trước bản địa/gói/minh họa/chính.vi": "Specialized harness needs review/port: check_selective_imports.cmake, check_vm_asm.cmake, prepare_vm_asm.cmake",
+    "scripts/test/fixtures/giao diện biên dịch trước bản địa/gói/minh họa/phép cộng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/giao diện biên dịch trước bản địa/gói/minh họa/toán.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/mã băm biên dịch trước bản địa.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/hợp ngữ trực tiếp bản địa.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/môi trường thực thi trình liên kết ELF bản địa.vi": "Covered by existing Linux bootstrap convergence gate (check_native_elf_linker.sh), independent exit 42 and ELF audit.",
+    "scripts/test/fixtures/chỉ mục ký hiệu đối tượng bản địa.vi": "Covered by native CI object symbol index gate; checks ELF and COFF relocation indices with an independent Python oracle.",
+    "scripts/test/fixtures/quy trình hướng đối tượng/giao diện lập trình.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/quy trình hướng đối tượng/nền tảng.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/truy vết ngăn xếp/mô đun lỗi.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/fixtures/thăm dò khung tạm thời.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/dữ liệu kiểm thử HTTP.vi": "HTTP server fixture",
+    "scripts/test/kiểm tra hợp ngữ bộ nhớ đệm.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra cài đặt tích hợp và triển khai.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra chính sách thử lại DNS.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra DNS máy chủ phân giải.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra kết quả DNS một loại.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra bộ phân giải DNS đầy đủ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra DNS TCP dự phòng.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra DNS TCP âm.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra truyền tải DNS qua mạng.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh DNS cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh độ hỗn loạn cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh cục bộ cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh môi trường cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh nền tăng cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh ngủ cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh tiến trình cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh ổ cắm cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh ổ cắm phân giải cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh tệp cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh thư mục cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh TLS cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra giao diện hàm ngoại mã lệnh UTC cũ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra gói tường minh tự chủ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra gói URI.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra khởi tạo mô đun hướng đối tượng.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra kiến trúc Việt.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra lượng tử VPP cục bộ.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra bản địa lá.vi": "Specialized harness needs review/port: check_native_object_cli.cmake",
+    "scripts/test/kiểm tra bản địa máy Việt.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra bản địa một ngôi.vi": "Specialized harness needs review/port: check_raw_machine_cli.cmake",
+    "scripts/test/kiểm tra gói Git.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra gói bộ đăng ký.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra ổ cắm DNS Việt.vi": "Specialized harness needs review/port: check_socket_dns_vi.cmake",
+    "scripts/test/kiểm tra ổ cắm chỉ dùng tiếng Việt.vi": "Specialized harness needs review/port: check_socket_hosts.cmake",
+    "scripts/test/kiểm tra Windows cài đặt.vi": "Standalone candidate without registered oracle; requires porting",
     "scripts/test/kiểm tra object writer.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/modules/lifecycle_leaf.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/modules/lifecycle_mid.vi": "Module/support fixture or specialized entry; no standalone golden registered",
-    "scripts/test/modules/math.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
-    "scripts/test/native_elf_x86_harness.vi": "Standalone candidate without registered oracle; requires porting",
-    "scripts/test/nativeaotsmoke.vi": "Specialized harness needs review/port: checknativeselfhost.cmake",
-    "scripts/test/parent.vi": "Specialized harness needs review/port: checknativedriver.cmake",
-    "scripts/test/shared.vi": "Module/support fixture or specialized entry; no standalone golden registered"
+    "scripts/test/modules/vòng đời lá.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/modules/vòng đời trung gian.vi": "Module/support fixture or specialized entry; no standalone golden registered",
+    "scripts/test/modules/toán học.vi": "Specialized harness needs review/port: check_compiler_workers.cmake, check_windows_coff_selfhosting_docker.sh",
+    "scripts/test/bộ kiểm tra trình liên kết ELF x86 bản địa.vi": "Standalone candidate without registered oracle; requires porting",
+    "scripts/test/kiểm tra cơ bản biên dịch trước bản địa.vi": "Specialized harness needs review/port: checknativeselfhost.cmake",
+    "scripts/test/mô đun cha.vi": "Specialized harness needs review/port: checknativedriver.cmake",
+    "scripts/test/mô đun dùng chung.vi": "Module/support fixture or specialized entry; no standalone golden registered"
   }
 }

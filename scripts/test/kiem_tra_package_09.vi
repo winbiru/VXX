@@ -1,7 +1,0 @@
-nhập parent;
-nhập shared;
-
-hàm chính() {
-    in parent();
-    in shared();
-};

@@ -1,0 +1,14 @@
+nhập hằng.cấu hình.*;
+nhập gói.chuẩn.chính.*;
+nhập chẩn đoán.tính năng ngôn ngữ.*;
+nhập ứng dụng.khởi tạo.*;
+
+hàm chính() {
+    chạy kiểm tra tính năng();
+
+    ứng dụng = tạo ngữ cảnh ứng dụng(TỆP MINH HỌA SẢN PHẨM, TỆP MINH HỌA ĐƠN HÀNG);
+    yêu cầu(lấy từ điển(ứng dụng, "dichVuKho", rỗng) != rỗng, "warehouse service graph");
+    yêu cầu(lấy từ điển(ứng dụng, "router", rỗng) != rỗng, "warehouse router graph");
+
+    in json tạo(báo cáo tính năng());
+};

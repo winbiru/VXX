@@ -128,16 +128,23 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
         run(argv, 0, f'1\n{argv}\n\n\n'.encode())
         run(argv, 0, f'4\n{argv}\nTiếng Việt\n\n--dynamic\n\n\n'.encode(),
             guest_args=('Tiếng Việt', '', '--dynamic'))
-        for stem in ('native_dynamic_vpp', 'native_aot_private_method'):
-            run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
-        for stem in ('native_managed_buffer', 'native_managed_mapping', 'native_managed_file_mapping'):
-            run(FIXTURES / f'{stem}.vi', 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
-        run(FIXTURES / 'native_managed_file_mapping.vi', 0,
+        for stem, source_name in (
+            ('native_dynamic_vpp', 'môi trường VPP động bản địa.vi'),
+            ('native_aot_private_method', 'phương thức riêng biên dịch trước bản địa.vi'),
+        ):
+            run(FIXTURES / source_name, 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        for stem, source_name in (
+            ('native_managed_buffer', 'bộ đệm được quản lý bản địa.vi'),
+            ('native_managed_mapping', 'ánh xạ được quản lý bản địa.vi'),
+            ('native_managed_file_mapping', 'ánh xạ tệp được quản lý bản địa.vi'),
+        ):
+            run(FIXTURES / source_name, 0, (EXPECTED / f'{stem}.expected').read_bytes().replace(b'\r\n', b'\n'))
+        run(FIXTURES / 'ánh xạ tệp được quản lý bản địa.vi', 0,
             (EXPECTED / 'native_managed_file_mapping.expected').read_bytes().replace(b'\r\n', b'\n'),
             mode='--interpret')
         if (work / 'mapping-ệ.bin').exists():
             raise RuntimeError('Interpreter file mapping left its backing file')
-        worker = ROOT / 'scripts/test/kiem_tra_native_worker.vi'
+        worker = ROOT / 'scripts/test/kiểm tra tác vụ bản địa.vi'
         run(worker, 0, (EXPECTED / 'kiem_tra_native_worker.expected').read_bytes().replace(b'\r\n', b'\n'))
         # Mapping creation errors terminate the guest, so each probe needs
         # its own invocation. The backing file must remain unchanged.
@@ -163,16 +170,16 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
                 run(source, 1, b'', diagnostic=f'error={error} opcode={opcode}'.encode())
             if backing.read_bytes() != b'AB':
                 raise RuntimeError('rejected mappings changed the backing file')
-        run(ROOT / 'scripts/test/kiem_tra_jit_guest_boundary.vi', 0,
+        run(ROOT / 'scripts/test/kiểm tra ranh giới mã khách biên dịch tức thời.vi', 0,
             (EXPECTED / 'kiem_tra_jit_guest_boundary.expected').read_bytes().replace(b'\r\n', b'\n'))
         # Exercise both the narrow library resolver and the full umbrella.
         run(library, 0, b'36\n1\n0\n15\n')
-        compound = ROOT / 'scripts/test/kiem_tra_gan_ket_hop.vi'
+        compound = ROOT / 'scripts/test/kiểm tra gán kết hợp.vi'
         run(compound, 0, (EXPECTED / 'kiem_tra_gan_ket_hop.expected').read_bytes().replace(b'\r\n', b'\n'))
         if not args.baseline_only:
-            large = ROOT / 'scripts/test/kiem_tra_aot_type_branch.vi'
+            large = ROOT / 'scripts/test/kiểm tra biên dịch trước kiểu nhánh.vi'
             run(large, 0, (EXPECTED / 'kiem_tra_aot_type_branch.expected').read_bytes().replace(b'\r\n', b'\n'), timeout=1800)
-            profile = run(FIXTURES / 'native_jit_hot.vi', 0,
+            profile = run(FIXTURES / 'đường thực thi thường xuyên biên dịch tức thời bản địa.vi', 0,
                           (EXPECTED / 'native_jit_hot.expected').read_bytes().replace(b'\r\n', b'\n'), True)
             rows = {}
             for line in profile.decode('utf-8').splitlines():
@@ -180,23 +187,26 @@ hàm chính() { f = cộng một; in f(41); c = Kiểu Con(); in c.lấy(); };
                 if not match:
                     raise RuntimeError(f'unexpected profile line: {line!r}')
                 rows[match[1]] = tuple(map(int, match.groups()[1:]))
-            for name, expected in {'hot_add': (44, 42, 1, 11),
-                                   **{f'hot_{op}': (40, 40, 1, 9) for op in ('sub', 'mul', 'and', 'or', 'xor')},
-                                   'cold_add': (1, 1, 0, 0),
-                                   'generic_add': (40, 0, 0, 0)}.items():
+            for name, expected in {'cộng thường xuyên': (44, 42, 1, 11),
+                                   **{name: (40, 40, 1, 9) for name in (
+                                       'trừ thường xuyên', 'nhân thường xuyên',
+                                       'và bit thường xuyên', 'hoặc bit thường xuyên',
+                                       'loại trừ bit thường xuyên')},
+                                   'cộng ít gọi': (1, 1, 0, 0),
+                                   'cộng tổng quát': (40, 0, 0, 0)}.items():
                 matches = [v for k, v in rows.items() if k == name or k.endswith('.' + name)]
                 if matches != [expected]:
                     raise RuntimeError(f'{name}: expected {expected}, actual {matches}; profile={rows}')
             print('PASS adaptive native recompilation and type guards', flush=True)
-            disabled = run(FIXTURES / 'native_jit_hot.vi', 0,
+            disabled = run(FIXTURES / 'đường thực thi thường xuyên biên dịch tức thời bản địa.vi', 0,
                            (EXPECTED / 'native_jit_hot.expected').read_bytes().replace(b'\r\n', b'\n'),
                            profile=True, tier=False)
             if disabled:
                 raise RuntimeError(f'disabled tier emitted diagnostics: {disabled!r}')
             print('PASS tier disable preserves baseline output', flush=True)
-            pressure = run(FIXTURES / 'native_jit_pressure.vi', 0, b'42\n', profile=True)
+            pressure = run(FIXTURES / 'áp lực biên dịch tức thời bản địa.vi', 0, b'42\n', profile=True)
             # All 64 raw byte slots remain available after specialization.
-            if not re.search(rb'name=(?:[^\n]*\.)?hot_pressure calls=41 i32=41 compiled=1 hits=10\n', pressure):
+            if not re.search(r'name=(?:[^\n]*\.)?tạo áp lực biên dịch tức thời calls=41 i32=41 compiled=1 hits=10\n'.encode('utf-8'), pressure):
                 raise RuntimeError(f'hot leaf did not survive GC and byte pressure: {pressure!r}')
             print('PASS adaptive leaf under GC and public byte-slot pressure', flush=True)
         # An entry outside the checkout must resolve gói.* from VPP_HOME

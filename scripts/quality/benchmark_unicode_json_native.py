@@ -44,7 +44,7 @@ def sha256(path):
 
 def provenance(root, workload):
     project = Path(__file__).resolve().parents[2]
-    sources = (workload, "gói/dữ liệu/json/json.vi", "gói/máy ảo/host ABI.vi")
+    sources = (workload, "gói/dữ liệu/json/json.vi", "gói/máy ảo/giao diện nhị phân máy chủ.vi")
     hashes = {name: {
         "baseline": sha256(root / "baseline-tree" / name),
         "current": sha256(project / name),
@@ -66,7 +66,7 @@ def large_json(root, runs, cases):
         "json-large-base-vpp", "json-large-opt-vpp",
         "json-large-base-cpp", "json-large-opt-cpp")}
     hashes = {name: sha256(path) for name, path in variants.items()}
-    inputs = provenance(root, "benchmark/json_serialize_ab.vi")
+    inputs = provenance(root, "benchmark/đối chiếu tạo json.vi")
     report = report_path(root, "native-large-ab", cases, LARGE_CASES)
     rng = random.Random(20261112)
     results = {}
@@ -127,7 +127,7 @@ def main():
         "json-opt-cpp": root / "json-opt-cpp",
     }
     hashes = {name: sha256(path) for name, path in variants.items()}
-    inputs = provenance(root, "benchmark/languages/workloads.vi")
+    inputs = provenance(root, "benchmark/languages/tải công việc.vi")
     report = report_path(root, "native-ab", args.cases, CASES)
     rng = random.Random(20261112)
     results = {}

@@ -5,7 +5,7 @@ foreach(required IN ITEMS VPP_VM VPP_VM_IMAGE_COMMAND VPP_ROOT VPP_OUTPUT_DIR)
 endforeach()
 file(MAKE_DIRECTORY "${VPP_OUTPUT_DIR}")
 
-set(source "${VPP_ROOT}/scripts/test/fixtures/vm_asm_system.vi")
+set(source "${VPP_ROOT}/scripts/test/fixtures/hệ thống hợp ngữ máy ảo.vi")
 set(image "${VPP_OUTPUT_DIR}/system.vmb")
 execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND} "${source}" -o "${image}"
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
@@ -22,7 +22,7 @@ endif()
 # The raw open failure contract is shared by standalone VM and native AOT.
 set(file_image "${VPP_OUTPUT_DIR}/file-errors.vmb")
 execute_process(COMMAND ${VPP_VM_IMAGE_COMMAND}
-    "${VPP_ROOT}/scripts/test/kiem_tra_loi_tep_co_cau_truc.vi" -o "${file_image}"
+    "${VPP_ROOT}/scripts/test/kiểm tra lỗi tệp có cấu trúc.vi" -o "${file_image}"
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors TIMEOUT 120)
 if (NOT status STREQUAL "0")
     message(FATAL_ERROR "Structured file-error fixture compilation failed: ${status}\n${output}\n${errors}")
@@ -63,9 +63,9 @@ if(WIN32)
     string(APPEND boundary ".exe")
 endif()
 if(DEFINED VPP_JIT)
-    set(boundary_command "${VPP_JIT}" --raw-program "${VPP_ROOT}/scripts/test/fixtures/native_system_boundary.vi")
+    set(boundary_command "${VPP_JIT}" --raw-program "${VPP_ROOT}/scripts/test/fixtures/ranh giới hệ thống bản địa.vi")
 else()
-    vpp_raw_build("${VPP_ROOT}/scripts/test/fixtures/native_system_boundary.vi" "${boundary}")
+    vpp_raw_build("${VPP_ROOT}/scripts/test/fixtures/ranh giới hệ thống bản địa.vi" "${boundary}")
     set(boundary_command "${boundary}")
 endif()
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "PATH=" ${boundary_command}

@@ -1,0 +1,15 @@
+nhan_doi = hàm(x) { trả về x * 2; };
+in nhan_doi(21);
+
+hàm áp dụng(f, x) {
+    trả về f(x);
+}
+
+in áp dụng(nhan_doi, 5);
+
+hàm cộng mặc định(a, b = 10) {
+    trả về a + b;
+}
+
+in cộng mặc định(5);
+in cộng mặc định(5, 2);

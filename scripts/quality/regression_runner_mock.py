@@ -92,7 +92,7 @@ def main():
         mark('build-' + source.name)
         if (source.name in ('reject.vi', 'broken.vi') or
                 (source.name == 'chính.vi' and mode == 'vm-fail') or
-                (source.name == 'http_fixture.vi' and mode == 'http-fail')):
+                (source.name == 'dữ liệu kiểm thử HTTP.vi' and mode == 'http-fail')):
             return 1
         if source.name == 'suite.vi':
             assert 'ca2.kiểm thử()' in source.read_text(encoding='utf-8')

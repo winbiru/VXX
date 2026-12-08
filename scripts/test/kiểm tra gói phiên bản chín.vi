@@ -1,0 +1,7 @@
+nhập mô đun cha;
+nhập mô đun dùng chung;
+
+hàm chính() {
+    in giá trị mô đun cha();
+    in giá trị dùng chung();
+};

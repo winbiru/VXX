@@ -1,0 +1,9 @@
+nhập kiểm tra bản địa số nguyên ba mươi hai bit ranh giới.*;
+
+hàm chính() {
+    in giá trị nguyên nhỏ nhất();
+    in hằng nguyên lớn nhất();
+    in cộng tới giới hạn();
+    in phủ định giới hạn();
+    trả về 0;
+};

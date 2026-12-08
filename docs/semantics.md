@@ -94,7 +94,7 @@ Các cặp kiểu còn lại không có ordering và tạo runtime error.
 - Equality không ép `rỗng`, chuỗi hay collection thành số hoặc boolean.
 - Ordering không tự chuyển chuỗi thành số và cũng không tự stringify object/collection.
 
-Regression cho các quy tắc này nằm ở `scripts/test/kiem_tra_semantics_gia_tri.vi`.
+Regression cho các quy tắc này nằm ở `scripts/test/kiểm tra ngữ nghĩa giá trị.vi`.
 
 ## Chuỗi và file I/O
 
@@ -120,7 +120,7 @@ giữ nguyên nội dung truyền vào, kể cả dấu gạch chéo và dấu n
 - Import tương đối bên trong module được phân giải từ thư mục chứa module đó, không từ thư mục
   của entry source.
 
-Regression module chính nằm trong `scripts/test/kiem_tra_module_reexport.vi` cùng các test
+Regression module chính nằm trong `scripts/test/kiểm tra mô đun xuất lại.vi` cùng các test
 module/import `.vi` khác trong `scripts/test/`.
 
 ## Destructor/finalizer trong 1.0

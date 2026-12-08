@@ -38,6 +38,18 @@ set(fixtures
     kiem_tra_ffi_socket_loi
     kiem_tra_ffi_tls)
 set(count 0)
+set(source_kiem_tra_ffi_moi_truong "kiểm tra giao diện hàm ngoại môi trường.vi")
+set(source_kiem_tra_ffi_don_dieu "kiểm tra giao diện hàm ngoại đơn điều.vi")
+set(source_kiem_tra_ffi_utc "kiểm tra giao diện hàm ngoại UTC.vi")
+set(source_kiem_tra_ffi_gio_dia_phuong "kiểm tra giao diện hàm ngoại giờ địa phương.vi")
+set(source_kiem_tra_ffi_ngu "kiểm tra giao diện hàm ngoại ngủ.vi")
+set(source_kiem_tra_ffi_entropy "kiểm tra giao diện hàm ngoại độ hỗn loạn.vi")
+set(source_kiem_tra_ffi_process_spawn "kiểm tra giao diện hàm ngoại tạo tiến trình.vi")
+set(source_kiem_tra_ffi_dns "kiểm tra giao diện hàm ngoại DNS.vi")
+set(source_kiem_tra_ffi_tep "kiểm tra giao diện hàm ngoại tệp.vi")
+set(source_kiem_tra_ffi_thu_muc "kiểm tra giao diện hàm ngoại thư mục.vi")
+set(source_kiem_tra_ffi_socket_loi "kiểm tra giao diện hàm ngoại ổ cắm lỗi.vi")
+set(source_kiem_tra_ffi_tls "kiểm tra giao diện hàm ngoại TLS.vi")
 foreach(name IN LISTS fixtures)
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env
@@ -46,7 +58,7 @@ foreach(name IN LISTS fixtures)
             "VPP_FFI_ENV_TEST=vpp-env-ffi-ok"
             "VPP_FFI_ENV_EMPTY_TEST="
             "TZ=EST5EDT,M3.2.0/2,M11.1.0/2"
-            "${VPP_CLI}" "${VPP_ROOT}/scripts/test/${name}.vi"
+            "${VPP_CLI}" "${VPP_ROOT}/scripts/test/${source_${name}}"
         WORKING_DIRECTORY "${VPP_ROOT}"
         RESULT_VARIABLE status OUTPUT_VARIABLE actual ERROR_VARIABLE diagnostics
         TIMEOUT 60)
@@ -72,7 +84,7 @@ foreach(name IN ITEMS kiem_tra_ffi_dns kiem_tra_ffi_process_spawn kiem_tra_ffi_t
     file(REMOVE "${executable}")
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env "VPP_HOME=${VPP_ROOT}"
-            "${VPP_CLI}" --emit-native "${VPP_ROOT}/scripts/test/${name}.vi" "${executable}"
+            "${VPP_CLI}" --emit-native "${VPP_ROOT}/scripts/test/${source_${name}}" "${executable}"
         WORKING_DIRECTORY "${VPP_AOT_OUTPUT_DIR}"
         RESULT_VARIABLE compile_status OUTPUT_VARIABLE compile_output
         ERROR_VARIABLE compile_errors TIMEOUT 180)

@@ -21,7 +21,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = Path("benchmark/unicode_json_ab.vi")
+SOURCE = Path("benchmark/đối chiếu unicode và json.vi")
 JSON_SOURCE = Path("gói/dữ liệu/json/json.vi")
 CASES = ("json_escape_plain", "json_escape_mixed", "unicode_replace_ascii", "unicode_replace_mixed")
 

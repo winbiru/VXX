@@ -1,0 +1,21 @@
+hàm tính số Fibonacci(n) {
+    nếu (n <= 1) {
+        trả về n;
+    }
+    trả về tính số Fibonacci(n - 1) + tính số Fibonacci(n - 2);
+}
+hàm tính giai thừa(n) {
+    nếu (n <= 1) {
+        trả về 1;
+    }
+    trả về n * tính giai thừa(n - 1);
+}
+hàm chính() {
+    in tính số Fibonacci(0);
+    in tính số Fibonacci(1);
+    in tính số Fibonacci(5);
+    in tính số Fibonacci(7);
+    in tính giai thừa(1);
+    in tính giai thừa(5);
+    in tính giai thừa(6);
+}

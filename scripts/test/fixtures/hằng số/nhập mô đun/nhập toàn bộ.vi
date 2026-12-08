@@ -1,0 +1,5 @@
+nhập giá trị.*;
+hàm chính() {
+    in VALUE;
+    in COMPUTED;
+};

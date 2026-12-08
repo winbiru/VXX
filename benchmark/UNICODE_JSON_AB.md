@@ -34,7 +34,7 @@ runner; do not compare raw runtimes across heterogeneous hardware.
 
 ## JSON numeric parser hot path (native AOT)
 
-`benchmark/json_serialize_ab.vi` separately exercises JSON parsing and JSON
+`benchmark/đối chiếu tạo json.vi` separately exercises JSON parsing and JSON
 serialization. Build the **same benchmark file** using the same self-hosted
 native compiler before/after a parser change, and run each binary with
 `BENCH_CASE=parse_nested` and `BENCH_ITERATIONS=12`. The benchmark constructs
@@ -85,7 +85,7 @@ checksums in every measurement. Measurements and binary hashes are in
 `build-benchmark-2026-11-08-unicode-json/array-fast-ab/array-int-direct-comparison.json`
 and `.../chunked-very-long-comparison.json`.
 
-The `serialize_very_long` case is built into `benchmark/json_serialize_ab.vi`.
+The `serialize_very_long` case is built into `benchmark/đối chiếu tạo json.vi`.
 To rerun a compiled benchmark, set `BENCH_CASE` and `BENCH_ITERATIONS` in the
 environment. These are **native AOT** in-process numbers from one macOS
 machine; they are not three-OS measurements. JSON regression tests include
@@ -192,10 +192,10 @@ compiler="$root/build/native-compiler/vpp-native"
 stage1="$root/build/native-vpp-runtime/vpp-i32"
 mkdir -p "$d/baseline-tree" "$d/runtime-base" "$d/runtime-opt"
 git archive 35aa30e | tar -x -C "$d/baseline-tree"
-cp benchmark/json_serialize_ab.vi "$d/baseline-tree/benchmark/json_serialize_ab.vi"
+cp benchmark/đối chiếu tạo json.vi "$d/baseline-tree/benchmark/đối chiếu tạo json.vi"
 base="$d/baseline-tree"
-VPP_HOME="$base" "$stage1" runtime-object "$base/gói/máy ảo/runtime AOT.vi" -o "$d/runtime-base/runtime.o"
-VPP_HOME="$root" "$stage1" runtime-object "$root/gói/máy ảo/runtime AOT.vi" -o "$d/runtime-opt/runtime.o"
+VPP_HOME="$base" "$stage1" runtime-object "$base/gói/máy ảo/môi trường chạy biên dịch trước.vi" -o "$d/runtime-base/runtime.o"
+VPP_HOME="$root" "$stage1" runtime-object "$root/gói/máy ảo/môi trường chạy biên dịch trước.vi" -o "$d/runtime-opt/runtime.o"
 build_vpp() {
   VPP_HOME="$1" VPP_AOT_RUNTIME=vpp VPP_AOT_VPP_OBJECT="$d/$2/runtime.o" \
     "$compiler" build "$1/$3" -o "$d/$4"
@@ -203,8 +203,8 @@ build_vpp() {
 build_cpp() {
   VPP_HOME="$1" VPP_AOT_RUNTIME=cpp "$compiler" build "$1/$2" -o "$d/$3"
 }
-small=benchmark/languages/workloads.vi
-large=benchmark/json_serialize_ab.vi
+small=benchmark/languages/tải công việc.vi
+large=benchmark/đối chiếu tạo json.vi
 build_vpp "$base" runtime-base "$small" baseline-vpp
 build_vpp "$root" runtime-base "$small" json-opt-vpp
 build_vpp "$base" runtime-opt "$small" runtime-opt-vpp
@@ -223,10 +223,10 @@ Reports `native-ab.json` and `native-large-ab.json` contain raw samples, checks,
 
 | Input | Baseline SHA-256 | Current SHA-256 |
 | --- | --- | --- |
-| `benchmark/languages/workloads.vi` | `21cb4bb0ae8fb9c272b616b33c13366ec8658e1162c86e5df9ce9e9a8c2d68b1` | `21cb4bb0ae8fb9c272b616b33c13366ec8658e1162c86e5df9ce9e9a8c2d68b1` |
+| `benchmark/languages/tải công việc.vi` | `21cb4bb0ae8fb9c272b616b33c13366ec8658e1162c86e5df9ce9e9a8c2d68b1` | `21cb4bb0ae8fb9c272b616b33c13366ec8658e1162c86e5df9ce9e9a8c2d68b1` |
 | `gói/dữ liệu/json/json.vi` | `496be95ee1f29be970905d3bd53826e1a3aafd69a5d91e69542de6460938ddbf` | `e4853e92ab112594cfea05edba8210a982ae4f994b17a3c1e420caa3da8d2579` |
-| `gói/máy ảo/host ABI.vi` | `a90a019dd014e9f950252c1bdca6b1f377efbf53159c64046d64bfef43fe3620` | `b7a34cb6315aac0f71a645a923a35c7b1962559a912e8663fdf9f3365f432699` |
-| `benchmark/json_serialize_ab.vi` | `e9eab7aefa754c0fbff23ed52949d71bdf177a5eae56d2db084e04ebb14b2066` | `e9eab7aefa754c0fbff23ed52949d71bdf177a5eae56d2db084e04ebb14b2066` |
+| `gói/máy ảo/giao diện nhị phân máy chủ.vi` | `a90a019dd014e9f950252c1bdca6b1f377efbf53159c64046d64bfef43fe3620` | `b7a34cb6315aac0f71a645a923a35c7b1962559a912e8663fdf9f3365f432699` |
+| `benchmark/đối chiếu tạo json.vi` | `e9eab7aefa754c0fbff23ed52949d71bdf177a5eae56d2db084e04ebb14b2066` | `e9eab7aefa754c0fbff23ed52949d71bdf177a5eae56d2db084e04ebb14b2066` |
 | Runtime object | `277c6be90c8d1b579e19d5da215297713849dbee18cbceb0257231aac1c0a018` | `81528d1642a58cdb6a8ea618c9d1960489aa5680bcd4593202685156f2babe0a` |
 
 ### Correctness and remaining work
@@ -297,10 +297,10 @@ Fresh verification: 20/20 fixture/backend combinations (interpreter, JIT, AOT C+
 Raw reports: `build-benchmark-unicode-json-2026-11-12/integration-cp5d/comparison.json`, `extra_comparison.json`, `long_comparison.json`; runtime object SHA-256 `a612f3262b9eb7b39fbb8f8c966f3b0f2a47d827aae1650b70605318e5c3fd71`. Re-run with `python3 build-benchmark-unicode-json-2026-11-12/integration-cp5d/compare.py`, then `extra_compare.py` and `long_compare.py` in sequence, after building current binaries.
 
 Source SHA-256:
-- `gói/máy ảo/host ABI.vi`: `ac0ebe5c1080c00af6786c434ab2cb841e5fa0db90fb14222339777b4e7a9b71`
+- `gói/máy ảo/giao diện nhị phân máy chủ.vi`: `ac0ebe5c1080c00af6786c434ab2cb841e5fa0db90fb14222339777b4e7a9b71`
 - `gói/dữ liệu/json/json.vi`: `f1349022c16a79b9e6b78a0f31c3a828a0c9a8613d72cabf285d570d69e93aa6`
-- `benchmark/unicode_long_ab.vi`: `e70e27b0eaa4200477a4fe1c662a578de8ba305df93b41f6b572e4890e9b0822`
-- `benchmark/json_large_escape_ab.vi`: `6066f180c9a14bbbb4d20ae299d5ab73fe4e445b9890fa146a97e1323cf2962c`
+- `benchmark/đối chiếu unicode dài.vi`: `e70e27b0eaa4200477a4fe1c662a578de8ba305df93b41f6b572e4890e9b0822`
+- `benchmark/đối chiếu thoát json lớn.vi`: `6066f180c9a14bbbb4d20ae299d5ab73fe4e445b9890fa146a97e1323cf2962c`
 
 ### Integrated CP7 — string-key map (macOS ARM64)
 
@@ -1686,7 +1686,7 @@ The restricted self-host compiler retains single-use evaluation results in W9/W0
 
 Baseline library sources: `f8f9ac1`. Both native ARM64 AOT binaries use
 the same self-hosted compiler, runtime/platform/bridge objects and the same
-extended `benchmark/languages/workloads.vi` driver. Seven randomized paired
+extended `benchmark/languages/tải công việc.vi` driver. Seven randomized paired
 rounds, seed 17, identical iterations per case, three warmup batches, and
 independent expected-value/checksum verification; no concurrent compilation.
 

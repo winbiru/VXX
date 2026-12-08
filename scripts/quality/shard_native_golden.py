@@ -9,22 +9,35 @@ repeated source paths always stay in one worker.
 from __future__ import annotations
 
 import argparse
+import json
 from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
 
 
-# Keep the Windows native lane's external-state policy identical to the
-# conservative Unix policy in run_tests.sh. The Unix runner also has a shell
-# fallback when Python is unavailable.
+# Keep historical classification and timing keys stable across source renames.
+MANIFEST = Path(__file__).resolve().parents[1] / "test/regression.json"
+FIXTURE_IDS = {}
+for case in json.loads(MANIFEST.read_text(encoding="utf-8"))["cases"]:
+    if "source" in case:
+        FIXTURE_IDS.setdefault(case["source"], case["id"])
+
+
+def fixture_id(source: str) -> str:
+    path = source.replace("\\", "/")
+    if "scripts/test/" in path:
+        path = "scripts/test/" + path.split("scripts/test/", 1)[1]
+    return FIXTURE_IDS.get(path, Path(path).stem)
+
+
 IN_MEMORY_EXCEPTIONS = {
-    "kiem_tra_su_kien.vi", "kiem_tra_khai_bao_kieu_ffi_tu_chu.vi",
-    "kiem_tra_goi_mang.vi", "kiem_tra_goi_luong_tu.vi",
-    "kiem_tra_mang_3_chieu.vi", "kiem_tra_so_nguyen.vi",
-    "kiem_tra_http_thuan_vpp.vi", "kiem_tra_http_response_vpp.vi",
-    "kiem_tra_http_may_chu_thuan_vpp.vi", "kiem_tra_goi_may_chu_http.vi",
-    "kiem_tra_process_quote_windows.vi", "kiem_tra_socket_ip.vi",
-    "kiem_tra_dns_goi_tin.vi",
+    "kiểm tra sự kiện.vi", "kiểm tra khai báo kiểu giao diện hàm ngoại tự chủ.vi",
+    "kiểm tra gói mảng.vi", "kiểm tra gói lượng tử.vi",
+    "kiểm tra mảng ba chiều.vi", "kiểm tra số nguyên.vi",
+    "kiểm tra HTTP thuần VPP.vi", "kiểm tra HTTP phản hồi VPP.vi",
+    "kiểm tra máy chủ HTTP thuần VPP.vi", "kiểm tra gói máy chủ HTTP.vi",
+    "kiểm tra trích dẫn lệnh tiến trình Windows.vi", "kiểm tra ổ cắm IP.vi",
+    "kiểm tra DNS gói tin.vi",
 }
 EXTERNAL_STATE_PATTERNS = (
     "*file*", "*tep*", "*thumuc*", "*thu_muc*", "*luu_tru*", "*zip*",
@@ -43,7 +56,7 @@ def is_independent(source: str) -> bool:
     """Conservatively classify fixture side effects for concurrent workers."""
     name = source.replace("\\", "/").rsplit("/", 1)[-1]
     return name in IN_MEMORY_EXCEPTIONS or not any(
-        fnmatchcase(name, pattern) for pattern in EXTERNAL_STATE_PATTERNS
+        fnmatchcase(fixture_id(source), pattern) for pattern in EXTERNAL_STATE_PATTERNS
     )
 
 
@@ -74,7 +87,7 @@ def shard(
         raise ValueError("ordered and independent fixtures overlap")
 
     def cost(source: str) -> int:
-        return costs.get(Path(source).stem, 2000)
+        return costs.get(fixture_id(source), 2000)
 
     multiplicity = Counter(sources)
     loads = [0] * workers

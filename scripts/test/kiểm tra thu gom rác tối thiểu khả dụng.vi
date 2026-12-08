@@ -1,0 +1,88 @@
+nhập gói.chuẩn.chính.*;
+
+hàm tạo chuỗi(i) {
+    trả về "m" + i;
+};
+
+hàm tạo giá trị giữ lại() {
+    trả về [41];
+};
+
+hàm tạo giá trị thứ hai() {
+    tam = [];
+    thêm(tam, tam);
+    trả về 1;
+};
+
+hàm cộng hai đối số(a, b) {
+    trả về a[0] + b;
+};
+
+hàm tạo vòng sâu(so_luong) {
+    goc = [];
+    hien_tai = goc;
+    lặp (i = 0; i < so_luong; i = i + 1) {
+        nut_moi = [];
+        thêm(hien_tai, nut_moi);
+        hien_tai = nut_moi;
+    };
+    thêm(hien_tai, goc);
+    trả về goc;
+};
+
+hàm tạo nhiều vòng(so_luong) {
+    dem = 0;
+    lặp (i = 0; i < so_luong; i = i + 1) {
+        tam = [];
+        thêm(tam, tam);
+        tam = rỗng;
+        dem = dem + 1;
+    };
+    trả về dem;
+};
+
+lớp NodeGc {
+    hàm khởi tạo() {
+        mình.links = [];
+        thêm(mình.links, mình);
+    }
+};
+
+hàm chính() {
+    tong = 0;
+    lặp (i = 0; i < 50; i = i + 1) {
+        s = tạo chuỗi(i);
+        nếu (i % 2 == 0) {
+            tong = tong + i;
+        };
+    };
+
+    in tong;
+    in {"a": 1, "b": rỗng};
+    in trị tuyệt đối(-7);
+
+    // Self-cycle list/map phải được tracing GC thu khi root bị gỡ.
+    danh_sach_vong = [];
+    thêm(danh_sach_vong, danh_sach_vong);
+    danh_sach_vong = rỗng;
+
+    map_vong = {};
+    đặt từ điển(map_vong, "self", map_vong);
+    map_vong = rỗng;
+
+    // Instance và field list giữ lẫn nhau; bỏ biến root phải không gây leak cycle.
+    node = NodeGc();
+    node = rỗng;
+
+    // Khi đối số thứ hai gọi function riêng, đối số thứ nhất đang nằm trên stack
+    // của caller vẫn phải được xem là GC root.
+    in cộng hai đối số(tạo giá trị giữ lại(), tạo giá trị thứ hai());
+
+    // Graph sâu có cycle phải sống khi còn root và được thu sau khi bỏ root.
+    vong_sau = tạo vòng sâu(96);
+    vong_sau = rỗng;
+
+    // Allocation burst tạo nhiều self-cycle liên tục; integration runner ép
+    // VPP_GC_INTERVAL=1 để collection chen giữa gần như mọi opcode.
+    in tạo nhiều vòng(128);
+};

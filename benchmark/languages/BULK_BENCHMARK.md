@@ -1,6 +1,6 @@
 # V++ cross-language benchmark coverage
 
-The baseline application benchmarks live in `benchmark/languages/workloads.vi`
+The baseline application benchmarks live in `benchmark/languages/tải công việc.vi`
 and `scripts/quality/run_portable_cross_os_bench.py`. The independent bulk-data
 extension lives in `benchmark/languages/bulk_io.*` and is driven by
 `scripts/quality/benchmark_bulk_io.py`.

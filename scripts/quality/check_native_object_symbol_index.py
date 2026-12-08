@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check relocation order in objects emitted by native_object_symbol_index.vi."""
+"""Check relocation order in objects emitted by chỉ mục ký hiệu đối tượng bản địa.vi."""
 import struct
 import sys
 from pathlib import Path

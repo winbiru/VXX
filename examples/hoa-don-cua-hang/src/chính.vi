@@ -1,7 +1,7 @@
-nhập hoa_don;
+nhập hóa đơn;
 
 hàm chính() {
-    hóaĐơn = HóaĐơn(120000, 15000, 10000);
+    hóa đơn = Hóa Đơn(120000, 15000, 10000);
     in "Tổng thanh toán:";
-    in hóaĐơn.tổngThanhToán();
+    in hóa đơn.tổng thanh toán();
 };

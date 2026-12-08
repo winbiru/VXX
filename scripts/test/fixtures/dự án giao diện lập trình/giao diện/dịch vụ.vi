@@ -1,0 +1,9 @@
+// Contract nghiệp vụ user mà tầng controller được phép gọi.
+
+giao diện Giao Diện Dịch Vụ Người Dùng {
+    hàm lấy người dùng(dbSession, từ tố);
+    hàm tạo người dùng(dbSession, từ tố, payload);
+    hàm cập nhật người dùng(dbSession, từ tố, userId, payload);
+    hàm xóa người dùng(dbSession, từ tố, userId);
+    hàm tìm người dùng(dbSession, từ tố, keyword);
+};

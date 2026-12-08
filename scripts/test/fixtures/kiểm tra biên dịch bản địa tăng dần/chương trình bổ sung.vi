@@ -1,0 +1,3 @@
+nhập phụ thuộc bổ sung;
+nhập phụ thuộc ban đầu;
+hàm chính() { trả về tính giá trị phụ thuộc(2) + giá trị bổ sung() + 1; };

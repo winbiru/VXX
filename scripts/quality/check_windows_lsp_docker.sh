@@ -108,7 +108,7 @@ i32=$compiler
 export VPP_AOT_VPP_OBJECT=Z:/work/runtime.o
 export VPP_AOT_CORE_OBJECT=Z:/work/runtime-core.o
 export VPP_AOT_PLATFORM_OBJECT=Z:/work/platform.o
-runtime_source='Z:/repo/gói/máy ảo/runtime syscall.vi'
+runtime_source='Z:/repo/gói/máy ảo/môi trường chạy lời gọi hệ thống.vi'
 run runtime "$i32" runtime-object "$runtime_source" -o Z:/work/runtime.o
 run runtime-core "$i32" object "$runtime_source" -o Z:/work/runtime-core.o
 platform=Z:/repo/scripts/ASM/windows/vpp_windows_full_runtime_x86_64.S
@@ -146,7 +146,7 @@ run dns-provider "$compiler" vm-build 'Z:/repo/gói/máy ảo/nhà cung cấp DN
     -o Z:/work/package/bin/dns-provider.vmb
 run jit-build "$compiler" build 'Z:/repo/gói/biên dịch/dòng lệnh JIT.vi' \
     -o Z:/work/package/bin/vpp-jit.exe
-run tools-build "$compiler" build Z:/repo/scripts/vdk/vpp-cli.vi \
+run tools-build "$compiler" build 'Z:/repo/scripts/vdk/giao diện dòng lệnh.vi' \
     -o Z:/work/package/bin/vpp-tools.exe
 
 # Use the packaged compiler/runtime and the same CMake test as Windows CI.

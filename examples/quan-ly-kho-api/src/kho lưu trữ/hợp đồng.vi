@@ -1,0 +1,17 @@
+// Các interface repository tách domain/service khỏi cách lưu trữ.
+
+giao diện công khai Kho Sản Phẩm {
+    hàm tất cả();
+    hàm tìm theo mã(mã định danh);
+    hàm lưu(sản phẩm);
+    hàm tạo mới(sản phẩm);
+    hàm loại bỏ(mã định danh);
+};
+
+giao diện công khai Kho Đơn Hàng {
+    hàm tất cả();
+    hàm tìm theo mã(mã định danh);
+    hàm lưu(đơn hàng);
+    hàm tạo mới(đơn hàng);
+    hàm số lượng();
+};

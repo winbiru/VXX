@@ -1,0 +1,12 @@
+lớp công khai Counter {
+    hàm công khai cộng(a, b) {
+        trả về a + b;
+    }
+};
+
+hàm chính() {
+    c = Counter();
+    c.value = 7;
+    in c.value;
+    in c.cộng(2, 3);
+};

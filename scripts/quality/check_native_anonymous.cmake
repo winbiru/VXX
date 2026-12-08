@@ -23,13 +23,13 @@ function(check_closure name source expected)
     endif()
 endfunction()
 
-check_closure(capture scripts/test/kiem_tra_closure_capture.vi
+check_closure(capture "scripts/test/kiểm tra bao đóng nắm giữ.vi"
     scripts/test/expected/kiem_tra_closure_capture.expected)
-check_closure(scopes scripts/test/fixtures/anonymous_functions/entry.vi
+check_closure(scopes "scripts/test/fixtures/hàm ẩn danh/điểm vào.vi"
     scripts/test/expected/kiem_tra_ham_an_danh.expected)
-check_closure(modules scripts/test/fixtures/anonymous_modules/entry.vi
+check_closure(modules "scripts/test/fixtures/mô đun ẩn danh/điểm vào.vi"
     scripts/test/expected/kiem_tra_ham_an_danh_module.expected)
-check_closure(oop scripts/test/kiem_tra_native_oop.vi
+check_closure(oop "scripts/test/kiểm tra bản địa hướng đối tượng.vi"
     scripts/test/expected/kiem_tra_native_oop.expected)
 
 # Closure không được dùng vòng lặp ngoài làm đích cho thoát hoặc bỏ qua.

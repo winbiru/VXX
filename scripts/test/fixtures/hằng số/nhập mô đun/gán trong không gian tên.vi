@@ -1,0 +1,2 @@
+nhập giá trị.* như DB;
+hàm chính() { DB.VALUE = 0; };

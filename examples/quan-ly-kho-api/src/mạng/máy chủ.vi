@@ -1,0 +1,23 @@
+nhập mạng;
+
+lớp công khai Máy Chủ Kho {
+    hàm khởi tạo(cổng, bộ định tuyến) {
+        mình.cổng = cổng;
+        mình.bộ định tuyến = bộ định tuyến;
+    }
+
+    hàm chạy() {
+        mã máy chủ = mạng mở máy chủ giao diện lập trình(mình.cổng);
+        bộ định tuyến = mình.bộ định tuyến;
+        in "Quan ly kho API dang lang nghe tai http://127.0.0.1:" + mình.cổng;
+        lặp(i = 0; i < 2147483647; i = i + 1) {
+            mã yêu cầu = mạng lấy yêu cầu kế tiếp(mã máy chủ);
+            bộ định tuyến.xử lý(mã yêu cầu);
+        };
+        mạng đóng máy chủ giao diện lập trình(mã máy chủ);
+    }
+};
+
+hàm công khai tạo máy chủ kho(cổng, bộ định tuyến) {
+    trả về Máy Chủ Kho(cổng, bộ định tuyến);
+};

@@ -44,7 +44,7 @@ foreach(part IN ITEMS
     "gói/biên dịch/bản địa/nạp mô đun.vi"
     "gói/biên dịch/bản địa/biên dịch mô đun.vi"
     "gói/biên dịch/bản địa/bộ nhớ đệm.vi"
-    "gói/biên dịch/bản địa/assembler.vi"
+    "gói/biên dịch/bản địa/trình hợp dịch.vi"
     "gói/biên dịch/bản địa/trình xuất đối tượng.vi"
     "gói/biên dịch/bản địa/trình điều khiển.vi")
     # Stage 0 only needs code for the host ISA. Once bootstrapped, Stage 1

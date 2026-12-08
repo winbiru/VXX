@@ -1,0 +1,1 @@
+hàm tính giá trị phụ thuộc() { biến value = 51; trả về value; };

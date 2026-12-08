@@ -1,0 +1,21 @@
+// Chương trình native tự chủ: nhiều hàm, vòng lặp và CALL relocation.
+hàm nhân đôi(a) { trả về a + a; };
+
+hàm tính tổng(n) {
+    biến total = 0;
+    lặp (i = 0; i < n; i++) {
+        nếu (i == 2) { bỏ qua; };
+        nếu (i == 7) { thoát; };
+        total += nhân đôi(i);
+    };
+    trả về total;
+};
+
+hàm hàm khác(value) { trả về value * 2; };
+
+// Native symbol main được xuất từ entrypoint tiếng Việt chính.
+// Exit status: 38 + 4 = 42.
+hàm chính() { trả về tính tổng(11) + hàm khác(nhân đôi(1)); };
+
+// Exercise relocation of a direct call to the Vietnamese entrypoint.
+hàm bí danh điểm vào() { trả về chính(); };

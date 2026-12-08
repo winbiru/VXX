@@ -27,7 +27,11 @@ for script in prepare_linux_freestanding_host.sh check_native_elf_linker.sh \
     audit_linux_static_elf.sh check_native_assembler.py; do
     cp "$ROOT_DIR/scripts/quality/$script" "$root/scripts/quality/"
 done
-cp "$ROOT_DIR"/scripts/test/fixtures/native_elf*.vi "$root/scripts/test/fixtures/"
+cp \
+    "$ROOT_DIR/scripts/test/fixtures/kho lưu trữ liên kết một phần ELF bản địa.vi" \
+    "$ROOT_DIR/scripts/test/fixtures/kho lưu trữ trình liên kết ELF bản địa.vi" \
+    "$ROOT_DIR/scripts/test/fixtures/môi trường thực thi trình liên kết ELF bản địa.vi" \
+    "$root/scripts/test/fixtures/"
 [[ -z "$(find "$root" -type f \( -name '*.o' -o -name '*.a' -o -name '*.so' -o -name '*.bin' \) -print)" ]]
 echo 'SOURCE_BOOTSTRAP_INPUT_OBJECTS=NONE'
 # Resolve imports in the isolated source tree before spending time on self-hosting.

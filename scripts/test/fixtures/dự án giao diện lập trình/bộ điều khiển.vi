@@ -1,0 +1,323 @@
+nhập mạng;
+nhập gói.mạng.kiểm thử.giao diện lập trình.*;
+nhập dịch vụ;
+nhập giao diện.bộ điều khiển.*;
+
+// Ghi chú lớp: gom route chuẩn của API project theo kiểu cấu hình tập trung.
+lớp công khai Đường Dẫn Dự Án {
+    hàm công khai kiểm tra sức khỏe() {
+        trả về "/actuator/health";
+    };
+
+    hàm công khai đăng nhập() {
+        trả về "/api/v1/auth/login";
+    };
+
+    hàm công khai đường dẫn người dùng() {
+        trả về "/api/v1/admin/users";
+    };
+
+    hàm công khai đường dẫn tìm người dùng() {
+        trả về "/api/v1/admin/users/search";
+    };
+
+    // Ghi chú hàm: route user theo id (áp dụng cho PUT/DELETE).
+    hàm công khai đường dẫn người dùng theo mã(userId) {
+        trả về Đường Dẫn Dự Án.đường dẫn người dùng() + "/" + userId;
+    };
+};
+
+// Ghi chú hàm: route health chuẩn API project.
+hàm công khai đường dẫn kiểm tra sức khỏe() {
+    trả về Đường Dẫn Dự Án.kiểm tra sức khỏe();
+};
+
+// Ghi chú hàm: route login chuẩn API project.
+hàm công khai đường dẫn đăng nhập() {
+    trả về Đường Dẫn Dự Án.đăng nhập();
+};
+
+// Ghi chú hàm: route users chuẩn API project.
+hàm công khai đường dẫn người dùng quản trị() {
+    trả về Đường Dẫn Dự Án.đường dẫn người dùng();
+};
+
+// Ghi chú hàm: route search users chuẩn API project.
+hàm công khai đường dẫn tìm người dùng quản trị() {
+    trả về Đường Dẫn Dự Án.đường dẫn tìm người dùng();
+};
+
+// Ghi chú hàm: JSON lỗi chuẩn có requestId.
+hàm tạo phản hồi lỗi(message, requestId) {
+    trả về dịch vụ tài nguyên json lỗi(message, requestId);
+};
+
+// Ghi chú hàm: JSON thành công với value chuỗi.
+hàm tạo phản hồi giá trị(message, requestId, value) {
+    dataJson = "{\"requestId\":\"" + requestId + "\",\"value\":\"" + value + "\"}";
+    trả về dịch vụ tài nguyên json thành công đối tượng(message, dataJson);
+};
+
+// Ghi chú hàm: JSON tạo user thành công.
+hàm tạo thông báo người dùng mới(requestId) {
+    trả về tạo phản hồi giá trị("Tạo mới thành công", requestId, "created-user");
+};
+
+// Ghi chú hàm: JSON lỗi thiếu keyword.
+hàm tạo thông báo thiếu từ khóa(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("missing-keyword", requestId);
+};
+
+// Ghi chú hàm: JSON lỗi thiếu username.
+hàm tạo thông báo thiếu tên đăng nhập(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("missing-username", requestId);
+};
+
+// Ghi chú hàm: JSON lỗi thiếu từ tố.
+hàm tạo thông báo thiếu từ tố(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("missing-từ tố", requestId);
+};
+
+// Ghi chú hàm: JSON lỗi từ tố không hợp lệ.
+hàm tạo thông báo từ tố không hợp lệ(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("invalid-từ tố", requestId);
+};
+
+// Ghi chú hàm: JSON lỗi user không tồn tại.
+hàm tạo thông báo không tìm thấy người dùng(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("user-not-found", requestId);
+};
+
+// Ghi chú hàm: JSON lỗi database chưa kết nối.
+hàm tạo thông báo cơ sở dữ liệu chưa kết nối(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("db-not-connected", requestId);
+};
+
+// Ghi chú hàm: JSON lỗi resource không tồn tại.
+hàm tạo thông báo không tìm thấy tài nguyên(requestId) {
+    trả về dịch vụ tài nguyên json lỗi("not-found", requestId);
+};
+
+// Ghi chú hàm: JSON xóa user thành công.
+hàm tạo thông báo đã xóa người dùng(requestId) {
+    trả về tạo phản hồi giá trị("Xóa thành công", requestId, "deleted");
+};
+
+lớp công khai Bộ Phản Hồi {
+    hàm công khai thành công(body, requestId) {
+        in tạo phản hồi giá trị("Thành công", requestId, body);
+        trả về 0;
+    };
+
+    hàm công khai đã tạo(body, requestId) {
+        nếu (body == "created-user") {
+            in tạo thông báo người dùng mới(requestId);
+            trả về 0;
+        };
+        in tạo phản hồi giá trị("Tạo mới thành công", requestId, body);
+        trả về 0;
+    };
+
+    hàm công khai yêu cầu không hợp lệ(message, requestId) {
+        nếu (message == "missing-keyword") {
+            in tạo thông báo thiếu từ khóa(requestId);
+            trả về 0;
+        };
+        nếu (message == "missing-username") {
+            in tạo thông báo thiếu tên đăng nhập(requestId);
+            trả về 0;
+        };
+        in tạo phản hồi lỗi(message, requestId);
+        trả về 0;
+    };
+
+    hàm công khai chưa xác thực(message, requestId) {
+        nếu (message == "missing-từ tố") {
+            in tạo thông báo thiếu từ tố(requestId);
+            trả về 0;
+        };
+        in tạo thông báo từ tố không hợp lệ(requestId);
+        trả về 0;
+    };
+
+    hàm công khai không tìm thấy(message, requestId) {
+        nếu (message == "user-not-found") {
+            in tạo thông báo không tìm thấy người dùng(requestId);
+            trả về 0;
+        };
+        in tạo thông báo không tìm thấy tài nguyên(requestId);
+        trả về 0;
+    };
+
+    hàm công khai lỗi máy chủ(message, requestId) {
+        nếu (message == "db-not-connected") {
+            in tạo thông báo cơ sở dữ liệu chưa kết nối(requestId);
+            trả về 0;
+        };
+        in tạo phản hồi lỗi(message, requestId);
+        trả về 0;
+    };
+
+    hàm công khai không có nội dung(requestId) {
+        in tạo thông báo đã xóa người dùng(requestId);
+        trả về 0;
+    };
+};
+
+lớp công khai Bộ Điều Khiển Người Dùng triển khai Giao Diện Điều Khiển Người Dùng {
+    // Controller chỉ điều phối HTTP; service và response helper được inject từ ngoài.
+    hàm khởi tạo(service, responseEntity) {
+        mình.service = service;
+        mình.responseEntity = responseEntity;
+    };
+
+    hàm riêng tư chuyển kết quả thành phản hồi(result, requestId) {
+        responseEntity = mình.responseEntity;
+        nếu (result == "200|users=[an,binh,chi]") {
+            trả về responseEntity.thành công("users=[an,binh,chi]", requestId);
+        };
+        nếu (result == "DB_OK|users=[an]") {
+            trả về responseEntity.thành công("users=[an]", requestId);
+        };
+        nếu (result == "DB_OK|users=[binh]") {
+            trả về responseEntity.thành công("users=[binh]", requestId);
+        };
+        nếu (result == "DB_OK|users=[chi]") {
+            trả về responseEntity.thành công("users=[chi]", requestId);
+        };
+        nếu (result == "DB_OK|users=[an-nguyen]") {
+            trả về responseEntity.thành công("users=[an-nguyen]", requestId);
+        };
+        nếu (result == "DB_OK|users=[]") {
+            trả về responseEntity.thành công("users=[]", requestId);
+        };
+        nếu (result == "201|created-user") {
+            trả về responseEntity.đã tạo("created-user", requestId);
+        };
+        nếu (result == "200|updated-user") {
+            trả về responseEntity.thành công("updated-user", requestId);
+        };
+        nếu (result == "204|deleted") {
+            trả về responseEntity.không có nội dung(requestId);
+        };
+        nếu (result == "400|missing-body") {
+            trả về responseEntity.yêu cầu không hợp lệ("missing-body", requestId);
+        };
+        nếu (result == "400|missing-user-id") {
+            trả về responseEntity.yêu cầu không hợp lệ("missing-user-id", requestId);
+        };
+        nếu (result == "400|missing-keyword") {
+            trả về responseEntity.yêu cầu không hợp lệ("missing-keyword", requestId);
+        };
+        nếu (result == "401|missing-từ tố") {
+            trả về responseEntity.chưa xác thực("missing-từ tố", requestId);
+        };
+        nếu (result == "401|invalid-từ tố") {
+            trả về responseEntity.chưa xác thực("invalid-từ tố", requestId);
+        };
+        nếu (result == "404|user-not-found") {
+            trả về responseEntity.không tìm thấy("user-not-found", requestId);
+        };
+        nếu (result == "500|db-not-connected") {
+            trả về responseEntity.lỗi máy chủ("db-not-connected", requestId);
+        };
+        trả về responseEntity.lỗi máy chủ("unknown-error", requestId);
+    };
+
+    hàm công khai lấy người dùng(dbSession, từ tố, requestId) {
+        req = giao diện lập trình lấy(Đường Dẫn Dự Án.đường dẫn người dùng());
+        nếu (req == "ERR|missing-địa chỉ tài nguyên") {
+            responseEntity = mình.responseEntity;
+            trả về responseEntity.yêu cầu không hợp lệ("invalid-địa chỉ tài nguyên", requestId);
+        };
+        service = mình.service;
+        serviceRes = service.lấy người dùng(dbSession, từ tố);
+        trả về mình.chuyển kết quả thành phản hồi(serviceRes, requestId);
+    };
+
+    hàm công khai tạo người dùng(dbSession, từ tố, requestBody, requestId) {
+        req = giao diện lập trình post json(Đường Dẫn Dự Án.đường dẫn người dùng(), requestBody);
+        nếu (req == "ERR|missing-địa chỉ tài nguyên") {
+            responseEntity = mình.responseEntity;
+            trả về responseEntity.yêu cầu không hợp lệ("invalid-địa chỉ tài nguyên", requestId);
+        };
+        service = mình.service;
+        serviceRes = service.tạo người dùng(dbSession, từ tố, requestBody);
+        trả về mình.chuyển kết quả thành phản hồi(serviceRes, requestId);
+    };
+
+    hàm công khai cập nhật người dùng(dbSession, từ tố, userId, requestBody, requestId) {
+        req = giao diện lập trình put json(Đường Dẫn Dự Án.đường dẫn người dùng theo mã(userId), requestBody);
+        nếu (req == "ERR|missing-địa chỉ tài nguyên") {
+            responseEntity = mình.responseEntity;
+            trả về responseEntity.yêu cầu không hợp lệ("invalid-địa chỉ tài nguyên", requestId);
+        };
+        service = mình.service;
+        serviceRes = service.cập nhật người dùng(dbSession, từ tố, userId, requestBody);
+        trả về mình.chuyển kết quả thành phản hồi(serviceRes, requestId);
+    };
+
+    hàm công khai xóa người dùng(dbSession, từ tố, userId, requestId) {
+        req = giao diện lập trình xóa(Đường Dẫn Dự Án.đường dẫn người dùng theo mã(userId));
+        nếu (req == "ERR|missing-địa chỉ tài nguyên") {
+            responseEntity = mình.responseEntity;
+            trả về responseEntity.yêu cầu không hợp lệ("invalid-địa chỉ tài nguyên", requestId);
+        };
+        service = mình.service;
+        serviceRes = service.xóa người dùng(dbSession, từ tố, userId);
+        trả về mình.chuyển kết quả thành phản hồi(serviceRes, requestId);
+    };
+
+    hàm công khai tìm người dùng(dbSession, từ tố, keyword, requestId) {
+        req = giao diện lập trình lấy có truy vấn(Đường Dẫn Dự Án.đường dẫn tìm người dùng(), "keyword=" + keyword);
+        nếu (req == "ERR|missing-địa chỉ tài nguyên") {
+            responseEntity = mình.responseEntity;
+            trả về responseEntity.yêu cầu không hợp lệ("invalid-địa chỉ tài nguyên", requestId);
+        };
+        service = mình.service;
+        serviceRes = service.tìm người dùng(dbSession, từ tố, keyword);
+        trả về mình.chuyển kết quả thành phản hồi(serviceRes, requestId);
+    };
+};
+
+// Ghi chú lớp: controller tách riêng endpoint health.
+lớp công khai Bộ Điều Khiển Sức Khỏe triển khai Giao Diện Điều Khiển Sức Khỏe {
+    hàm khởi tạo(responseEntity) {
+        mình.responseEntity = responseEntity;
+    };
+
+    hàm công khai kiểm tra sức khỏe(requestId) {
+        responseEntity = mình.responseEntity;
+        trả về responseEntity.thành công("UP", requestId);
+    };
+};
+
+// Ghi chú lớp: controller tách riêng endpoint auth.
+lớp công khai Bộ Điều Khiển Xác Thực triển khai Giao Diện Điều Khiển Xác Thực {
+    hàm khởi tạo(responseEntity) {
+        mình.responseEntity = responseEntity;
+    };
+
+    hàm công khai đăng nhập(usernameBody, passwordBody, requestId) {
+        responseEntity = mình.responseEntity;
+        thiếu = sai;
+        nếu (usernameBody == "") {
+            thiếu = đúng;
+        };
+        nếu (passwordBody == "") {
+            thiếu = đúng;
+        };
+        nếu (thiếu) {
+            trả về responseEntity.yêu cầu không hợp lệ("missing-credentials", requestId);
+        };
+        trả về responseEntity.thành công("login-success", requestId);
+    };
+};
+
+// Admin controller kế thừa toàn bộ CRUD từ UserRestController và chỉ nối constructor
+// sang lớp cha; runtime phải dispatch các method được kế thừa trên instance thật.
+lớp công khai Bộ Điều Khiển Quản Trị kế thừa Bộ Điều Khiển Người Dùng {
+    hàm khởi tạo(service, responseEntity) {
+        gốc.khởi tạo(service, responseEntity);
+    };
+};

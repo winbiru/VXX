@@ -160,7 +160,7 @@ class OpcodeAbiTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         for relative in ('gói/biên dịch/mã thao tác.vi', 'gói/biên dịch/nội tại.vi',
-                         'gói/biên dịch/asm chương trình.vi', 'gói/máy ảo/host ABI.vi'):
+                         'gói/biên dịch/asm chương trình.vi', 'gói/máy ảo/giao diện nhị phân máy chủ.vi'):
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, target)
@@ -176,7 +176,7 @@ class OpcodeAbiTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_vm_numeric_abi_drift_is_rejected(self):
-        path = self.root / 'gói/máy ảo/host ABI.vi'
+        path = self.root / 'gói/máy ảo/giao diện nhị phân máy chủ.vi'
         source = path.read_text(encoding='utf-8')
         self.assertIn('op == 99', source)
         path.write_text(source.replace('op == 99', 'op == 999', 1), encoding='utf-8')
@@ -266,6 +266,19 @@ class DiagnosticCatalogTests(unittest.TestCase):
 
 
 class RegressionShardTests(unittest.TestCase):
+    def test_golden_sharder_uses_stable_ids_for_renamed_sources(self):
+        spec = importlib.util.spec_from_file_location('shard_native_golden', QUALITY / 'shard_native_golden.py')
+        sharder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sharder)
+        external = 'scripts/test/kiểm tra giao diện hàm ngoại ổ cắm.vi'
+        independent = 'scripts\\test\\kiểm tra hàm.vi'
+        self.assertFalse(sharder.is_independent(external))
+        self.assertTrue(sharder.is_independent(independent))
+        self.assertTrue(sharder.is_independent('scripts/test/kiểm tra số nguyên.vi'))
+        self.assertTrue(sharder.is_independent('scripts/test/kiểm tra chạy số nguyên biên dịch trước.vi'))
+        _, loads = sharder.shard([independent], 2, {'kiem_tra_ham': 524})
+        self.assertEqual(loads, [524, 0])
+
     def test_stderr_golden_requires_exact_diagnostic_and_exit(self):
         spec = importlib.util.spec_from_file_location('native_regression', QUALITY / 'run_native_regression.py')
         runner = importlib.util.module_from_spec(spec)
@@ -407,7 +420,7 @@ class RegressionShardTests(unittest.TestCase):
             self.assertFalse(any(cwd.exists() for cwd in observed))
 
     def test_raw_jit_abi_matches_both_assembly_resolvers(self):
-        source = (ROOT / 'gói/biên dịch/JIT.vi').read_text(encoding='utf-8')
+        source = (ROOT / 'gói/biên dịch/biên dịch tức thời.vi').read_text(encoding='utf-8')
         arm = (ROOT / 'scripts/ASM/macos/aot_arm64/jit.inc').read_text(encoding='utf-8')
         x86 = (ROOT / 'scripts/ASM/common/vpp_jit_x86_64.inc').read_text(encoding='utf-8')
         mapping = {int(i): name for name, i in re.findall(
@@ -458,8 +471,9 @@ class RegressionShardTests(unittest.TestCase):
         paths = [ROOT / 'gói/biên dịch/bản địa/môi trường thực thi.vi',
                  ROOT / 'gói/biên dịch/bản địa/trình liên kết elf.vi']
         paths += [ROOT / 'gói/máy ảo' / (part + '.vi') for part in raw.VM_PARTS]
-        stems = ('native_heap_allocator', 'native_directory_decode', 'native_socket_cleanup',
-                 'native_elf_partial_linker_archive', 'native_elf_linker_archive')
+        stems = ('cấp phát vùng nhớ động bản địa', 'giải mã thư mục bản địa',
+                 'dọn dẹp ổ cắm bản địa', 'kho lưu trữ liên kết một phần ELF bản địa',
+                 'kho lưu trữ trình liên kết ELF bản địa')
         paths += [ROOT / 'scripts/test/fixtures' / (stem + '.vi') for stem in stems]
         for path in paths:
             for name, definition in raw.functions(path.read_text(encoding='utf-8'), path):
@@ -604,6 +618,15 @@ class RegressionShardTests(unittest.TestCase):
 
 
 class WindowsRunnerTests(unittest.TestCase):
+    def test_bootstrap_fixture_sources_exist(self):
+        spec = importlib.util.spec_from_file_location('windows_bootstrap', QUALITY / 'check_windows_full_bootstrap.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory(prefix='vpp windows fixtures ') as directory:
+            for name, source, expected, status in module.fixture_cases(Path(directory)):
+                with self.subTest(fixture=name):
+                    self.assertTrue(source.is_file(), str(source))
+
     def test_packaged_runner_preserves_selection_paths_and_exit_code(self):
         spec = importlib.util.spec_from_file_location('windows_bootstrap', QUALITY / 'check_windows_full_bootstrap.py')
         module = importlib.util.module_from_spec(spec)

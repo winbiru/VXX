@@ -26,39 +26,39 @@ vdk chẩn đoán
 quan-ly-kho-api/
 ├── vpp.json
 ├── vpp.lock                    # tạo bởi package manager
-├── gói/ma-don-hang/            # dependency được vendor bởi CLI
+├── gói/mã đơn hàng/            # dependency được vendor bởi CLI
 ├── data/
-│   ├── san-pham.json
-│   └── don-hang.json
+│   ├── sản phẩm.json
+│   └── đơn hàng.json
 └── src/
-    ├── chính.vi                # HTTP server thật, port 8088
-    ├── demo.vi                 # luồng end-to-end không block
-    ├── feature_check.vi        # feature gate không mở HTTP server
-    ├── transaction_check.vi    # kiểm tra rollback khi persist đơn thất bại
-    ├── app/bootstrap.vi        # composition root / dependency injection
-    ├── diagnostics/
-    │   ├── feature_math.vi
-    │   ├── feature_model.vi
-    │   └── language_features.vi
-    ├── domain/
-    │   ├── san_pham.vi
-    │   └── don_hang.vi
-    ├── repository/
-    │   ├── hop_dong.vi         # interface repository
-    │   ├── san_pham_repository.vi
-    │   └── don_hang_repository.vi
-    ├── service/
-    │   ├── kho_service.vi
-    │   ├── don_hang_service.vi
-    │   └── bao_cao_service.vi
-    └── http/
-        ├── controller.vi
-        ├── router.vi
-        └── server.vi
+    ├── chính.vi
+    ├── minh họa.vi
+    ├── kiểm tra tính năng.vi
+    ├── kiểm tra giao dịch.vi
+    ├── ứng dụng/khởi tạo.vi
+    ├── chẩn đoán/
+    │   ├── kiểm tra toán học.vi
+    │   ├── kiểm tra mô hình.vi
+    │   └── tính năng ngôn ngữ.vi
+    ├── miền/
+    │   ├── sản phẩm.vi
+    │   └── đơn hàng.vi
+    ├── kho lưu trữ/
+    │   ├── hợp đồng.vi
+    │   ├── sản phẩm.vi
+    │   └── đơn hàng.vi
+    ├── dịch vụ/
+    │   ├── kho.vi
+    │   ├── đơn hàng.vi
+    │   └── báo cáo.vi
+    └── mạng/
+        ├── bộ xử lý.vi
+        ├── bộ định tuyến.vi
+        └── máy chủ.vi
 ```
 
-Dependency `ma-don-hang` nằm ở `../ma-don-hang`. Project dùng dependency này để sinh mã sản
-phẩm/đơn hàng, vì vậy import `ma-don-hang` phải đi qua package resolver thay vì import file
+Dependency `mã đơn hàng` nằm ở `../mã đơn hàng`. Project dùng dependency này để sinh mã sản
+phẩm/đơn hàng, vì vậy import `mã đơn hàng` phải đi qua package resolver thay vì import file
 trực tiếp.
 
 ## Cài dependency
@@ -66,16 +66,16 @@ trực tiếp.
 Từ thư mục `examples/quan-ly-kho-api`:
 
 ```bash
-vpp gói cài đặt ../ma-don-hang
+vpp gói cài đặt "../mã đơn hàng"
 ```
 
-Lệnh này cập nhật manifest, vendor package vào `gói/ma-don-hang`, tạo `vpp.lock` và cache của
+Lệnh này cập nhật manifest, vendor package vào `gói/mã đơn hàng`, tạo `vpp.lock` và cache của
 project.
 
 ## Chạy luồng end-to-end
 
 ```bash
-vpp chạy src/demo.vi
+vpp chạy "src/minh họa.vi"
 ```
 
 Demo thực hiện tuần tự:
@@ -146,7 +146,7 @@ curl -X POST http://127.0.0.1:8088/don-hang \
 - module initialization và export visibility;
 - các call chain dài từ HTTP → service → repository → file → JSON → domain.
 
-Ngoài luồng nghiệp vụ trên, `src/diagnostics/language_features.vi` còn kiểm tra các feature
+Ngoài luồng nghiệp vụ trên, `src/chẩn đoán/tính năng ngôn ngữ.vi` còn kiểm tra các feature
 không tự nhiên xuất hiện trong CRUD kho: truthiness/equality, precedence và compound operator,
 `chọn/ca`, `bỏ qua`, đệ quy, tham số mặc định, lambda/higher-order function, closure capture,
 module alias/namespace, set/tuple, collection lồng nhau, inheritance + `gốc`, visibility,
@@ -155,7 +155,7 @@ interface inheritance, Unicode, conversion, math, config/time và JSON roundtrip
 Chạy riêng feature gate:
 
 ```bash
-vpp chạy src/feature_check.vi
+vpp chạy "src/kiểm tra tính năng.vi"
 ```
 
 Khi tất cả contract đều còn hoạt động, lệnh in một JSON với toàn bộ nhóm feature bằng `1`.
@@ -165,14 +165,14 @@ dụng fail-fast thay vì khởi động với behavior sai.
 Có thể chạy cùng gate dưới các mode runtime:
 
 ```bash
-VPP_ENABLE_JIT=1 vpp chạy src/feature_check.vi
-VPP_ENABLE_GC=1 VPP_GC_INTERVAL=1 vpp chạy src/feature_check.vi
+VPP_ENABLE_JIT=1 vpp chạy "src/kiểm tra tính năng.vi"
+VPP_ENABLE_GC=1 VPP_GC_INTERVAL=1 vpp chạy "src/kiểm tra tính năng.vi"
 ```
 
 Kiểm tra riêng contract rollback của luồng đặt hàng:
 
 ```bash
-vpp chạy src/transaction_check.vi
+vpp chạy "src/kiểm tra giao dịch.vi"
 ```
 
 Test dùng một `KhoĐơnHàng` cố ý phát sinh lỗi ở bước persist và xác nhận `tonKho`, `daBan`,
@@ -189,12 +189,12 @@ Sau khi cài V++ 1.0 và đứng tại thư mục `examples/quan-ly-kho-api`:
 ```bash
 VPP_WAREHOUSE_PORT=18932 vpp chạy src/chính.vi
 # Mở terminal khác:
-VPP_WAREHOUSE_PORT=18932 vpp chạy scripts/verify_http.vi
+VPP_WAREHOUSE_PORT=18932 vpp chạy "scripts/kiểm tra mạng.vi"
 ```
 
 Chương trình `.vi` kiểm tra feature gate, CRUD/search sản phẩm, Unicode JSON,
 đặt/hủy đơn hàng và báo cáo qua HTTP localhost bằng chính HTTP client của V++.
 Workflow release tự khởi động server, đặt `VPP_WAREHOUSE_PORT=18932`, chạy
-`scripts/verify_http.vi`, rồi dừng server.
+`scripts/kiểm tra mạng.vi`, rồi dừng server.
 có thể dùng cho cả release V++ 1.0 lẫn quá trình phát triển compiler tại local.
 Server được dừng khi hoàn tất; script in thư mục chứa dữ liệu kiểm chứng.

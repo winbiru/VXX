@@ -215,6 +215,16 @@ FIXTURES = {
     "sha512": "SHA512 VPP FIPS VECTORS OK",
     "stream": "TLS VPP STREAM REASSEMBLY OK",
 }
+FIXTURE_FILES = {
+    "authenticated_handshake": "bắt tay có xác thực TLS máy ảo.vi",
+    "ed25519": "thuật toán Ed25519 TLS máy ảo.vi",
+    "handshake": "bắt tay TLS máy ảo.vi",
+    "x25519": "thuật toán X25519 TLS máy ảo.vi",
+    "certificates": "chứng chỉ TLS máy ảo.vi",
+    "client": "máy khách TLS máy ảo.vi",
+    "sha512": "thuật toán SHA512 TLS máy ảo.vi",
+    "stream": "luồng TLS máy ảo.vi",
+}
 FIXTURE_TIMEOUT = 900
 SCRIPTS = {
     "x509": ("check_vm_tls_vpp_cert_paths.py", 1530),
@@ -240,7 +250,7 @@ def checked(command, env, logs, phase, timeout, expected=None):
 def run_fixture(compiler, env, logs, name):
     directory = logs / name
     directory.mkdir(parents=True, exist_ok=True)
-    source = ROOT / "scripts/test/fixtures" / f"vm_tls_{name}.vi"
+    source = ROOT / "scripts/test/fixtures" / FIXTURE_FILES[name]
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix=f"vpp-tls-{name}-") as temporary:
         binary = Path(temporary) / ("program.exe" if os.name == "nt" else "program")

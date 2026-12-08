@@ -72,7 +72,7 @@ status=$?
 set -e
 [[ "$status" -eq 42 ]]
 echo 'NATIVE_ELF_SMOKE_EXIT=42'
-compile "$seed" "$ROOT_DIR/scripts/test/fixtures/native_elf_linker_runtime.vi" \
+compile "$seed" "$ROOT_DIR/scripts/test/fixtures/môi trường thực thi trình liên kết ELF bản địa.vi" \
     "$output_dir/runtime-smoke" "$output_dir/runtime-smoke.log"
 set +e
 timeout --kill-after=5 30 "$output_dir/runtime-smoke"
@@ -141,8 +141,12 @@ progress 75 'Kiểm tra bộ liên kết đối tượng và chương trình sau
 # Exercise the native ET_REL -> ET_REL path with the converged compiler.
 # Both harnesses use the in-tree V++ linker and the same preassembled host
 # object as the self-hosting smoke; the Python fixtures need no assembler.
-for harness in native_elf_partial_linker_archive native_elf_linker_archive; do
-    compile "$compiler" "$ROOT_DIR/scripts/test/fixtures/$harness.vi" \
+for fixture_pair in \
+    'native_elf_partial_linker_archive|kho lưu trữ liên kết một phần ELF bản địa' \
+    'native_elf_linker_archive|kho lưu trữ trình liên kết ELF bản địa'; do
+    harness=${fixture_pair%%|*}
+    source_name=${fixture_pair#*|}
+    compile "$compiler" "$ROOT_DIR/scripts/test/fixtures/$source_name.vi" \
         "$output_dir/$harness" "$output_dir/$harness.log"
 done
 python3 "$ROOT_DIR/scripts/quality/check_native_elf_partial_linker.py" \

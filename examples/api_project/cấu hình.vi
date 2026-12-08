@@ -1,0 +1,22 @@
+nhập hằng.chung.*;
+nhập vào ra;
+
+// Bao đóng việc đọc cấu hình để phần còn lại của ứng dụng không phụ thuộc trực tiếp
+// vào file cấu hình.thuộc tính.
+lớp Cấu Hình Giao Diện Lập Trình {
+    // Ghi nhớ đường dẫn file cấu hình cho instance hiện tại.
+    hàm khởi tạo(đường dẫn) {
+        mình.đường dẫn = đường dẫn;
+    }
+
+    // Đọc cổng HTTP từ cấu hình, dùng 8080 khi khóa port không tồn tại.
+    hàm cổng() {
+        đường dẫn = mình.đường dẫn;
+        trả về đọc cấu hình khóa(đường dẫn, "port", CỔNG_MẶC_ĐỊNH);
+    }
+};
+
+// Tạo một đối tượng cấu hình để module khác nhận dependency qua API công khai.
+hàm công khai tạo cấu hình giao diện lập trình(đường dẫn) {
+    trả về Cấu Hình Giao Diện Lập Trình(đường dẫn);
+}
