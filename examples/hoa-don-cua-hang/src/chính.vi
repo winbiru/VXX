@@ -1,0 +1,7 @@
+nhập hóa đơn;
+
+hàm chính() {
+    hóa đơn = Hóa Đơn(120000, 15000, 10000);
+    in "Tổng thanh toán:";
+    in hóa đơn.tổng thanh toán();
+};

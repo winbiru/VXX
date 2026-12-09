@@ -1,0 +1,190 @@
+nhập gói.dựng.ứng dụng.*;
+nhập gói.mạng.kiểm thử.giao diện lập trình.*;
+
+// Java-style API implementation in test: Controller -> Service -> ResponseEntity
+lớp công khai UserService {
+    hàm công khai lấy người dùng() {
+        request = giao diện lập trình lấy("/admin/users");
+        nếu (request == "GET|/admin/users") {
+            trả về "200|users=[an,binh,chi]";
+        };
+        trả về "400|invalid-get";
+    };
+
+    hàm công khai tạo người dùng(payload) {
+        request = giao diện lập trình post("/admin/users", payload);
+        nếu (payload == "") {
+            trả về "400|missing-body";
+        };
+        nếu (request != "") {
+            trả về "201|created-user";
+        };
+        trả về "400|invalid-post";
+    };
+
+    hàm công khai cập nhật người dùng(userId, payload) {
+        request = giao diện lập trình put("/admin/users/" + userId, payload);
+        nếu (userId == "") {
+            trả về "400|missing-user-id";
+        };
+        nếu (payload == "") {
+            trả về "400|missing-body";
+        };
+        nếu (userId == "404") {
+            trả về "404|user-not-found";
+        };
+        nếu (request != "") {
+            trả về "200|updated-user";
+        };
+        trả về "400|invalid-put";
+    };
+
+    hàm công khai xóa người dùng(userId) {
+        request = giao diện lập trình xóa("/admin/users/" + userId);
+        nếu (userId == "") {
+            trả về "400|missing-user-id";
+        };
+        nếu (userId == "404") {
+            trả về "404|user-not-found";
+        };
+        nếu (request != "") {
+            trả về "204|deleted";
+        };
+        trả về "400|invalid-delete";
+    };
+};
+
+lớp công khai ResponseEntity {
+    hàm công khai trả kết quả thành công(body, requestId) {
+        in "CASE-OK";
+        in 200;
+        in body;
+        in requestId;
+        trả về 0;
+    };
+
+    hàm công khai đã tạo(body, requestId) {
+        in "CASE-CREATED";
+        in 201;
+        in body;
+        in requestId;
+        trả về 0;
+    };
+
+    hàm công khai yêu cầu không hợp lệ(message, requestId) {
+        ghi lỗi("ERR " + message);
+        in "CASE-BAD-REQUEST";
+        in 400;
+        in message;
+        in requestId;
+        trả về 0;
+    };
+
+    hàm công khai không tìm thấy(message, requestId) {
+        ghi lỗi("ERR " + message);
+        in "CASE-NOT-FOUND";
+        in 404;
+        in message;
+        in requestId;
+        trả về 0;
+    };
+
+    hàm công khai không có nội dung(requestId) {
+        in "CASE-NO-CONTENT";
+        in 204;
+        in "deleted";
+        in requestId;
+        trả về 0;
+    };
+};
+
+lớp công khai AdminRestController {
+    hàm công khai lấy người dùng(requestId) {
+        in "HTTP Method: GET";
+        result = UserService.lấy người dùng();
+        nếu (result == "200|users=[an,binh,chi]") {
+            trả về ResponseEntity.trả kết quả thành công("users=[an,binh,chi]", requestId);
+        };
+        trả về ResponseEntity.yêu cầu không hợp lệ("unknown-get-error", requestId);
+    };
+
+    hàm công khai tạo người dùng(requestBody, requestId) {
+        in "HTTP Method: POST";
+        result = UserService.tạo người dùng(requestBody);
+        nếu (result == "400|missing-body") {
+            trả về ResponseEntity.yêu cầu không hợp lệ("missing-body", requestId);
+        };
+        nếu (result == "201|created-user") {
+            trả về ResponseEntity.đã tạo("created-user", requestId);
+        };
+        trả về ResponseEntity.yêu cầu không hợp lệ("unknown-post-error", requestId);
+    };
+
+    hàm công khai cập nhật người dùng(userId, requestBody, requestId) {
+        in "HTTP Method: PUT";
+        result = UserService.cập nhật người dùng(userId, requestBody);
+        nếu (result == "400|missing-user-id") {
+            trả về ResponseEntity.yêu cầu không hợp lệ("missing-user-id", requestId);
+        };
+        nếu (result == "400|missing-body") {
+            trả về ResponseEntity.yêu cầu không hợp lệ("missing-body", requestId);
+        };
+        nếu (result == "404|user-not-found") {
+            trả về ResponseEntity.không tìm thấy("user-not-found", requestId);
+        };
+        nếu (result == "200|updated-user") {
+            trả về ResponseEntity.trả kết quả thành công("updated-user", requestId);
+        };
+        trả về ResponseEntity.yêu cầu không hợp lệ("unknown-put-error", requestId);
+    };
+
+    hàm công khai xóa người dùng(userId, requestId) {
+        in "HTTP Method: DELETE";
+        result = UserService.xóa người dùng(userId);
+        nếu (result == "400|missing-user-id") {
+            trả về ResponseEntity.yêu cầu không hợp lệ("missing-user-id", requestId);
+        };
+        nếu (result == "404|user-not-found") {
+            trả về ResponseEntity.không tìm thấy("user-not-found", requestId);
+        };
+        nếu (result == "204|deleted") {
+            trả về ResponseEntity.không có nội dung(requestId);
+        };
+        trả về ResponseEntity.yêu cầu không hợp lệ("unknown-delete-error", requestId);
+    };
+};
+
+lớp công khai AdminRestControllerCrudTest {
+    hàm công khai kiểm tra lấy người dùng() {
+        trả về AdminRestController.lấy người dùng("req-001");
+    };
+
+    hàm công khai kiểm tra tạo người dùng() {
+        trả về AdminRestController.tạo người dùng("{\"name\":\"An\"}", "req-002");
+    };
+
+    hàm công khai kiểm tra cập nhật người dùng() {
+        trả về AdminRestController.cập nhật người dùng("12", "{\"name\":\"An Nguyen\"}", "req-003");
+    };
+
+    hàm công khai kiểm tra xóa người dùng() {
+        trả về AdminRestController.xóa người dùng("12", "req-004");
+    };
+
+    hàm công khai kiểm tra xóa không tìm thấy() {
+        trả về AdminRestController.xóa người dùng("404", "req-005");
+    };
+
+    hàm công khai chạy tất cả() {
+        kiểm tra lấy người dùng();
+        kiểm tra tạo người dùng();
+        kiểm tra cập nhật người dùng();
+        kiểm tra xóa người dùng();
+        kiểm tra xóa không tìm thấy();
+        trả về 0;
+    };
+};
+
+hàm chính() {
+    AdminRestControllerCrudTest.chạy tất cả();
+};

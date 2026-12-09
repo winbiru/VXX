@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "quan-ly-kho-api",
+  "version": "1.0.0",
+  "dependencies": [
+    {
+      "name": "mã đơn hàng",
+      "version": "1.0.0",
+      "source": "path",
+      "location": "../mã đơn hàng"
+    }
+  ]
+}

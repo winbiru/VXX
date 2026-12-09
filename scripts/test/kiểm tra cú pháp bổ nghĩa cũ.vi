@@ -1,0 +1,9 @@
+lớp Toan {
+    hàm công khai tính(a, b) {
+        trả về a + b;
+    };
+};
+
+hàm chính() {
+    in Toan.tính(2, 3);
+};

@@ -1,0 +1,16 @@
+hằng KHÓA MÃ ĐỊNH DANH = "id";
+hằng KHÓA TÊN = "ten";
+hằng KHÓA GIÁ = "gia";
+hằng KHÓA TỒN KHO = "tonKho";
+hằng KHÓA ĐÃ BÁN = "daBan";
+hằng KHÓA PHIÊN BẢN = "phienBan";
+hằng KHÓA MÃ SẢN PHẨM = "maSanPham";
+hằng KHÓA SỐ LƯỢNG = "soLuong";
+hằng KHÓA THÀNH CÔNG = "thanhCong";
+hằng KHÓA TRẠNG THÁI = "trangThai";
+hằng KHÓA DỮ LIỆU = "duLieu";
+hằng KHÓA TRANG = "trang";
+hằng KHÓA KÍCH THƯỚC = "kichThuoc";
+hằng KHÓA KHÁCH HÀNG = "khachHang";
+hằng KHÓA TÊN SẢN PHẨM = "tenSanPham";
+hằng KHÓA ĐƠN GIÁ = "donGia";

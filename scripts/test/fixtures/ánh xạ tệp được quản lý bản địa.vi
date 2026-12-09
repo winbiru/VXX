@@ -1,0 +1,22 @@
+nhập gói.nhập xuất.tệp thô.*;
+
+hàm chính() {
+    đường = "mapping-ệ.bin";
+    t = tệp thô mở(đường, 1);
+    nếu (tệp thô ghi(t, [65, 66], 2) != 2 || tệp thô dịch(t, 65536, 0) != 65536 || tệp thô ghi(t, [67, 68], 2) != 2) { trả về 1; };
+    nếu (tệp thô đóng(t) != 0) { trả về 2; };
+    t = tệp thô mở(đường, 3);
+    r = tệp thô mở(đường, 0);
+    ro = máy ánh xạ tệp(r, 65536, 2, 0);
+    rw = máy ánh xạ tệp(t, 65536, 2, 1);
+    first = máy ánh xạ tệp(r, 0, 2, 0);
+    nếu (máy ánh xạ dài(ro) != 2 || máy ánh xạ đọc(ro, 0) != 67 || máy ánh xạ đọc(first, 1) != 66 || máy ánh xạ ghi(ro, 0, 0) != -1) { trả về 4; };
+    nếu (tệp thô đóng(r) != 0 || tệp thô đóng(t) != 0) { trả về 5; };
+    nếu (máy ánh xạ ghi(rw, 1, 255) != 0 || máy ánh xạ đọc(ro, 1) != 255 || máy ánh xạ ghi(rw, 2, 1) != -1) { trả về 6; };
+    nếu (máy ánh xạ hủy(rw) != 0 || máy ánh xạ hủy(ro) != 0 || máy ánh xạ hủy(first) != 0 || máy ánh xạ đọc(rw, 0) != -1 || máy ánh xạ hủy(ro) != -1) { trả về 7; };
+    t = tệp thô mở(đường, 0);
+    bytes = [0, 0];
+    nếu (tệp thô dịch(t, 65536, 0) != 65536 || tệp thô đọc(t, bytes, 2) != 2 || bytes[0] != 67 || bytes[1] != 255 || tệp thô đóng(t) != 0 || tệp thô xóa(đường) != 0) { trả về 8; };
+    in("managed file mapping OK");
+    trả về 0;
+};

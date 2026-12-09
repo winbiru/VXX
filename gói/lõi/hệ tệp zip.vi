@@ -1,0 +1,45 @@
+// vi.archive.zipfs — facade đường dẫn ảo tối thiểu trên vi.archive.
+// Handle 0.2 là map chứa đường ZIP; mọi thao tác xác minh lại kho trước khi dùng.
+nhập gói.lõi.lưu trữ.lưu trữ liệt kê zip;
+nhập gói.lõi.lưu trữ.lưu trữ giải nén zip;
+nhập gói.bộ sưu tập.chính.*;
+nhập gói.lõi.giao diện tài nguyên.*;
+
+// Thao tác ZIP dùng hàm cấp mô-đun; lớp Hệ Tệp ZIP giữ trạng thái đóng/mở.
+hàm công khai zipfs mở(đường zip) {
+    lưu trữ liệt kê zip(đường zip);
+    trả về {"đường": đường zip, "mở": 1};
+};
+
+hàm riêng tư zipfs yêu cầu mở(kho) {
+    nếu (lấy từ điển(kho, "mở", 0) != 1) {
+        ném "zipfs: kho đã đóng";
+    };
+    trả về lấy từ điển(kho, "đường", "");
+};
+
+hàm công khai zipfs liệt kê(kho) {
+    trả về lưu trữ liệt kê zip(zipfs yêu cầu mở(kho));
+};
+
+hàm công khai zipfs giải nén(kho, thư mục đích, mức trần byte = 67108864) {
+    trả về lưu trữ giải nén zip(zipfs yêu cầu mở(kho), thư mục đích, mức trần byte);
+};
+
+hàm công khai zipfs đóng(kho) {
+    đặt từ điển(kho, "mở", 0);
+    trả về 1;
+};
+
+lớp công khai Hệ Tệp ZIP triển khai Đóng Được {
+    hàm công khai khởi tạo(đường zip) { mình.kho = zipfs mở(đường zip); };
+    hàm công khai liệt kê() { trả về zipfs liệt kê(mình.kho); };
+    hàm công khai giải nén(đích, mức trần byte = 67108864) {
+        trả về zipfs giải nén(mình.kho, đích, mức trần byte);
+    };
+    hàm công khai đóng() {
+        nếu (lấy từ điển(mình.kho, "mở", 0) == 0) { trả về sai; };
+        zipfs đóng(mình.kho);
+        trả về đúng;
+    };
+};

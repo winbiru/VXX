@@ -1,0 +1,24 @@
+lớp Base {
+    hàm khởi tạo(base) {
+        mình.base = base;
+    }
+}
+
+lớp Child kế thừa Base {
+    hàm khởi tạo(base, extra = 2) {
+        gốc.khởi tạo(base);
+        mình.extra = extra;
+    }
+
+    hàm tính tổng() {
+        trả về mình.base + mình.extra;
+    }
+}
+
+hàm chính() {
+    first = Child(10, 5);
+    second = Child(20);
+
+    in first.tính tổng();
+    in second.tính tổng();
+}

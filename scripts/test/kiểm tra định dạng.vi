@@ -1,0 +1,97 @@
+nhập gói.chuẩn.chính.*;
+
+hàm chính() {
+    in định dạng("Xin %s: %d", ["V++", 42]);
+    in định dạng("%2$s/%1$d", [7, "x"]);
+    in định dạng("[%05d] [%-5s]", [12, "a"]);
+    in định dạng("%+d %(d %,d", [7, -7, 1234567]);
+    in định dạng("%o %x %X", [15, 255, 255]);
+    in định dạng("%.2f %.2e %.3g", [3.14159, 12.5, 1234.0]);
+    in định dạng("%b %b %c %c", [đúng, rỗng, 65, "Đ"]);
+    in định dạng("%%:%n%s", ["x"]);
+    in định dạng("%.3s", ["Việt Nam"]);
+    in định dạng("%,d %,.2f %.2e", [1234567, 1234.5, 12.5], "vi-VN");
+    in định dạng("%,.2f", [1234.5], "en_US.UTF-8");
+
+    callback_tùy_biến = hàm(context) {
+        trả về "V++/" + lấy từ điển(context, "vùng ngôn ngữ", "");
+    };
+    tùy_biến = có thể định dạng(callback_tùy_biến);
+    in định dạng("[%-12s]", [tùy_biến], "vi-VN");
+
+    template = mẫu chuỗi(["Tên=", ", số=", ""], ["V++", 1234.5]);
+    processor = bộ xử lý mẫu định dạng(["%s", "%,.2f"], "vi-VN");
+    in xử lý mẫu(template, processor);
+
+    đích = bộ dựng chuỗi(64, 128);
+    bộ dựng thêm(đích, "prefix:");
+    định dạng vào(đích, "%,d/%s", [12345, "ok"], "vi-VN");
+    in bộ dựng kết quả(đích);
+
+    trước_lỗi = bộ dựng kết quả(đích);
+    thử {
+        định dạng vào(đích, "%d", ["sai"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    in bộ dựng kết quả(đích) == trước_lỗi;
+
+    đích_hẹp = bộ dựng chuỗi(4, 4);
+    thử {
+        định dạng vào(đích_hẹp, "%s", ["Việt"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+
+    thử {
+        in định dạng("%s %2$s", ["a", "b"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%d", ["x"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%2$s", ["x"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%--5s", ["x"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%#d", [1]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%0d", [1]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%c", [1114112]);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        in định dạng("%d", [1], "fr-FR");
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        lỗi_processor = bộ xử lý mẫu định dạng(["%s"]);
+        in xử lý mẫu(template, lỗi_processor);
+    } bắt lỗi (e) {
+        in e;
+    };
+    thử {
+        định dạng vào({}, "%s", ["x"]);
+    } bắt lỗi (e) {
+        in e;
+    };
+};

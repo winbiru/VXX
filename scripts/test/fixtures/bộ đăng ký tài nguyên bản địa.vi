@@ -1,0 +1,123 @@
+// Exercise the shared manager independently of OS limits on descriptors.
+hàm kiểm tra bảng tài nguyên() {
+    biến roots = vm_vector(4);
+    biến owner = vm_alloc(64, 1); biến other = vm_alloc(64, 1);
+    biến tokens = vm_vector(4);
+    vm_append(roots, owner); vm_append(roots, other); vm_append(roots, tokens);
+    lặp(i = 0; i < 128; i++) {
+        biến record = vm_alloc(16, 1);
+        biến token = vm_resource_register(owner, 3, record);
+        nếu (token == 0 || vm_resource_index(token) != i) { trả về 60; };
+        vm_append(tokens, token);
+    };
+    nếu (vm_resource_capacity() != 128) { trả về 61; };
+    biến stale = vm_at(tokens, 0); biến second = vm_at(tokens, 1);
+    nếu (vm_resource_lookup(other, 3, stale) != 0 || vm_resource_lookup(owner, 4, stale) != 0) { trả về 62; };
+    nếu (vm_tag(stale) != 22 || vm_resource_lookup(owner, 3, vm_int(vm_get(stale, 1))) != 0) { trả về 63; };
+    vm_collect(roots);
+    nếu (vm_resource_lookup(owner, 3, vm_at(tokens, 127)) == 0) { trả về 64; };
+    // Exhaust the arena while every slot is occupied. Failed segment growth
+    // must leave the existing registry and its empty FIFO intact.
+    biến pending_record = vm_alloc(16, 1);
+    biến limit = vm_heap_limit();
+    vm_set(127000000, 0, vm_get(4198464, 0));
+    biến failed_token = vm_resource_register(owner, 3, pending_record);
+    vm_set(127000000, 0, limit);
+    nếu (failed_token != 0 || vm_get(4198464, 1) != 1 || vm_resource_capacity() != 128 || vm_get(vm_resource_table(), 2) != 0 || vm_get(vm_resource_table(), 3) != 0) { trả về 108; };
+    vm_set(4198464, 1, 0);
+    vm_release_owned(pending_record);
+    nếu (vm_resource_release(owner, 3, stale) == 0 || vm_resource_release(owner, 3, second) == 0) { trả về 65; };
+    nếu (vm_resource_release(owner, 3, stale) != 0) { trả về 66; };
+    biến a = vm_resource_register(other, 4, vm_alloc(16, 1));
+    biến b = vm_resource_register(owner, 6, vm_alloc(16, 1));
+    nếu (vm_resource_index(a) != 0 || vm_resource_index(b) != 1) { trả về 67; };
+    nếu (vm_resource_lookup(owner, 3, stale) != 0 || vm_resource_lookup(owner, 3, second) != 0) { trả về 68; };
+    nếu (vm_get(a, 2) != 2 || vm_get(b, 2) != 2) { trả về 69; };
+    biến c = vm_resource_register(owner, 5, vm_alloc(16, 1));
+    nếu (vm_resource_capacity() != 192 || vm_resource_index(c) != 128) { trả về 70; };
+    // A generation crosses the previous 24-bit process ceiling and i32 sign bit.
+    biến boundary_table = vm_resource_table();
+    biến boundary_index = vm_get(boundary_table, 2) - 1;
+    vm_set(vm_resource_entry(boundary_table, boundary_index), 0, 16777215);
+    biến boundary = vm_resource_register(owner, 2, vm_alloc(16, 1));
+    nếu (vm_get(boundary, 2) != 16777216 || vm_resource_lookup(owner, 2, boundary) == 0) { trả về 75; };
+    nếu (vm_resource_release(owner, 2, boundary) == 0) { trả về 76; };
+    boundary_index = vm_get(boundary_table, 2) - 1;
+    vm_set(vm_resource_entry(boundary_table, boundary_index), 0, 2147483647);
+    boundary = vm_resource_register(owner, 2, vm_alloc(16, 1));
+    nếu (vm_get(boundary, 2) != -2147483648 || vm_resource_lookup(owner, 2, boundary) == 0) { trả về 77; };
+    nếu (vm_resource_release(owner, 2, boundary) == 0) { trả về 78; };
+    // A slot at its final generation is retired instead of wrapping.
+    biến table = vm_resource_table(); biến last = vm_get(table, 2) - 1;
+    vm_set(vm_resource_entry(table, last), 0, -2);
+    biến final_token = vm_resource_register(owner, 3, vm_alloc(16, 1));
+    nếu (vm_get(final_token, 2) != -1) { trả về 71; };
+    biến tail = vm_get(table, 3);
+    nếu (vm_resource_release(owner, 3, final_token) == 0 || vm_get(table, 3) != tail) { trả về 72; };
+    nếu (vm_resource_lookup(owner, 3, final_token) != 0) { trả về 73; };
+    lặp(i = 2; i < 128; i++) { vm_resource_release(owner, 3, vm_at(tokens, i)); };
+    vm_resource_release(other, 4, a); vm_resource_release(owner, 6, b);
+    vm_resource_release(owner, 5, c);
+    // Generation words are unsigned scalars, even when their bits happen
+    // to equal a heap address. They must not keep dead allocations alive.
+    biến free_entry = vm_resource_entry(table, vm_get(table, 2) - 1);
+    biến saved_generation = vm_get(free_entry, 0);
+    biến orphan = vm_alloc(32, 0);
+    vm_set(free_entry, 0, orphan);
+    vm_collect(roots);
+    nếu (máy đọc byte(120000000 + máy chia số nguyên ba mươi hai bit(orphan - 8388608, 16)) != 0) { trả về 79; };
+    vm_set(free_entry, 0, saved_generation);
+    lặp(i = 0; i < vm_resource_capacity(); i++) {
+        nếu (vm_get(vm_resource_entry(table, i), 1) != 0) { trả về 74; };
+    };
+    trả về 0;
+};
+
+// Dynamic byte buffers share the registry and use managed backing memory.
+hàm kiểm tra bộ đệm tài nguyên() {
+    biến roots = vm_vector(4);
+    biến owner = vm_alloc(64, 1); biến other = vm_alloc(64, 1);
+    biến tokens = vm_vector(4);
+    vm_append(roots, owner); vm_append(roots, other); vm_append(roots, tokens);
+    lặp(i = 0; i < 200; i++) {
+        biến token = vm_buffer_new(owner, 32);
+        nếu (token == 0 || vm_tag(token) != 22 || vm_buffer_set(owner, token, 0, i) != 0) { trả về 80; };
+        vm_append(tokens, token);
+    };
+    biến first = vm_at(tokens, 0);
+    nếu (vm_buffer_set(owner, first, 31, 255) != 0 || vm_buffer_resize(owner, first, 3000000) != 0) { trả về 81; };
+    nếu (vm_buffer_length(owner, first) != 3000000 || vm_buffer_get(owner, first, 31) != 255 || vm_buffer_get(owner, first, 2999999) != 0) { trả về 82; };
+    nếu (vm_buffer_set(owner, first, 2999999, 42) != 0) { trả về 83; };
+    // A failed resize keeps the original allocation, contents and handle.
+    biến limit = vm_heap_limit();
+    vm_set(127000000, 0, vm_get(4198464, 0));
+    biến resize_status = vm_buffer_resize(owner, first, 31000000);
+    vm_set(127000000, 0, limit);
+    nếu (resize_status != -1 || vm_get(4198464, 1) != 1 || vm_buffer_length(owner, first) != 3000000 || vm_buffer_get(owner, first, 2999999) != 42) { trả về 109; };
+    vm_set(4198464, 1, 0);
+    vm_collect(roots);
+    nếu (vm_buffer_get(owner, first, 2999999) != 42 || vm_buffer_get(other, first, 0) != -1 || vm_resource_lookup(owner, 2, first) != 0) { trả về 84; };
+    nếu (vm_buffer_resize(owner, first, 16) != 0 || vm_buffer_resize(owner, first, 32) != 0 || vm_buffer_get(owner, first, 31) != 0) { trả về 85; };
+    nếu (vm_buffer_get(owner, first, -1) != -1 || vm_buffer_set(owner, first, 32, 1) != -1 || vm_buffer_set(owner, first, 0, 256) != -1) { trả về 86; };
+    nếu (vm_buffer_close(owner, first) != 0 || vm_buffer_close(owner, first) != -1 || vm_buffer_length(owner, first) != -1) { trả về 87; };
+    // Public dispatch is exercised separately by native_managed_buffer.
+    biến host_token = vm_buffer_new(owner, 8);
+    nếu (vm_tag(host_token) != 22) { trả về 88; };
+    nếu (vm_buffer_set(owner, host_token, 7, 254) != 0) { trả về 89; };
+    nếu (vm_buffer_get(owner, host_token, 7) != 254) { trả về 90; };
+    vm_buffer_close_all(owner);
+    nếu (vm_buffer_length(owner, host_token) != -1) { trả về 91; };
+    lặp(i = 1; i < 200; i++) {
+        nếu (vm_buffer_length(owner, vm_at(tokens, i)) != -1) { trả về 92; };
+    };
+    trả về 0;
+};
+
+hàm chính() {
+    vm_init();
+    biến registry_status = kiểm tra bảng tài nguyên();
+    nếu (registry_status != 0) { trả về registry_status; };
+    biến buffer_status = kiểm tra bộ đệm tài nguyên();
+    nếu (buffer_status != 0) { trả về buffer_status; };
+    trả về 0;
+};

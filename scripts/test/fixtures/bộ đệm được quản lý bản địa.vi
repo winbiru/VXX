@@ -1,0 +1,20 @@
+hàm chính() {
+    handles = [];
+    lặp(i = 0; i < 200; i++) {
+        h = máy đệm mới(16);
+        nếu (máy ảo lấy loại(h) != "tài nguyên" || máy đệm ghi(h, 0, i % 256) != 0) { trả về 1; };
+        bỏ kết quả = máy ảo thêm cuối danh sách(handles, h);
+    };
+    h = handles[0];
+    nếu (máy đệm đổi cỡ(h, 3000000) != 0 || máy đệm dài(h) != 3000000) { trả về 2; };
+    nếu (máy đệm ghi(h, 2999999, 255) != 0 || máy đệm đọc(h, 2999999) != 255) { trả về 3; };
+    nếu (máy đệm đổi cỡ(h, 16) != 0 || máy đệm đổi cỡ(h, 3000000) != 0 || máy đệm đọc(h, 2999999) != 0) { trả về 4; };
+    lặp(i = 0; i < 200; i++) {
+        nếu (máy đệm đọc(handles[i], 0) != i % 256 || máy đệm hủy(handles[i]) != 0) { trả về 5; };
+    };
+    mới = máy đệm mới(32);
+    nếu (mới == h || máy đệm dài(h) != -1 || máy đệm hủy(h) != -1 || máy đệm dài(1) != -1) { trả về 6; };
+    nếu (máy đệm ghi(mới, 32, 1) != -1 || máy đệm ghi(mới, 0, 256) != -1 || máy đệm hủy(mới) != 0) { trả về 7; };
+    in("managed buffer OK");
+    trả về 0;
+};

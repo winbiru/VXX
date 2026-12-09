@@ -1,0 +1,1053 @@
+// Hạ AST parser/semantic V++ thành IR stack-based độc lập với C++.
+// Mỗi lệnh dùng {"mã": ..., "giá trị": ...}; lệnh có thứ tự thực thi.
+// Những cú pháp chưa lower được phải thất bại ngay tại pass này.
+nhập gói.biên dịch.ngữ nghĩa.biên dịch kiểm tra ngữ nghĩa thuần;
+nhập gói.biên dịch.chương trình.biên dịch phân tích chương trình thuần;
+nhập gói.biên dịch.chương trình.biên dịch hạ hằng độc lập;
+nhập gói.biên dịch.biểu thức.biên dịch biểu thức ưu tiên;
+nhập gói.biên dịch.biểu thức.biên dịch biểu thức là phép gán;
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+nhập gói.bộ sưu tập.từ điển.có khóa;
+nhập gói.bộ sưu tập.từ điển.khóa từ điển;
+nhập gói.lõi.chuyển kiểu.thành số nguyên;
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.lõi.bảng mã.mã điểm unicode;
+
+// Phiên giữ nguồn và cache kết quả riêng; các phương thức nhận tham số giữ API cũ.
+lớp công khai Bộ Hạ IR {
+    hàm công khai khởi tạo(mã nguồn = "") {
+        mình.làm mới(mã nguồn);
+    };
+
+    hàm công khai làm mới(mã nguồn) {
+        nếu (loại của(mã nguồn) != "chuỗi") {
+            ném "Bộ Hạ IR: mã nguồn phải là chuỗi";
+        };
+        mình.nguồn = mã nguồn;
+        mình.kết quả = rỗng;
+        trả về mình;
+    };
+
+    hàm công khai hạ() {
+        nếu (mình.kết quả == rỗng) {
+            mình.kết quả = mình.biên dịch hạ IR thuần(mình.nguồn);
+        };
+        trả về mình.kết quả;
+    };
+
+    hàm riêng tư biên dịch IR máy ảo thêm cuối danh sách(lệnh, mã, giá trị) {
+        máy ảo thêm cuối danh sách(lệnh, {"mã": mã, "giá trị": giá trị});
+    };
+
+    // Metadata nguồn đi cùng đúng lệnh thực hiện phép toán/lời gọi.
+    hàm riêng tư biên dịch IR lệnh có vị trí(lệnh, mã, giá trị, nút) {
+        mục = {"mã": mã, "giá trị": giá trị};
+        dòng = lấy từ điển(nút, "dòng", 0);
+        cột = lấy từ điển(nút, "cột", 0);
+        nếu (dòng > 0 && cột > 0) { mục["dòng"] = dòng; mục["cột"] = cột; };
+        máy ảo thêm cuối danh sách(lệnh, mục);
+    };
+
+    // Chỉ AST phân tích cho editor có metadata này.
+    hàm riêng tư IR giữ nguồn(mục, nút) {
+        các khóa = ["nguồn tên", "nguồn tham số", "nguồn phạm vi"];
+        lặp(i = 0; i < máy ảo lấy độ dài(các khóa); i++) {
+            khóa = các khóa[i];
+            nếu (có khóa(nút, khóa)) { mục[khóa] = nút[khóa]; };
+        };
+    };
+
+    hàm riêng tư IR giữ tên cuối(lệnh, nút) {
+        mục = lệnh[máy ảo lấy độ dài(lệnh) - 1];
+        nếu (mình.giữ nguồn) { mình.IR giữ nguồn(mục, nút); };
+    };
+
+    // Thứ tự mã ABI phải khớp bytecode::ForeignAbiType trong foreign.h.
+    hàm riêng tư biên dịch IR kiểu ngoại(kiểu) {
+        loại = ["void", "i32", "u32", "i64", "u64", "f64", "c_chuỗi",
+                "c_đệm_ra", "c_đệm_vào", "c_tệp", "c_thư_mục",
+                "c_mục_thư_mục", "c_cờ_con_trỏ", "c_dns", "c_socket"];
+        nếu (kiểu == "rỗng") { trả về 0; };
+        lặp(i = 0; i < máy ảo lấy độ dài(loại); i++) {
+            nếu (loại[i] == kiểu) { trả về i; };
+        };
+        ném "biên dịch IR: kiểu ABI FFI không hợp lệ '" + kiểu + "'";
+    };
+
+    hàm riêng tư biên dịch IR khai ngoại(mục, thư viện, các ngoại) {
+        đích = lấy từ điển(thư viện, mục["thư viện"], "");
+        nếu (đích == "") {
+            ném "biên dịch IR: thư viện FFI chưa khai báo '" + mục["thư viện"] + "'";
+        };
+        tham số = mục["tham số"];
+        kiểu = [];
+        đệm = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(tham số); i++) {
+            p = tham số[i];
+            loại = mình.biên dịch IR kiểu ngoại(p["kiểu"]);
+            máy ảo thêm cuối danh sách(kiểu, loại);
+            nếu (loại == 7 || loại == 8) {
+                chiều dài = p["độ dài"];
+                đầu = mã điểm unicode(chiều dài[0]);
+                tham chiếu = -1;
+                cố định = 0;
+                nếu (đầu >= 48 && đầu <= 57) {
+                    // Semantic đã xác nhận số nguyên dương không vượt 65536.
+                    cố định = thành số nguyên(chiều dài);
+                } hoặc {
+                    lặp(j = 0; j < máy ảo lấy độ dài(tham số); j++) {
+                        nếu (tham số[j]["tên"] == chiều dài) { tham chiếu = j; };
+                    };
+                    nếu (tham chiếu < 0) { ném "biên dịch IR: thiếu tham số độ dài FFI"; };
+                };
+                máy ảo thêm cuối danh sách(đệm, [i, tham chiếu, cố định]);
+            };
+        };
+        máy ảo thêm cuối danh sách(các ngoại, {"id": máy ảo lấy độ dài(các ngoại), "tên": mục["tên"],
+            "thư viện": đích, "ký hiệu": mục["ký hiệu"],
+            "tham số": kiểu, "đệm": đệm,
+            "kết quả": mình.biên dịch IR kiểu ngoại(mục["kiểu trả về"]),
+            "abi": mục["abi"], "khả năng": mục["khả năng"]});
+    };
+
+    // Lexer có thể giữ `đối_tượng.thành_viên` trong một token tên.
+    // Trả về cặp receiver/member; việc phân biệt alias module xử lý ở emitter.
+    hàm công khai biên dịch IR tách thành viên(tên) {
+        nhận = "";
+        lặp(i = 0; i < máy ảo lấy độ dài(tên); i++) {
+            nếu (tên[i] == ".") {
+                nếu (nhận == "" || i + 1 >= máy ảo lấy độ dài(tên)) { trả về rỗng; };
+                phần = "";
+                lặp(j = i + 1; j < máy ảo lấy độ dài(tên); j++) { phần += tên[j]; };
+                trả về {"nhận": nhận, "tên": phần};
+            };
+            nhận += tên[i];
+        };
+        trả về rỗng;
+    };
+
+    hàm riêng tư biên dịch IR lấy thành viên(nút) {
+        nếu (lấy từ điển(nút, "loại", "") == "thành viên") {
+            gốc dữ liệu = lấy từ điển(nút, "đối tượng", rỗng);
+            nếu (lấy từ điển(gốc dữ liệu, "loại", "") != "tên") {
+                trả về {"nhận": "", "tên": nút["tên"], "tạm": đúng,
+                         "biểu thức nhận": gốc dữ liệu};
+            };
+            trả về {"nhận": gốc dữ liệu["giá trị"], "tên": nút["tên"]};
+        };
+        nếu (lấy từ điển(nút, "loại", "") == "tên") {
+            trả về mình.biên dịch IR tách thành viên(nút["giá trị"]);
+        };
+        trả về rỗng;
+    };
+
+    // Binding ID thuộc semantic IR, độc lập với tên và function ID của VM.
+    // Các biến thông thường dùng scope hàm/global (như C++ SemanticBuilder);
+    // mỗi catch có scope từ vựng riêng, kể cả hai catch trùng tên.
+    hàm riêng tư biên dịch IR tìm ràng buộc(bảng, tên) {
+        lặp(i = 0; i < máy ảo lấy độ dài(bảng); i++) {
+            nếu (bảng[i]["tên"] == tên) { trả về bảng[i]["id"]; };
+        };
+        trả về -1;
+    };
+
+    hàm riêng tư biên dịch IR khai ràng buộc(bảng, tên, bộ đếm) {
+        mã định danh = mình.biên dịch IR tìm ràng buộc(bảng, tên);
+        nếu (mã định danh >= 0) { trả về mã định danh; };
+        mã định danh = bộ đếm["tiếp"];
+        bộ đếm["tiếp"] = mã định danh + 1;
+        máy ảo thêm cuối danh sách(bảng, {"tên": tên, "id": mã định danh});
+        trả về mã định danh;
+    };
+
+    hàm riêng tư biên dịch IR tên mục(mục) {
+        mã = mục["mã"];
+        nếu (mã == "ca") {
+            nếu (lấy từ điển(mục["giá trị"], "loại", "") == "tên") {
+                trả về mục["giá trị"]["giá trị"];
+            };
+        };
+        nếu (mã == "gọi tên" || mã == "gọi tường minh") {
+            trả về mục["giá trị"]["tên"];
+        };
+        nếu (mã == "đọc tên") {
+            tên = mục["giá trị"];
+            // Lexer có thể giữ `đối_tượng.thành_viên` trong một token tên.
+            // Binding phải thuộc receiver để không rơi về slot cùng tên của
+            // một hàm khác khi biểu thức nằm lồng trong đối số lời gọi.
+            thành viên = mình.biên dịch IR tách thành viên(tên);
+            nếu (thành viên != rỗng) { trả về thành viên["nhận"]; };
+            trả về tên;
+        };
+        nếu (mã == "khai báo" || mã == "chuẩn bị gán" || mã == "gán tên" ||
+            mã == "++" || mã == "--" || mã == "bắt đầu lặp") {
+            trả về mục["giá trị"];
+        };
+        nếu (mã == "đọc thành viên" || mã == "chuẩn bị gán thành viên" ||
+            mã == "bắt đầu gọi thành viên") {
+            trả về mục["giá trị"]["nhận"];
+        };
+        trả về "";
+    };
+
+    // Pass 1: dựng symbol cho mọi khai báo và phép gán implicit của cùng hàm.
+    // Bỏ qua biến catch: scope này chỉ tồn tại trong phần `bắt lỗi`.
+    hàm riêng tư biên dịch IR tập hợp ràng buộc(lệnh, bảng, toàn cục, bộ đếm) {
+        các catch = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(lệnh); i++) {
+            mục = lệnh[i];
+            mã = mục["mã"];
+            nếu (mã == "bắt đầu thử") { máy ảo thêm cuối danh sách(các catch, ""); };
+            nếu (mã == "bắt lỗi") {
+                các catch[máy ảo lấy độ dài(các catch) - 1] = mục["giá trị"];
+            };
+            nếu (mã == "kết thúc thử") { máy ảo xóa vị trí danh sách(các catch, máy ảo lấy độ dài(các catch) - 1); };
+            nếu (mã == "khai báo" || mã == "chuẩn bị gán" ||
+                mã == "gán tên" || mã == "++" || mã == "--" ||
+                mã == "bắt đầu lặp") {
+                tên = mục["giá trị"];
+                bị che = sai;
+                nếu (mã != "khai báo") {
+                    lặp(j = 0; j < máy ảo lấy độ dài(các catch); j++) {
+                        nếu (các catch[j] == tên) { bị che = đúng; };
+                    };
+                };
+                nếu (!bị che && tên != "") {
+                    nếu (mã == "khai báo" ||
+                        mình.biên dịch IR tìm ràng buộc(toàn cục, tên) < 0) {
+                        mình.biên dịch IR khai ràng buộc(bảng, tên, bộ đếm);
+                    };
+                };
+            };
+        };
+    };
+
+    hàm riêng tư gộp ràng buộc(trước, sau) {
+        kết quả = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(trước); i++) {
+            máy ảo thêm cuối danh sách(kết quả, trước[i]);
+        };
+        lặp(i = 0; i < máy ảo lấy độ dài(sau); i++) {
+            nếu (mình.biên dịch IR tìm ràng buộc(kết quả, sau[i]["tên"]) < 0) {
+                máy ảo thêm cuối danh sách(kết quả, sau[i]);
+            };
+        };
+        trả về kết quả;
+    };
+
+    // Giữ cả biến chỉ được closure con dùng, để ô nhớ sống qua nhiều cấp hàm.
+    hàm riêng tư thu thập bắt giữ(lệnh, bên ngoài, bắt giữ) {
+        lặp(i = 0; i < máy ảo lấy độ dài(lệnh); i++) {
+            mục = lệnh[i];
+            dùng = [{"id": lấy từ điển(mục, "symbol", -1)}];
+            nếu (mục["mã"] == "hàm ẩn danh") { dùng = mục["giá trị"]["bắt giữ"]; };
+            lặp(j = 0; j < máy ảo lấy độ dài(dùng); j++) {
+                lặp(k = 0; k < máy ảo lấy độ dài(bên ngoài); k++) {
+                    ràng buộc = bên ngoài[k];
+                    nếu (ràng buộc["id"] == dùng[j]["id"] &&
+                        mình.biên dịch IR tìm ràng buộc(bắt giữ, ràng buộc["tên"]) < 0) {
+                        máy ảo thêm cuối danh sách(bắt giữ, ràng buộc);
+                    };
+                };
+            };
+        };
+    };
+
+    hàm riêng tư ràng buộc hàm ẩn danh(khai, bên ngoài, toàn cục, bộ đếm) {
+        cục bộ = [];
+        tham số = khai["tham số"];
+        các mã định danh = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(tham số); i++) {
+            máy ảo thêm cuối danh sách(các mã định danh,
+                mình.biên dịch IR khai ràng buộc(cục bộ, tham số[i], bộ đếm));
+        };
+        có sẵn = mình.gộp ràng buộc(bên ngoài, toàn cục);
+        lệnh = khai["lệnh"];
+        mặc định = khai["mặc định IR"];
+        mình.biên dịch IR tập hợp ràng buộc(mặc định, cục bộ, có sẵn, bộ đếm);
+        mình.biên dịch IR tập hợp ràng buộc(lệnh, cục bộ, có sẵn, bộ đếm);
+        mình.biên dịch IR gắn ràng buộc(mặc định, cục bộ, toàn cục, bộ đếm, bên ngoài);
+        mình.biên dịch IR gắn ràng buộc(lệnh, cục bộ, toàn cục, bộ đếm, bên ngoài);
+        bắt giữ = [];
+        mình.thu thập bắt giữ(mặc định, bên ngoài, bắt giữ);
+        mình.thu thập bắt giữ(lệnh, bên ngoài, bắt giữ);
+        khai["tham số symbol"] = các mã định danh;
+        khai["bắt giữ"] = bắt giữ;
+    };
+
+    // Pass 2: phân giải mọi thao tác đọc/ghi/gọi tới cùng SymbolId.
+    // Stack catch bảo đảm tên chỉ che binding ngoài khi vào nhánh catch.
+    hàm riêng tư biên dịch IR gắn ràng buộc(lệnh, bảng, toàn cục, bộ đếm, bên ngoài) {
+        các catch = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(lệnh); i++) {
+            mục = lệnh[i];
+            mã = mục["mã"];
+            nếu (mã == "bắt đầu thử") {
+                máy ảo thêm cuối danh sách(các catch, {"tên": "", "id": -1});
+            };
+            nếu (mã == "bắt lỗi") {
+                tên lỗi = mục["giá trị"];
+                mã định danh lỗi = -1;
+                nếu (tên lỗi != "") {
+                    mã định danh lỗi = bộ đếm["tiếp"];
+                    bộ đếm["tiếp"] = mã định danh lỗi + 1;
+                };
+                các catch[máy ảo lấy độ dài(các catch) - 1] = {"tên": tên lỗi, "id": mã định danh lỗi};
+                mục["symbol"] = mã định danh lỗi;
+            };
+            nếu (mã == "kết thúc thử") {
+                máy ảo xóa vị trí danh sách(các catch, máy ảo lấy độ dài(các catch) - 1);
+            };
+            nếu (mã == "hàm ẩn danh") {
+                phạm vi = [];
+                lặp(j = máy ảo lấy độ dài(các catch); j > 0; j--) {
+                    nếu (các catch[j - 1]["id"] >= 0) {
+                        máy ảo thêm cuối danh sách(phạm vi, các catch[j - 1]);
+                    };
+                };
+                phạm vi = mình.gộp ràng buộc(phạm vi, mình.gộp ràng buộc(bảng, bên ngoài));
+                mình.ràng buộc hàm ẩn danh(mục["giá trị"], phạm vi, toàn cục, bộ đếm);
+            };
+            tên = mình.biên dịch IR tên mục(mục);
+            nếu (tên != "" && mã != "gọi tường minh") {
+                mã định danh = -1;
+                nếu (mã != "khai báo") {
+                    lặp(j = máy ảo lấy độ dài(các catch); j > 0; j--) {
+                        nếu (các catch[j - 1]["tên"] == tên) {
+                            mã định danh = các catch[j - 1]["id"];
+                            thoát;
+                        };
+                    };
+                };
+                nếu (mã định danh < 0) { mã định danh = mình.biên dịch IR tìm ràng buộc(bảng, tên); };
+                nếu (mã định danh < 0) { mã định danh = mình.biên dịch IR tìm ràng buộc(bên ngoài, tên); };
+                nếu (mã định danh < 0) {
+                    mã định danh = mình.biên dịch IR tìm ràng buộc(toàn cục, tên);
+                    nếu (mã định danh >= 0) { mục["symbol toàn cục"] = đúng; };
+                };
+                nếu (mã định danh >= 0) { mục["symbol"] = mã định danh; };
+            };
+            lệnh[i] = mục;
+        };
+    };
+
+    hàm riêng tư có dùng receiver(lệnh, tên) {
+        lặp(i = 0; i < máy ảo lấy độ dài(lệnh); i++) {
+            mục = lệnh[i];
+            mã = mục["mã"];
+            nếu (mã == "đọc tên" || mã == "đọc thành viên" ||
+                mã == "chuẩn bị gán thành viên" || mã == "bắt đầu gọi thành viên") {
+                nếu (mình.biên dịch IR tên mục(mục) == tên) { trả về đúng; };
+            };
+            nếu (mã == "hàm ẩn danh") {
+                nếu (mình.có dùng receiver(mục["giá trị"]["lệnh"], tên) ||
+                    mình.có dùng receiver(mục["giá trị"]["mặc định IR"], tên)) { trả về đúng; };
+            };
+        };
+        trả về sai;
+    };
+
+    hàm riêng tư biên dịch IR phân giải ràng buộc(đỉnh, các hàm) {
+        bộ đếm = {"tiếp": 0};
+        toàn cục = [];
+        mình.biên dịch IR tập hợp ràng buộc(đỉnh, toàn cục, [], bộ đếm);
+        lặp(i = 0; i < máy ảo lấy độ dài(các hàm); i++) {
+            mục = các hàm[i];
+            cục bộ = [];
+            các mã định danh = [];
+            nhận ngầm = [];
+            nhận các mã định danh = [];
+            nếu (lấy từ điển(mục, "phương thức", sai)) {
+                lệnh nhận = mục["lệnh"];
+                lặp(k = 0; k < 2; k++) {
+                    tên nhận = "mình";
+                    nếu (k == 1) { tên nhận = "gốc"; };
+                    dùng = mình.có dùng receiver(lệnh nhận, tên nhận);
+                    nếu (dùng) {
+                        máy ảo thêm cuối danh sách(nhận ngầm, tên nhận);
+                        máy ảo thêm cuối danh sách(nhận các mã định danh, mình.biên dịch IR khai ràng buộc(cục bộ, tên nhận, bộ đếm));
+                    };
+                };
+            };
+            tham số = mục["tham số"];
+            lặp(j = 0; j < máy ảo lấy độ dài(tham số); j++) {
+                máy ảo thêm cuối danh sách(các mã định danh, mình.biên dịch IR khai ràng buộc(cục bộ, tham số[j], bộ đếm));
+            };
+            lệnh = mục["lệnh"];
+            nếu (có khóa(mục, "mặc định IR")) {
+                mình.biên dịch IR tập hợp ràng buộc(mục["mặc định IR"], cục bộ, toàn cục, bộ đếm);
+                mình.biên dịch IR gắn ràng buộc(mục["mặc định IR"], cục bộ, toàn cục, bộ đếm, []);
+            };
+            mình.biên dịch IR tập hợp ràng buộc(lệnh, cục bộ, toàn cục, bộ đếm);
+            mình.biên dịch IR gắn ràng buộc(lệnh, cục bộ, toàn cục, bộ đếm, []);
+            mục["tham số symbol"] = các mã định danh;
+            mục["nhận ngầm"] = nhận ngầm;
+            mục["nhận symbol"] = nhận các mã định danh;
+            các hàm[i] = mục;
+        };
+        mình.biên dịch IR gắn ràng buộc(đỉnh, toàn cục, [], bộ đếm, []);
+    };
+
+    // C++ codegen.cpp::isStaticCollectionLiteralValue chỉ nhận hằng và
+    // collection tĩnh lồng nhau; tên và phép tính luôn là biểu thức động.
+    hàm riêng tư biên dịch IR tập hợp tĩnh(nút) {
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "hằng") { trả về đúng; };
+        nếu (loại == "danh sách") {
+            phần tử = lấy từ điển(nút, "phần tử", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(phần tử); i++) {
+                nếu (!mình.biên dịch IR tập hợp tĩnh(phần tử[i])) { trả về sai; };
+            };
+            trả về đúng;
+        };
+        nếu (loại == "từ điển") {
+            mục = lấy từ điển(nút, "mục", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(mục); i++) {
+                nếu (!mình.biên dịch IR tập hợp tĩnh(mục[i]["giá trị"])) { trả về sai; };
+            };
+            trả về đúng;
+        };
+        trả về sai;
+    };
+
+    // Chỉ nhận hằng nguyên thập phân nhỏ, không bỏ qua lỗi literal lớn.
+    hàm riêng tư IR hằng nguyên nhỏ(nút) {
+        nếu (lấy từ điển(nút, "loại", "") != "hằng") { trả về rỗng; };
+        nếu (lấy từ điển(nút, "kiểu", "") != "số nguyên") { trả về rỗng; };
+        văn bản = nút["giá trị"];
+        n = máy ảo lấy độ dài(văn bản);
+        nếu (n < 1 || n > 5) { trả về rỗng; };
+        lặp(i = 0; i < n; i++) {
+            c = mã điểm unicode(văn bản[i]);
+            nếu (c < 48 || c > 57) { trả về rỗng; };
+        };
+        giá trị = thành số nguyên(văn bản);
+        nếu (giá trị > 32767) { trả về rỗng; };
+        trả về giá trị;
+    };
+
+    // Gấp biểu thức thuần trong miền nhỏ để không thay đổi kiểu hay overflow.
+    // Giới hạn độ sâu để chi phí thử tối ưu tuyến tính theo kích thước AST.
+    hàm riêng tư IR gấp số nguyên(nút, sâu) {
+        nếu (sâu == 0) { trả về rỗng; };
+        nếu (lấy từ điển(nút, "loại", "") != "hai ngôi") {
+            trả về mình.IR hằng nguyên nhỏ(nút);
+        };
+        toán tử = nút["toán tử"];
+        nếu (toán tử != "+" && toán tử != "-" && toán tử != "*") { trả về rỗng; };
+        a = mình.IR gấp số nguyên(nút["trái"], sâu - 1);
+        nếu (a == rỗng) { trả về rỗng; };
+        b = mình.IR gấp số nguyên(nút["phải"], sâu - 1);
+        nếu (b == rỗng) { trả về rỗng; };
+        kết quả = a + b;
+        nếu (toán tử == "-") { kết quả = a - b; };
+        nếu (toán tử == "*") { kết quả = a * b; };
+        nếu (kết quả < -32767 || kết quả > 32767) { trả về rỗng; };
+        trả về kết quả;
+    };
+
+    // Danh sách literal không thoát khỏi phép đọc chỉ số này. Chỉ bỏ
+    // những toán hạng không được chọn nếu chúng là hằng nguyên hợp lệ.
+    // Toán hạng động được chọn vẫn chạy đúng một lần, giữ nguyên tham chiếu.
+    hàm riêng tư IR thay vô hướng chỉ số(nút) {
+        đối tượng = nút["đối tượng"];
+        nếu (lấy từ điển(đối tượng, "loại", "") != "danh sách") { trả về rỗng; };
+        chỉ số = mình.IR hằng nguyên nhỏ(nút["chỉ số"]);
+        nếu (chỉ số == rỗng) { trả về rỗng; };
+        phần tử = đối tượng["phần tử"];
+        n = máy ảo lấy độ dài(phần tử);
+        nếu (chỉ số >= n) { trả về rỗng; };
+        lặp(i = 0; i < n; i++) {
+            nếu (i != chỉ số && mình.IR hằng nguyên nhỏ(phần tử[i]) == rỗng) { trả về rỗng; };
+        };
+        // Literal tĩnh dùng bộ giải mã riêng; chỉ thay hằng nhỏ đã được
+        // xác minh tương đương. Danh sách động hạ trực tiếp biểu thức con.
+        nếu (mình.biên dịch IR tập hợp tĩnh(đối tượng) && mình.IR hằng nguyên nhỏ(phần tử[chỉ số]) == rỗng) { trả về rỗng; };
+        trả về phần tử[chỉ số];
+    };
+
+    // Record element boundaries for scalar replacement at emission time.
+    hàm riêng tư IR hạ danh sách chiếu(nút, lệnh) {
+        độ dài phần tử = [];
+        phần tử = nút["phần tử"];
+        lặp(i = 0; i < máy ảo lấy độ dài(phần tử); i++) {
+            đầu phần tử = máy ảo lấy độ dài(lệnh);
+            mình.biên dịch IR biểu thức(phần tử[i], lệnh);
+            n = máy ảo lấy độ dài(lệnh) - đầu phần tử;
+            nếu (n == 1 && mình.IR hằng nguyên nhỏ(phần tử[i]) != rỗng) { n = -1; };
+            máy ảo thêm cuối danh sách(độ dài phần tử, n);
+        };
+        mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "danh sách động", máy ảo lấy độ dài(phần tử));
+        trả về độ dài phần tử;
+    };
+
+    hàm riêng tư biên dịch IR biểu thức(nút, lệnh) {
+        nếu (nút == rỗng) { ném "biên dịch IR: thiếu biểu thức"; };
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (mình.tối ưu IR) {
+            nếu (loại == "hai ngôi") {
+                hằng = mình.IR gấp số nguyên(nút, 8);
+                nếu (hằng != rỗng) {
+                    mình.biên dịch IR lệnh có vị trí(lệnh, "số nguyên", thành chuỗi(hằng), nút);
+                    trả về đúng;
+                };
+            } hoặc nếu (loại == "chỉ số") {
+                hằng = mình.IR thay vô hướng chỉ số(nút);
+                nếu (hằng != rỗng) {
+                    mình.biên dịch IR biểu thức(hằng, lệnh);
+                    trả về đúng;
+                };
+            };
+        };
+        nếu (loại == "hàm ẩn danh") {
+            thân = [];
+            câu = nút["thân"]["câu lệnh"];
+            lặp(i = 0; i < máy ảo lấy độ dài(câu); i++) { mình.biên dịch IR câu lệnh(câu[i], thân); };
+            mặc định IR = [];
+            mặc định = nút["mặc định tham số"];
+            tối ưu trước = mình.tối ưu IR;
+            mình.tối ưu IR = sai;
+            lặp(i = 0; i < máy ảo lấy độ dài(mặc định); i++) {
+                nếu (mặc định[i] != rỗng) { mình.biên dịch IR biểu thức(mặc định[i], mặc định IR); };
+            };
+            mình.tối ưu IR = tối ưu trước;
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "hàm ẩn danh",
+                {"tham số": nút["tham số"], "mặc định tham số": mặc định,
+                 "mặc định IR": mặc định IR, "lệnh": thân});
+            nếu (mình.giữ nguồn) { mình.IR giữ nguồn(lệnh[máy ảo lấy độ dài(lệnh) - 1]["giá trị"], nút); };
+            trả về đúng;
+        };
+        nếu (loại == "hằng") {
+            kiểu = lấy từ điển(nút, "kiểu", "");
+            giá trị = lấy từ điển(nút, "giá trị", "");
+            nếu (kiểu == "số nguyên") {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số nguyên", giá trị);
+            } hoặc {
+                nếu (kiểu == "số thực") {
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số thực", giá trị);
+                } hoặc {
+                    nếu (kiểu == "chuỗi") {
+                        mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "chuỗi", giá trị);
+                    } hoặc {
+                        nếu (giá trị == "đúng" || giá trị == "sai" ||
+                            giá trị == "rỗng") {
+                            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, giá trị, "");
+                        } hoặc {
+                            ném "biên dịch IR: hằng chưa hỗ trợ '" + giá trị + "'";
+                        };
+                    };
+                };
+            };
+            trả về đúng;
+        };
+        nếu (loại == "tên") {
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "đọc tên", lấy từ điển(nút, "giá trị", ""));
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, nút); };
+            trả về đúng;
+        };
+        nếu (loại == "thành viên") {
+            thành viên = mình.biên dịch IR lấy thành viên(nút);
+            nếu (lấy từ điển(thành viên, "tạm", sai)) {
+                mình.biên dịch IR biểu thức(thành viên["biểu thức nhận"], lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "đọc thành viên", thành viên);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, nút); };
+            trả về đúng;
+        };
+        nếu (loại == "danh sách") {
+            nếu (mình.biên dịch IR tập hợp tĩnh(nút)) {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "danh sách tĩnh", nút);
+                trả về đúng;
+            };
+            phần tử = lấy từ điển(nút, "phần tử", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(phần tử); i++) {
+                mình.biên dịch IR biểu thức(phần tử[i], lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "danh sách động", máy ảo lấy độ dài(phần tử));
+            trả về đúng;
+        };
+        nếu (loại == "từ điển") {
+            nếu (mình.biên dịch IR tập hợp tĩnh(nút)) {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "từ điển tĩnh", nút);
+                trả về đúng;
+            };
+            mục = lấy từ điển(nút, "mục", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(mục); i++) {
+                // C++ nạp key của map như chuỗi hằng, không đọc biến tên key.
+                khóa = mục[i]["khóa"];
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "khóa từ điển", khóa);
+                mình.biên dịch IR biểu thức(mục[i]["giá trị"], lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "từ điển động", máy ảo lấy độ dài(mục));
+            trả về đúng;
+        };
+        nếu (loại == "gọi") {
+            đích = lấy từ điển(nút, "hàm", rỗng);
+            kiểu đích = lấy từ điển(đích, "loại", "");
+            nếu (kiểu đích != "tên" && kiểu đích != "thành viên") {
+                đối số = lấy từ điển(nút, "đối số", []);
+                lặp(i = 0; i < máy ảo lấy độ dài(đối số); i++) { mình.biên dịch IR biểu thức(đối số[i], lệnh); };
+                mình.biên dịch IR biểu thức(đích, lệnh);
+                mình.biên dịch IR lệnh có vị trí(lệnh, "gọi giá trị", máy ảo lấy độ dài(đối số), nút);
+                trả về đúng;
+            };
+            thành viên = mình.biên dịch IR lấy thành viên(đích);
+            nếu (thành viên != rỗng) {
+                nếu (lấy từ điển(thành viên, "tạm", sai)) {
+                    mình.biên dịch IR biểu thức(thành viên["biểu thức nhận"], lệnh);
+                };
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu gọi thành viên", thành viên);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, đích); };
+            };
+            đối số = lấy từ điển(nút, "đối số", []);
+            đầu đối số = máy ảo lấy độ dài(lệnh);
+            độ dài phần tử = rỗng;
+            chiếu được = sai;
+            nếu (mình.tối ưu IR && thành viên == rỗng && máy ảo lấy độ dài(đối số) == 1) {
+                nếu (lấy từ điển(đối số[0], "loại", "") == "danh sách") {
+                    chiếu được = !mình.biên dịch IR tập hợp tĩnh(đối số[0]);
+                };
+            };
+            nếu (chiếu được) {
+                độ dài phần tử = mình.IR hạ danh sách chiếu(đối số[0], lệnh);
+            } hoặc {
+                lặp(i = 0; i < máy ảo lấy độ dài(đối số); i++) {
+                    mình.biên dịch IR biểu thức(đối số[i], lệnh);
+                };
+            };
+            nếu (thành viên != rỗng) {
+                thành viên["số đối số"] = máy ảo lấy độ dài(đối số);
+                mình.biên dịch IR lệnh có vị trí(lệnh, "gọi thành viên", thành viên, nút);
+                trả về đúng;
+            };
+            mã gọi = "gọi tên";
+            nếu (lấy từ điển(nút, "tường minh", sai)) { mã gọi = "gọi tường minh"; };
+            mình.biên dịch IR lệnh có vị trí(lệnh, mã gọi, {"tên": đích["giá trị"],
+                                             "số đối số": máy ảo lấy độ dài(đối số)}, nút);
+            nếu (độ dài phần tử != rỗng) {
+                cuối đối số = máy ảo lấy độ dài(lệnh) - 1;
+                lệnh[cuối đối số]["chiếu danh sách tạm"] =
+                    [cuối đối số - đầu đối số, độ dài phần tử];
+            };
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, đích); };
+            trả về đúng;
+        };
+        nếu (loại == "một ngôi") {
+            toán tử = lấy từ điển(nút, "toán tử", "");
+            toán hạng = lấy từ điển(nút, "toán hạng", rỗng);
+            nếu (toán tử == "-" && lấy từ điển(toán hạng, "loại", "") == "hằng" &&
+                lấy từ điển(toán hạng, "kiểu", "") == "số nguyên") {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số nguyên", "-" + lấy từ điển(toán hạng, "giá trị", "0"));
+                trả về đúng;
+            };
+            nếu (toán tử == "-") {
+                nếu (lấy từ điển(toán hạng, "loại", "") == "hằng" &&
+                    lấy từ điển(toán hạng, "kiểu", "") == "số thực") {
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số thực", "-" + toán hạng["giá trị"]);
+                } hoặc {
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số nguyên", "0");
+                    mình.biên dịch IR biểu thức(toán hạng, lệnh);
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "toán tử", "-");
+                };
+                trả về đúng;
+            };
+            nếu (toán tử == "+") {
+                mình.biên dịch IR biểu thức(toán hạng, lệnh);
+                trả về đúng;
+            };
+            nếu (toán tử == "~") {
+                mình.biên dịch IR biểu thức(toán hạng, lệnh);
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số nguyên", "-1");
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "toán tử", "^");
+                trả về đúng;
+            };
+            nếu (toán tử != "!") {
+                ném "biên dịch IR: toán tử một ngôi chưa hỗ trợ '" + toán tử + "'";
+            };
+            mình.biên dịch IR biểu thức(toán hạng, lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "phủ định", "");
+            trả về đúng;
+        };
+        nếu (loại == "hai ngôi") {
+            toán tử = lấy từ điển(nút, "toán tử", "");
+            trái = lấy từ điển(nút, "trái", rỗng);
+            phải = lấy từ điển(nút, "phải", rỗng);
+            nếu (biên dịch biểu thức là phép gán(toán tử)) {
+                đích thành viên = mình.biên dịch IR lấy thành viên(trái);
+                nếu (đích thành viên != rỗng) {
+                    nếu (toán tử != "=") {
+                        đích thành viên["gán kết hợp"] = đúng;
+                    };
+                    nếu (lấy từ điển(đích thành viên, "tạm", sai)) {
+                        mình.biên dịch IR biểu thức(đích thành viên["biểu thức nhận"], lệnh);
+                    };
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "chuẩn bị gán thành viên", đích thành viên);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, trái); };
+                    mình.biên dịch IR biểu thức(phải, lệnh);
+                    nếu (toán tử != "=") {
+                        mình.biên dịch IR lệnh có vị trí(lệnh, "toán tử gán", toán tử, nút);
+                    };
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "gán thành viên", đích thành viên);
+                    trả về đúng;
+                };
+                nếu (lấy từ điển(trái, "loại", "") == "chỉ số") {
+                    mình.biên dịch IR biểu thức(trái["đối tượng"], lệnh);
+                    mình.biên dịch IR biểu thức(trái["chỉ số"], lệnh);
+                    nếu (toán tử != "=") {
+                        mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "chuẩn bị gán kết hợp chỉ số", "");
+                    };
+                    mình.biên dịch IR biểu thức(phải, lệnh);
+                    nếu (toán tử != "=") {
+                        mình.biên dịch IR lệnh có vị trí(lệnh, "toán tử gán", toán tử, nút);
+                    };
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "gán chỉ số", "");
+                    trả về đúng;
+                };
+                nếu (lấy từ điển(trái, "loại", "") != "tên") {
+                    ném "biên dịch IR: chỉ hỗ trợ gán vào tên";
+                };
+                tên = lấy từ điển(trái, "giá trị", "");
+                // Backend C++ đăng ký slot của đích trước khi đi qua vế phải.
+                // IR cần giữ thứ tự này dù việc đẩy ID biến diễn ra sau RHS.
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "chuẩn bị gán", tên);
+                nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, trái); };
+                nếu (toán tử != "=") {
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "đọc tên", tên);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, trái); };
+                };
+                mình.biên dịch IR biểu thức(phải, lệnh);
+                nếu (toán tử != "=") {
+                    // Theo direct IR C++, compound gán = đọc đích, tính nhị phân,
+                    // rồi phát OP_TEN_BIEN_ID + OP_GAN. Opcode 72..76 dành cho
+                    // ký hiệu toán tử, không dùng ở chuỗi bytecode này.
+                    mình.biên dịch IR lệnh có vị trí(lệnh, "toán tử gán", toán tử, nút);
+                };
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "gán tên", tên);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, trái); };
+                trả về đúng;
+            };
+            nếu (biên dịch biểu thức ưu tiên(toán tử) == 0) {
+                ném "biên dịch IR: phép hai ngôi chưa hỗ trợ '" + toán tử + "'";
+            };
+            mình.biên dịch IR biểu thức(trái, lệnh);
+            mình.biên dịch IR biểu thức(phải, lệnh);
+            mình.biên dịch IR lệnh có vị trí(lệnh, "toán tử", toán tử, nút);
+            trả về đúng;
+        };
+        nếu (loại == "chỉ số") {
+            đối tượng = lấy từ điển(nút, "đối tượng", rỗng);
+            biểu thức chỉ số = lấy từ điển(nút, "chỉ số", rỗng);
+            nếu (mình.tối ưu IR && lấy từ điển(đối tượng, "loại", "") == "danh sách") {
+                chỉ số = mình.IR hằng nguyên nhỏ(biểu thức chỉ số);
+                nếu (chỉ số != rỗng) {
+                    nếu (chỉ số < máy ảo lấy độ dài(đối tượng["phần tử"]) && !mình.biên dịch IR tập hợp tĩnh(đối tượng)) {
+                        đầu = máy ảo lấy độ dài(lệnh);
+                        độ dài phần tử = mình.IR hạ danh sách chiếu(đối tượng, lệnh);
+                        mình.biên dịch IR biểu thức(biểu thức chỉ số, lệnh);
+                        mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "đọc chỉ số", "");
+                        cuối = máy ảo lấy độ dài(lệnh) - 1;
+                        lệnh[cuối]["chiếu danh sách tạm"] = [cuối - đầu, độ dài phần tử, chỉ số];
+                        trả về đúng;
+                    };
+                };
+            };
+            mình.biên dịch IR biểu thức(đối tượng, lệnh);
+            mình.biên dịch IR biểu thức(biểu thức chỉ số, lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "đọc chỉ số", "");
+            trả về đúng;
+        };
+        nếu (loại == "cập nhật") {
+            đích = lấy từ điển(nút, "đối tượng", rỗng);
+            nếu (lấy từ điển(đích, "loại", "") != "tên") {
+                ném "biên dịch IR: chỉ hỗ trợ ++/-- trên tên";
+            };
+            toán tử = lấy từ điển(nút, "toán tử", "");
+            nếu (toán tử != "++" && toán tử != "--") {
+                ném "biên dịch IR: toán tử cập nhật chưa hỗ trợ";
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, toán tử, lấy từ điển(đích, "giá trị", ""));
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, đích); };
+            trả về đúng;
+        };
+        ném "biên dịch IR: biểu thức chưa hỗ trợ '" + loại + "'";
+    };
+
+    hàm riêng tư biên dịch IR câu lệnh(nút, lệnh) {
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "trống") { trả về đúng; };
+        nếu (loại == "khối") {
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "mở khối", "");
+            con = lấy từ điển(nút, "câu lệnh", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(con); i++) {
+                mình.biên dịch IR câu lệnh(con[i], lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "đóng khối", "");
+            trả về đúng;
+        };
+        nếu (loại == "biến") {
+            tên = lấy từ điển(nút, "tên", "");
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "khai báo", tên);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, nút); };
+            giá trị = lấy từ điển(nút, "giá trị", rỗng);
+            nếu (giá trị != rỗng) {
+                mình.biên dịch IR biểu thức(giá trị, lệnh);
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "gán tên", tên);
+                // Khởi tạo ngay trong khai báo là DeclareVariable của C++ IR,
+                // không phải StoreName cần khởi tạo lại trước thân hàm.
+                mục = lệnh[máy ảo lấy độ dài(lệnh) - 1];
+                mục["từ khai báo"] = đúng;
+                lệnh[máy ảo lấy độ dài(lệnh) - 1] = mục;
+            };
+            trả về đúng;
+        };
+        nếu (loại == "nếu") {
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu nếu", "");
+            mình.biên dịch IR biểu thức(lấy từ điển(nút, "điều kiện", rỗng), lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "nhảy nếu sai", "");
+            mình.biên dịch IR câu lệnh(lấy từ điển(nút, "thân", {}), lệnh);
+            nhánh khác = lấy từ điển(nút, "nhánh khác", rỗng);
+            nếu (nhánh khác != rỗng) {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu nhánh khác", "");
+                mình.biên dịch IR câu lệnh(nhánh khác, lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "kết thúc nếu", "");
+            trả về đúng;
+        };
+        nếu (loại == "lặp") {
+            vòng khi = lấy từ điển(nút, "dạng", "") == "khi";
+            nếu (vòng khi) {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu khi", "");
+            } hoặc {
+                bước khởi tạo = lấy từ điển(nút, "khởi tạo", rỗng);
+                đích = lấy từ điển(bước khởi tạo, "trái", rỗng);
+                nếu (lấy từ điển(bước khởi tạo, "loại", "") != "hai ngôi" ||
+                    lấy từ điển(bước khởi tạo, "toán tử", "") != "=" ||
+                    lấy từ điển(đích, "loại", "") != "tên") {
+                    ném "biên dịch IR: lặp yêu cầu khởi tạo dạng tên = giá trị";
+                };
+                nếu (lấy từ điển(nút, "điều kiện", rỗng) == rỗng ||
+                    lấy từ điển(nút, "cập nhật", rỗng) == rỗng) {
+                    ném "biên dịch IR: lặp yêu cầu điều kiện và cập nhật";
+                };
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu lặp", đích["giá trị"]);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, đích); };
+                mình.biên dịch IR biểu thức(bước khởi tạo, lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "vào lặp", "");
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "điều kiện lặp", "");
+            mình.biên dịch IR biểu thức(nút["điều kiện"], lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "nhảy nếu sai lặp", "");
+            mình.biên dịch IR câu lệnh(nút["thân"], lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "cập nhật lặp", "");
+            nếu (!vòng khi) { mình.biên dịch IR biểu thức(nút["cập nhật"], lệnh); };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "kết thúc lặp", "");
+            trả về đúng;
+        };
+        nếu (loại == "chọn") {
+            mình.biên dịch IR biểu thức(lấy từ điển(nút, "biểu thức", rỗng), lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu chọn", "");
+            nhánh = lấy từ điển(nút, "nhánh", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(nhánh); i++) {
+                mục = nhánh[i];
+                nếu (mục["loại"] == "ca") {
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "ca", mục["nhãn"]);
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, mục["nhãn"]); };
+                } hoặc {
+                    mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "mặc định", "");
+                };
+                mình.biên dịch IR câu lệnh(mục["thân"], lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "kết thúc chọn", "");
+            trả về đúng;
+        };
+        nếu (loại == "thoát") {
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "thoát", "");
+            trả về đúng;
+        };
+        nếu (loại == "bỏ qua") {
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bỏ qua", "");
+            trả về đúng;
+        };
+        nếu (loại == "thử") {
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt đầu thử", "");
+            mình.biên dịch IR câu lệnh(nút["thân"], lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "bắt lỗi", lấy từ điển(nút, "biến lỗi", ""));
+            nếu (mình.giữ nguồn) { mình.IR giữ tên cuối(lệnh, nút); };
+            mình.biên dịch IR câu lệnh(nút["bắt"], lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "kết thúc thử", "");
+            trả về đúng;
+        };
+        nếu (loại == "ném") {
+            giá trị = lấy từ điển(nút, "biểu thức", rỗng);
+            nếu (giá trị == rỗng) {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "chuỗi", "\"lỗi không xác định\"");
+            } hoặc {
+                mình.biên dịch IR biểu thức(giá trị, lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "ném", "");
+            trả về đúng;
+        };
+        nếu (loại == "in") {
+            mình.biên dịch IR biểu thức(lấy từ điển(nút, "biểu thức", rỗng), lệnh);
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "in", "");
+            trả về đúng;
+        };
+        nếu (loại == "biểu thức") {
+            mình.biên dịch IR biểu thức(lấy từ điển(nút, "biểu thức", rỗng), lệnh);
+            trả về đúng;
+        };
+        nếu (loại == "trả về") {
+            giá trị = lấy từ điển(nút, "biểu thức", rỗng);
+            nếu (giá trị == rỗng) {
+                mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "số nguyên", "0");
+            } hoặc {
+                mình.biên dịch IR biểu thức(giá trị, lệnh);
+            };
+            mình.biên dịch IR máy ảo thêm cuối danh sách(lệnh, "trả về", "");
+            trả về đúng;
+        };
+        ném "biên dịch IR: câu lệnh chưa hỗ trợ '" + loại + "'";
+    };
+
+    // Hạ AST đã được semantic kiểm tra. Module imports chỉ được bỏ qua ở
+    // nhánh emitter đa mô-đun sau khi graph đã giải tất cả dependencies.
+    hàm công khai biên dịch hạ IR từ cây thuần(cây, số mục bỏ qua nhập, đã kiểm tra ngữ nghĩa = sai, tối ưu = sai) {
+        // Bộ chọn nhập đã kiểm tra toàn bộ AST, kể cả các khai báo sẽ bị loại.
+        // Chỉ linker được truyền chứng nhận này; các lời gọi độc lập vẫn kiểm tra.
+        nếu (!số mục bỏ qua nhập) { biên dịch hạ hằng độc lập(cây); };
+        nếu (!đã kiểm tra ngữ nghĩa) { biên dịch kiểm tra ngữ nghĩa thuần(cây); };
+        mình.giữ nguồn = lấy từ điển(cây, "giữ nguồn", sai);
+        mình.tối ưu IR = tối ưu && !mình.giữ nguồn;
+        câu lệnh = lấy từ điển(cây, "câu lệnh", []);
+        đỉnh = [];
+        các hàm = [];
+        các lớp = [];
+        thư viện = {};
+        các ngoại = [];
+        // Predeclare mọi thư viện trước: semantic cho phép thứ tự nguồn bất kỳ.
+        lặp(i = 0; i < máy ảo lấy độ dài(câu lệnh); i++) {
+            mục = câu lệnh[i];
+            nếu (lấy từ điển(mục, "loại", "") == "ngoại thư viện") {
+                thư viện[mục["tên"]] = mục["đích"];
+            };
+        };
+        lặp(i = 0; i < máy ảo lấy độ dài(câu lệnh); i++) {
+            mục = câu lệnh[i];
+            nếu (lấy từ điển(mục, "loại", "") == "ngoại hàm") {
+                mình.biên dịch IR khai ngoại(mục, thư viện, các ngoại);
+            };
+        };
+        thứ tự = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(câu lệnh); i++) {
+            mục = câu lệnh[i];
+            nếu (lấy từ điển(mục, "loại", "") == "hàm") {
+                nội dung = [];
+                thân = lấy từ điển(mục, "thân", {});
+                phần thân = lấy từ điển(thân, "câu lệnh", []);
+                lặp(j = 0; j < máy ảo lấy độ dài(phần thân); j++) {
+                    mình.biên dịch IR câu lệnh(phần thân[j], nội dung);
+                };
+                máy ảo thêm cuối danh sách(các hàm, {"tên": lấy từ điển(mục, "tên", ""),
+                               "tham số": lấy từ điển(mục, "tham số", []),
+                               "mặc định tham số": lấy từ điển(mục, "mặc định tham số", []),
+                               "lệnh": nội dung});
+                nếu (mình.giữ nguồn) { mình.IR giữ nguồn(các hàm[máy ảo lấy độ dài(các hàm) - 1], mục); };
+                nếu (có khóa(mục, "nguồn phạm vi")) {
+                    mặc định IR = [];
+                    mặc định = mục["mặc định tham số"];
+                    lặp(j = 0; j < máy ảo lấy độ dài(mặc định); j++) {
+                        nếu (mặc định[j] != rỗng) { mình.biên dịch IR biểu thức(mặc định[j], mặc định IR); };
+                    };
+                    các hàm[máy ảo lấy độ dài(các hàm) - 1]["mặc định IR"] = mặc định IR;
+                };
+                máy ảo thêm cuối danh sách(thứ tự, {"loại": "hàm", "chỉ số": máy ảo lấy độ dài(các hàm) - 1});
+            } hoặc {
+                nếu (lấy từ điển(mục, "loại", "") == "lớp") {
+                    máy ảo thêm cuối danh sách(các lớp, {"tên": mục["tên"],
+                                    "lớp cha": lấy từ điển(mục, "lớp cha", ""),
+                                    "phương thức": [],
+                                    "cây phương thức": lấy từ điển(mục, "phương thức", [])});
+                    máy ảo thêm cuối danh sách(thứ tự, {"loại": "lớp", "chỉ số": máy ảo lấy độ dài(các lớp) - 1});
+                    bỏ qua;
+                };
+                nếu (lấy từ điển(mục, "loại", "") == "giao diện") { bỏ qua; };
+                nếu (lấy từ điển(mục, "loại", "") == "ngoại thư viện" ||
+                    lấy từ điển(mục, "loại", "") == "ngoại hàm") { bỏ qua; };
+                nếu (lấy từ điển(mục, "loại", "") == "nhập" && số mục bỏ qua nhập) {
+                    // Bước phát mã cần biết đúng vị trí import trong nguồn.
+                    mục nhập IR = {"loại": "nhập", "đích": mục["đích"],
+                        "bí danh": lấy từ điển(mục, "bí danh", ""),
+                        "tái xuất": lấy từ điển(mục, "tái xuất", sai)};
+                    nếu (máy ảo có khóa từ điển(mục, "tên nhập")) { mục nhập IR["tên nhập"] = mục["tên nhập"]; };
+                    máy ảo thêm cuối danh sách(thứ tự, mục nhập IR);
+                    bỏ qua;
+                };
+                bắt đầu = máy ảo lấy độ dài(đỉnh);
+                mình.biên dịch IR câu lệnh(mục, đỉnh);
+                máy ảo thêm cuối danh sách(thứ tự, {"loại": "lệnh", "bắt đầu": bắt đầu,
+                              "kết thúc": máy ảo lấy độ dài(đỉnh)});
+            };
+        };
+        // Các phương thức được hạ sau mọi hàm global, vì C++ predeclare
+        // function ID cho hàm global trước rồi mới cấp ID khi phát lớp.
+        lặp(i = 0; i < máy ảo lấy độ dài(các lớp); i++) {
+            kiểu lớp biểu diễn trung gian = các lớp[i];
+            phương thức = kiểu lớp biểu diễn trung gian["cây phương thức"];
+            lặp(j = 0; j < máy ảo lấy độ dài(phương thức); j++) {
+                khai = phương thức[j];
+                thân = [];
+                câu = lấy từ điển(lấy từ điển(khai, "thân", {}), "câu lệnh", []);
+                lặp(k = 0; k < máy ảo lấy độ dài(câu); k++) {
+                    mình.biên dịch IR câu lệnh(câu[k], thân);
+                };
+                máy ảo thêm cuối danh sách(các hàm, {"tên": kiểu lớp biểu diễn trung gian["tên"] + "." + khai["tên"],
+                               "tên ngắn": khai["tên"],
+                               "phương thức": đúng,
+                               "phạm vi": lấy từ điển(khai, "phạm vi", ""),
+                               "tham số": lấy từ điển(khai, "tham số", []),
+                               "mặc định tham số": lấy từ điển(khai, "mặc định tham số", []),
+                               "lệnh": thân});
+                nếu (mình.giữ nguồn) { mình.IR giữ nguồn(các hàm[máy ảo lấy độ dài(các hàm) - 1], khai); };
+                nếu (có khóa(khai, "nguồn phạm vi")) {
+                    mặc định IR = [];
+                    mặc định = khai["mặc định tham số"];
+                    lặp(k = 0; k < máy ảo lấy độ dài(mặc định); k++) {
+                        nếu (mặc định[k] != rỗng) { mình.biên dịch IR biểu thức(mặc định[k], mặc định IR); };
+                    };
+                    các hàm[máy ảo lấy độ dài(các hàm) - 1]["mặc định IR"] = mặc định IR;
+                };
+                máy ảo thêm cuối danh sách(kiểu lớp biểu diễn trung gian["phương thức"], máy ảo lấy độ dài(các hàm) - 1);
+            };
+            kiểu lớp biểu diễn trung gian["cây phương thức"] = [];
+            các lớp[i] = kiểu lớp biểu diễn trung gian;
+        };
+        mình.biên dịch IR phân giải ràng buộc(đỉnh, các hàm);
+        trả về {"loại": "chương trình IR", "lệnh": đỉnh, "hàm": các hàm,
+                "lớp": các lớp,
+                "ngoại": các ngoại,
+                "thứ tự": thứ tự};
+    };
+
+    // Đường đơn vị giữ nguyên hành vi: import chưa giải phải báo lỗi ở IR.
+    hàm công khai biên dịch hạ IR thuần(mã nguồn) {
+        trả về mình.biên dịch hạ IR từ cây thuần(
+            biên dịch phân tích chương trình thuần(mã nguồn), sai);
+    };
+};
+
+
+hàm công khai biên dịch IR tách thành viên(tên) {
+    bộ chuyển tiếp = Bộ Hạ IR();
+    trả về bộ chuyển tiếp.biên dịch IR tách thành viên(tên);
+};
+
+hàm công khai biên dịch hạ IR từ cây thuần(cây, số mục bỏ qua nhập, đã kiểm tra ngữ nghĩa = sai, tối ưu = sai) {
+    bộ chuyển tiếp = Bộ Hạ IR();
+    trả về bộ chuyển tiếp.biên dịch hạ IR từ cây thuần(cây, số mục bỏ qua nhập, đã kiểm tra ngữ nghĩa, tối ưu);
+};
+
+hàm công khai biên dịch hạ IR thuần(mã nguồn) {
+    bộ chuyển tiếp = Bộ Hạ IR();
+    trả về bộ chuyển tiếp.biên dịch hạ IR thuần(mã nguồn);
+};

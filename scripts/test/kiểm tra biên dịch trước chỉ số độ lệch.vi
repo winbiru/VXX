@@ -1,0 +1,26 @@
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.dữ liệu.json.json.*;
+hàm lấy phần tử(a, i) { trả về a[i + 1]; };
+hàm gán phần tử(a, i) { v = a[i + 1]; trả về v; };
+hàm so sánh chỉ số độ lệch(a, i) { nếu (a[i + 1] <= 66) { trả về 1; }; trả về 0; };
+hàm bằng số(a, i) { nếu (a[i + 1] == 66) { trả về 1; }; trả về 0; };
+hàm gán lại phần tử(a, i) { i = a[i + 1]; trả về i; };
+hàm gán giá trị nguồn(a, i) { a = a[i + 1]; trả về a; };
+hàm chính() {
+    v = máy ảo xem byte chuỗi("ABC");
+    nếu (lấy phần tử(v, 0) != 66 || gán phần tử(v, 1) != 67 || so sánh chỉ số độ lệch(v, 0) != 1 || so sánh chỉ số độ lệch(v, 1) != 0 || bằng số(v, 0) != 1 || bằng số(v, 1) != 0) { ném "view"; };
+    nếu (gán lại phần tử(v, 0) != 66 || gán giá trị nguồn(v, 1) != 67) { ném "alias"; };
+    a = [0,66,67];
+    nếu (lấy phần tử(a,0) != 66 || gán phần tử(a,1) != 67 || so sánh chỉ số độ lệch(a,0) != 1 || so sánh chỉ số độ lệch(a,1) != 0) { ném "list"; };
+    b = bộ([0,66,67]);
+    nếu (gán phần tử(b,0) != 66 || so sánh chỉ số độ lệch(b,1) != 0) { ném "tuple"; };
+    nếu (lấy phần tử("a𠮷b",0) != "𠮷" || gán phần tử("a𠮷b",1) != "b" || bằng số("a𠮷b",0) != 0) { ném "string"; };
+    m = json phân tích("{\"1\":66,\"x1\":67,\"-2147483648\":68}");
+    nếu (gán phần tử(m,0) != 66 || lấy phần tử(m,"x") != 67 || so sánh chỉ số độ lệch(m,"x") != 0 || gán phần tử(m,2147483647) != 68) { ném "map"; };
+    nếu (gán phần tử([0,66.0],0) != 66.0 || so sánh chỉ số độ lệch([0,66.0],0) != 1 || so sánh chỉ số độ lệch([0,67.5],0) != 0) { ném "real value"; };
+    lặp(i = 0; i < 1024; i++) {
+        v = máy ảo xem byte chuỗi("ABC" + thành chuỗi(i));
+        nếu (lấy phần tử(v,0) != 66 || gán phần tử(v,1) != 67 || so sánh chỉ số độ lệch(v,0) != 1) { ném "GC"; };
+    };
+    in "index offset: PASS";
+};

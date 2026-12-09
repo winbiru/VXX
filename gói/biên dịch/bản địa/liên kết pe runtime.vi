@@ -1,0 +1,724 @@
+// PE32+ AMD64 linking with the preassembled Windows boundary or extended
+// COFF sections. The image is fixed-base, NX and has no RWX sections.
+hàm pe rt tên(kho, mục, chuỗi) {
+    biến tại = mục;
+    biến cuối = mục + 8;
+    nếu (byte đọc số nguyên ba mươi hai bit(kho, mục) == 0) {
+        biến chỉ mục = byte đọc số nguyên ba mươi hai bit(kho, mục + 4);
+        nếu (chỉ mục < 4 || chỉ mục >= byte dài(kho) - chuỗi) { trả về -1; };
+        tại = chuỗi + chỉ mục;
+        cuối = byte dài(kho);
+    };
+    nếu (tại < 0 || tại >= byte dài(kho)) { trả về -1; };
+    biến n = 0;
+    khi (tại + n < cuối && byte lấy(kho, tại + n) != 0 && n < 1024) { n = n + 1; };
+    nếu (n == 0 || n == 1024 || (cuối > mục + 8 && tại + n == cuối)) { trả về -1; };
+    trả về byte cắt(kho, tại, n);
+};
+
+// Per-input-section metadata, separate from the mapped offsets and sizes.
+hàm pe rt phần trường(phần, trường) {
+    trả về máy đọc số nguyên ba mươi hai bit(67203000 + phần * 32 + trường);
+};
+
+hàm pe rt tìm(kho, sym, ns, str, tên) {
+    biến chung = -1;
+    biến dài = 0;
+    lặp (i = 0; i < ns; i++) {
+        biến q = sym + i * 18;
+        biến phần = coff phần ký hiệu(kho, q);
+        biến kích cỡ = byte đọc số nguyên ba mươi hai bit(kho, q + 8);
+        biến ngoài = byte lấy(kho, q + 16) == 2;
+        nếu (ngoài && kho == máy đọc số nguyên ba mươi hai bit(67202996) && phần >= 1 && phần <= 64 && pe rt phần trường(phần - 1, 16) != phần - 1) { ngoài = sai; };
+        nếu (ngoài && (phần == 65535 || (phần > 0 && phần <= 64) || (phần == 0 && kích cỡ > dài))) {
+            biến so = pe rt tên(kho, q, str);
+            biến bằng = 0;
+            nếu (so > 0) { bằng = byte bằng(so, tên); byte hủy(so); };
+            nếu (bằng == 1) {
+                nếu (phần != 0) { trả về i; };
+                chung = i;
+                dài = kích cỡ;
+            };
+        };
+        i = i + byte lấy(kho, q + 17);
+    };
+    trả về chung;
+};
+
+hàm pe rt tìm alias(kho, sym, ns, str, tên) {
+    lặp (i = 0; i < ns; i++) {
+        biến q = sym + i * 18;
+        nếu (byte lấy(kho, q + 16) == 105) {
+            biến so = pe rt tên(kho, q, str);
+            biến bằng = 0;
+            nếu (so > 0) { bằng = byte bằng(so, tên); byte hủy(so); };
+            nếu (bằng == 1) { trả về i; };
+        };
+        i = i + byte lấy(kho, q + 17);
+    };
+    trả về -1;
+};
+
+hàm pe rt thư viện(tên) {
+    biến khóa = "|"; byte nối(khóa, tên); byte thêm(khóa, 124);
+    biến kết quả = -1;
+    biến danh sách = "|VirtualAlloc|VirtualFree|GetFileSizeEx|CreateFileMappingW|MapViewOfFile|UnmapViewOfFile|TlsAlloc|TlsFree|TlsGetValue|TlsSetValue|VirtualProtect|FlushInstructionCache|MultiByteToWideChar|WideCharToMultiByte|MoveFileExW|GetFileInformationByHandle|CreateFileW|CloseHandle|LockFileEx|CreateHardLinkW|ReOpenFile|SetFilePointerEx|WriteFile|FlushFileBuffers|WaitForSingleObject|GetLastError|SetLastError|GetEnvironmentVariableW|GetModuleFileNameW|GetCommandLineW|LocalFree|";
+    nếu (byte tìm(danh sách, khóa) >= 0) { kết quả = 1; };
+    byte hủy(danh sách);
+    danh sách = "|_read|_write|_wopen|_close|_errno|_wunlink|_wmkdir|_waccess|_wmktemp_s|_get_osfhandle|_lseeki64|_wgetcwd|realloc|calloc|malloc|free|_beginthreadex|_wspawnvp|_cwait|atexit|";
+    nếu (byte tìm(danh sách, khóa) >= 0) { kết quả = 2; };
+    byte hủy(danh sách);
+    danh sách = "|CommandLineToArgvW|";
+    nếu (byte tìm(danh sách, khóa) >= 0) { kết quả = 3; };
+    byte hủy(danh sách);
+    danh sách = "|BCryptOpenAlgorithmProvider|BCryptCreateHash|BCryptCloseAlgorithmProvider|BCryptHashData|BCryptFinishHash|BCryptDestroyHash|";
+    nếu (byte tìm(danh sách, khóa) >= 0) { kết quả = 4; };
+    byte hủy(danh sách); byte hủy(khóa);
+    trả về kết quả;
+};
+
+hàm pe rt phần(đích, tên, dài, rva, thô, off, cờ) {
+    nếu (đối tượng tên định danh(đích, tên, 8) != 0) { trả về -1; };
+    đối tượng i32(đích, dài); đối tượng i32(đích, rva); đối tượng i32(đích, thô); đối tượng i32(đích, off);
+    đối tượng i32(đích, 0); đối tượng i32(đích, 0); đối tượng i32(đích, 0);
+    trả về đối tượng i32(đích, cờ);
+};
+
+// The runtime boundary contributes external definitions before alias fallback.
+hàm pe rt giải alias(coff, osym, ons, ostr, runtime, sym, ns, str, mục, chuẩn bị) {
+    lặp (bước = 0; bước < ons; bước++) {
+        biến q = osym + mục * 18;
+        nếu (byte lấy(coff, q + 12) == 1) { trả về 4096 + byte đọc số nguyên ba mươi hai bit(coff, q + 8); };
+        biến tên = pe rt tên(coff, q, ostr);
+        nếu (tên <= 0) { trả về -1; };
+        biến trong = pe rt tìm(coff, osym, ons, ostr, tên);
+        biến ngoài = pe rt tìm(runtime, sym, ns, str, tên);
+        nếu (trong < 0 && ngoài < 0 && byte lấy(coff, q + 16) == 2) {
+            ngoài = pe rt tìm alias(runtime, sym, ns, str, tên);
+            nếu (ngoài >= 0 && chuẩn bị == 1) {
+                máy ghi số nguyên ba mươi hai bit(67230000 + ngoài * 4, 1);
+            };
+        };
+        byte hủy(tên);
+        nếu (trong >= 0) { trả về 4096 + byte đọc số nguyên ba mươi hai bit(coff, osym + trong * 18 + 8); };
+        nếu (ngoài >= 0) {
+            nếu (chuẩn bị == 1) { trả về 0; };
+            trả về máy đọc số nguyên ba mươi hai bit(67210000 + ngoài * 4);
+        };
+        nếu (byte lấy(coff, q + 16) != 105) { trả về -1; };
+        mục = byte đọc số nguyên ba mươi hai bit(coff, q + 18);
+    };
+    trả về -1;
+};
+
+// Resolve a runtime reference before allocating import stubs. Negative
+// indices below -1 identify definitions in the program object.
+hàm pe rt đích tham chiếu(coff, osym, ons, ostr, runtime, sym, ns, str, mục) {
+    lặp (bước = 0; bước < ns; bước++) {
+        biến q = sym + mục * 18;
+        biến phần = coff phần ký hiệu(runtime, q);
+        nếu (phần == 65535 || (phần >= 1 && phần <= 64 && pe rt phần trường(phần - 1, 16) == phần - 1)) { trả về mục; };
+        biến lớp = byte lấy(runtime, q + 16);
+        nếu ((lớp != 2 && lớp != 105) || (lớp == 2 && byte lấy(runtime, q + 17) != 0)) { trả về -1; };
+        biến tên = pe rt tên(runtime, q, str);
+        nếu (tên <= 0) { trả về -1; };
+        biến trong = pe rt tìm(coff, osym, ons, ostr, tên);
+        biến ngoài = pe rt tìm(runtime, sym, ns, str, tên);
+        byte hủy(tên);
+        nếu (trong >= 0) { trả về -2 - trong; };
+        nếu (ngoài >= 0) { trả về ngoài; };
+        nếu (byte lấy(runtime, q + 16) != 105) {
+            nếu (phần != 0 || byte đọc số nguyên ba mươi hai bit(runtime, q + 8) != 0) { trả về -1; };
+            trả về mục;
+        };
+        mục = byte đọc số nguyên ba mươi hai bit(runtime, q + 18);
+    };
+    trả về -1;
+};
+
+hàm pe rt tên bắt đầu(kho, tại, tên) {
+    biến dài = byte dài(tên);
+    biến đạt = 1;
+    lặp (i = 0; i < dài; i++) {
+        nếu (byte lấy(kho, tại + i) != byte lấy(tên, i)) { đạt = 0; thoát; };
+    };
+    byte hủy(tên);
+    trả về đạt;
+};
+
+hàm pe rt so tên phần(kho, trái, phải, cuối phần) {
+    biến dài trái = byte dài(kho) - trái;
+    biến dài phải = byte dài(kho) - phải;
+    nếu (trái < cuối phần) { dài trái = 8; };
+    nếu (phải < cuối phần) { dài phải = 8; };
+    lặp (i = 0; i < dài trái || i < dài phải; i++) {
+        biến a = 0; biến b = 0;
+        nếu (i < dài trái) { a = byte lấy(kho, trái + i); };
+        nếu (i < dài phải) { b = byte lấy(kho, phải + i); };
+        nếu (a != b) { trả về a - b; };
+        nếu (a == 0) { trả về 0; };
+    };
+    trả về 0;
+};
+
+// Map each COMDAT to its selected section, keeping associated sections
+// only with their original parent. Removed debug sections map to -1.
+hàm pe rt chọn phần(kho, sym, ns, str, số) {
+    lặp (i = 0; i < số; i++) {
+        biến h = 20 + i * 40;
+        biến tại = 67203000 + i * 32;
+        biến cờ = byte đọc số nguyên ba mươi hai bit(kho, h + 36);
+        biến căn mã = byte lấy(kho, h + 38) / 16;
+        biến căn = 1;
+        lặp (j = 1; j < căn mã; j++) { căn = căn * 2; };
+        nếu (căn mã > 13 || byte lấy(kho, h + 38) % 16 != 0 || (byte lấy(kho, h + 39) % 2 != 0)) { trả về -1; };
+        biến đặc tính = cờ - căn mã * 1048576;
+        biến comdat = byte lấy(kho, h + 37) % 32 >= 16;
+        nếu (comdat) { đặc tính = đặc tính - 4096; };
+        biến tên = coff phần tên vị trí(kho, h, str, byte dài(kho) - str);
+        nếu (tên < 0) { trả về -1; };
+        biến loại = -1;
+        nếu (pe rt tên bắt đầu(kho, tên, ".text") == 1 && (byte lấy(kho, tên + 5) == 0 || byte lấy(kho, tên + 5) == 36) && đặc tính == 1610612768) { loại = 0; };
+        nếu (pe rt tên bắt đầu(kho, tên, ".rdata") == 1 && (byte lấy(kho, tên + 6) == 0 || byte lấy(kho, tên + 6) == 36) && đặc tính == 1073741888) { loại = 0; };
+        nếu (pe rt tên bắt đầu(kho, tên, ".data") == 1 && (byte lấy(kho, tên + 5) == 0 || byte lấy(kho, tên + 5) == 36) && đặc tính == -1073741760) { loại = 1; };
+        nếu (pe rt tên bắt đầu(kho, tên, ".bss") == 1 && byte lấy(kho, tên + 4) == 0 && đặc tính == -1073741696) { loại = 2; };
+        nếu (pe rt tên bắt đầu(kho, tên, ".tls") == 1 && (byte lấy(kho, tên + 4) == 0 || byte lấy(kho, tên + 4) == 36) && đặc tính == -1073741760) { loại = 3; };
+        nếu ((pe rt tên bắt đầu(kho, tên, ".debug$") == 1 && đặc tính == 1107296320) || (pe rt tên bắt đầu(kho, tên, ".llvm_addrsig") == 1 && đặc tính == 2048)) { loại = 4; };
+        nếu (loại < 0) { trả về -1; };
+        máy ghi số nguyên ba mươi hai bit(tại, loại);
+        máy ghi số nguyên ba mươi hai bit(tại + 4, căn);
+        máy ghi số nguyên ba mươi hai bit(tại + 8, 0);
+        máy ghi số nguyên ba mươi hai bit(tại + 12, -1);
+        máy ghi số nguyên ba mươi hai bit(tại + 16, i);
+        máy ghi số nguyên ba mươi hai bit(tại + 20, -1);
+        máy ghi số nguyên ba mươi hai bit(tại + 24, comdat);
+        máy ghi số nguyên ba mươi hai bit(tại + 28, tên);
+        nếu (loại == 4) { máy ghi số nguyên ba mươi hai bit(tại + 16, -1); };
+    };
+    lặp (i = 0; i < ns; i++) {
+        biến q = sym + i * 18;
+        biến phần = coff phần ký hiệu(kho, q) - 1;
+        biến phụ = byte lấy(kho, q + 17);
+        nếu (phần >= 0 && phần < số && pe rt phần trường(phần, 24) == 1) {
+            biến tại = 67203000 + phần * 32;
+            biến lớp = byte lấy(kho, q + 16);
+            nếu (lớp == 3 && phụ == 1 && byte đọc số nguyên ba mươi hai bit(kho, q + 8) == 0) {
+                biến lựa = byte lấy(kho, q + 32);
+                nếu (lựa < 1 || lựa > 6 || pe rt phần trường(phần, 8) != 0 || byte đọc số nguyên ba mươi hai bit(kho, q + 18) != byte đọc số nguyên ba mươi hai bit(kho, 36 + phần * 40)) { trả về -1; };
+                máy ghi số nguyên ba mươi hai bit(tại + 8, lựa);
+                máy ghi số nguyên ba mươi hai bit(tại + 12, coff phần ký hiệu(kho, q + 18) - 1);
+            };
+            nếu (lớp == 2 && byte đọc số nguyên ba mươi hai bit(kho, q + 8) == 0 && pe rt phần trường(phần, 20) < 0) { máy ghi số nguyên ba mươi hai bit(tại + 20, i); };
+        };
+        i = i + phụ;
+    };
+    lặp (i = 0; i < số; i++) {
+        nếu (pe rt phần trường(i, 24) == 0) { bỏ qua; };
+        biến lựa = pe rt phần trường(i, 8);
+        biến khóa = pe rt phần trường(i, 20);
+        nếu (lựa == 0 || (lựa != 5 && khóa < 0)) { trả về -1; };
+        nếu (lựa == 5) { bỏ qua; };
+        lặp (j = 0; j < i; j++) {
+            biến trước = pe rt phần trường(j, 20);
+            nếu (pe rt phần trường(j, 8) == 5 || trước < 0 || pe cùng tên(kho, sym, str, khóa, trước) == 0) { bỏ qua; };
+            nếu (lựa != pe rt phần trường(j, 8) || lựa == 1 || pe rt phần trường(i, 0) != pe rt phần trường(j, 0)) { trả về -1; };
+            biến thắng = pe rt phần trường(j, 16);
+            biến dài = byte đọc số nguyên ba mươi hai bit(kho, 36 + i * 40);
+            biến dài thắng = byte đọc số nguyên ba mươi hai bit(kho, 36 + thắng * 40);
+            nếu ((lựa == 3 || lựa == 4) && dài != dài thắng) { trả về -1; };
+            nếu (lựa == 4) {
+                biến a = 20 + i * 40;
+                biến b = 20 + thắng * 40;
+                biến off a = byte đọc số nguyên ba mươi hai bit(kho, a + 20);
+                biến off b = byte đọc số nguyên ba mươi hai bit(kho, b + 20);
+                biến nr = elf bản địa đọc u16(kho, a + 32);
+                nếu (off a < 0 || off b < 0 || off a > sym - dài || off b > sym - dài || nr != elf bản địa đọc u16(kho, b + 32)) { trả về -1; };
+                lặp (k = 0; k < dài; k++) {
+                    nếu (byte lấy(kho, off a + k) != byte lấy(kho, off b + k)) { trả về -1; };
+                };
+                biến rel a = byte đọc số nguyên ba mươi hai bit(kho, a + 24);
+                biến rel b = byte đọc số nguyên ba mươi hai bit(kho, b + 24);
+                nếu (rel a < 0 || rel b < 0 || rel a > sym - 10 * nr || rel b > sym - 10 * nr) { trả về -1; };
+                lặp (k = 0; k < nr; k++) {
+                    biến ra = rel a + 10 * k;
+                    biến rb = rel b + 10 * k;
+                    biến sa = byte đọc số nguyên ba mươi hai bit(kho, ra + 4);
+                    biến sb = byte đọc số nguyên ba mươi hai bit(kho, rb + 4);
+                    nếu (coff mục chính(kho, sym, ns, sa) != 1 || coff mục chính(kho, sym, ns, sb) != 1 || byte đọc số nguyên ba mươi hai bit(kho, ra) != byte đọc số nguyên ba mươi hai bit(kho, rb) || elf bản địa đọc u16(kho, ra + 8) != elf bản địa đọc u16(kho, rb + 8) || pe cùng tên(kho, sym, str, sa, sb) == 0) { trả về -1; };
+                };
+            };
+            nếu (lựa == 6 && dài > dài thắng) {
+                lặp (k = 0; k < i; k++) {
+                    nếu (pe rt phần trường(k, 16) == thắng) { máy ghi số nguyên ba mươi hai bit(67203016 + k * 32, i); };
+                };
+            } hoặc { máy ghi số nguyên ba mươi hai bit(67203016 + i * 32, thắng); };
+            thoát;
+        };
+    };
+    lặp (i = 0; i < số; i++) {
+        nếu (pe rt phần trường(i, 8) != 5) { bỏ qua; };
+        biến cha = pe rt phần trường(i, 12);
+        biến bước = 0;
+        khi (đúng) {
+            nếu (cha < 0 || cha >= số || cha == i || bước >= số || pe rt phần trường(cha, 24) == 0) { trả về -1; };
+            nếu (pe rt phần trường(cha, 8) != 5) { thoát; };
+            cha = pe rt phần trường(cha, 12);
+            bước = bước + 1;
+        };
+        nếu (pe rt phần trường(cha, 16) != cha) { máy ghi số nguyên ba mươi hai bit(67203016 + i * 32, -1); };
+    };
+    trả về 0;
+};
+
+hàm pe rt chương trình mở rộng(coff) {
+    nếu (coff cần phần mở rộng(coff, 0) == 1) { trả về 1; };
+    biến sym = byte đọc số nguyên ba mươi hai bit(coff, 8);
+    biến ns = byte đọc số nguyên ba mươi hai bit(coff, 12);
+    nếu (sym < 60 || ns < 1 || ns > (byte dài(coff) - sym - 4) / 18) { trả về 0; };
+    lặp (i = 0; i < ns; i++) {
+        biến q = sym + i * 18;
+        biến phần = coff phần ký hiệu(coff, q);
+        nếu (phần == 65535 || (phần == 0 && byte đọc số nguyên ba mươi hai bit(coff, q + 8) > 0)) { trả về 1; };
+        i = i + byte lấy(coff, q + 17);
+    };
+    biến rel = byte đọc số nguyên ba mươi hai bit(coff, 44);
+    biến nr = elf bản địa đọc u16(coff, 52);
+    nếu (rel >= 60 && nr >= 0 && rel <= sym - nr * 10) {
+        lặp (i = 0; i < nr; i++) {
+            biến loại = elf bản địa đọc u16(coff, rel + i * 10 + 8);
+            nếu (coff rộng tái định vị(loại) > 0 && loại != 4) { trả về 1; };
+        };
+    };
+    trả về 0;
+};
+
+hàm pe rt tạo(coff, runtime, kết quả) {
+    nếu (coff == kết quả || runtime == kết quả) { trả về -1; };
+    nếu (runtime == 0) { trả về pe rt tạo phần(0, coff, kết quả); };
+    nếu (pe rt chương trình mở rộng(coff) == 0) { trả về pe rt tạo phần(coff, runtime, kết quả); };
+    biến kho = byte mới();
+    biến gộp = byte mới();
+    biến đạt = -1;
+    nếu (kho > 0 && gộp > 0 && đối tượng i32(kho, byte dài(coff)) == 0 && byte nối(kho, coff) == 0 && đối tượng i32(kho, byte dài(runtime)) == 0 && byte nối(kho, runtime) == 0) {
+        nếu (coff hợp nhất mô đun(kho, gộp) > 0) { đạt = pe rt tạo phần(0, gộp, kết quả); };
+    };
+    nếu (kho > 0) { byte hủy(kho); };
+    nếu (gộp > 0) { byte hủy(gộp); };
+    trả về đạt;
+};
+
+hàm pe rt tạo phần(coff, runtime, kết quả) {
+    nếu (coff == kết quả || runtime == kết quả || byte làm rỗng(kết quả) != 0) { trả về -1; };
+    biến dài = byte dài(runtime);
+    nếu (dài < 20 || elf bản địa đọc u16(runtime, 0) != 34404 || elf bản địa đọc u16(runtime, 16) != 0) { trả về -1; };
+    biến số phần = elf bản địa đọc u16(runtime, 2);
+    biến sym = byte đọc số nguyên ba mươi hai bit(runtime, 8);
+    biến ns = byte đọc số nguyên ba mươi hai bit(runtime, 12);
+    nếu (số phần < 1 || số phần > 64 || sym < 20 + số phần * 40 || ns < 1 || ns > 4096 || sym > dài || ns > (dài - sym - 4) / 18) { trả về -1; };
+    biến str = sym + ns * 18;
+    biến nstr = byte đọc số nguyên ba mươi hai bit(runtime, str);
+    nếu (nstr < 4 || nstr != dài - str) { trả về -1; };
+    biến osym = 0; biến ons = 0; biến ostr = 0; biến n = 0; biến số tái định vị = 0;
+    nếu (coff > 0) {
+        osym = byte đọc số nguyên ba mươi hai bit(coff, 8);
+        ons = byte đọc số nguyên ba mươi hai bit(coff, 12);
+        n = byte đọc số nguyên ba mươi hai bit(coff, 36);
+        nếu (ons < 1 || ons > 16384 || n < 1 || n > 1700000) { trả về -1; };
+        ostr = osym + ons * 18;
+        số tái định vị = elf bản địa đọc u16(coff, 52);
+        nếu (osym != 60 + n + số tái định vị * 10 || ostr > byte dài(coff) - 4) { trả về -1; };
+        biến dài chuỗi = byte đọc số nguyên ba mươi hai bit(coff, ostr);
+        nếu (dài chuỗi < 4 || dài chuỗi != byte dài(coff) - ostr || coff kiểm tra bảng(coff, osym, ons, n, dài chuỗi) < 0) { trả về -1; };
+    };
+    máy ghi số nguyên ba mươi hai bit(67202996, runtime);
+    // Mark primary records in constant time for relocation and alias checks.
+    biến có alias runtime = 0;
+    lặp (i = 0; i < ns; i++) { máy ghi số nguyên ba mươi hai bit(67220000 + i * 4, -1); };
+    lặp (i = 0; i < ns; i++) {
+        biến q = sym + i * 18;
+        biến aux = byte lấy(runtime, q + 17);
+        nếu (aux > ns - i - 1) { trả về -1; };
+        máy ghi số nguyên ba mươi hai bit(67220000 + i * 4, i);
+        nếu (byte lấy(runtime, q + 16) == 105) {
+            có alias runtime = 1;
+            nếu (aux != 1 || elf bản địa đọc u16(runtime, q + 12) != 0 || byte đọc số nguyên ba mươi hai bit(runtime, q + 8) != 0 || byte đọc số nguyên ba mươi hai bit(runtime, q + 22) != 3) { trả về -1; };
+            lặp (j = 26; j < 36; j++) { nếu (byte lấy(runtime, q + j) != 0) { trả về -1; }; };
+        };
+        i = i + aux;
+    };
+    lặp (i = 0; i < ns; i++) {
+        biến q = sym + i * 18;
+        nếu (byte lấy(runtime, q + 16) == 105) {
+            biến đích = byte đọc số nguyên ba mươi hai bit(runtime, q + 18);
+            biến bước = 0;
+            khi (đúng) {
+                nếu (đích < 0 || đích >= ns || đích == i || bước >= ns) { trả về -1; };
+                nếu (máy đọc số nguyên ba mươi hai bit(67220000 + đích * 4) != đích) { trả về -1; };
+                biến vị trí đích = sym + đích * 18;
+                nếu (byte lấy(runtime, vị trí đích + 16) != 105) { thoát; };
+                đích = byte đọc số nguyên ba mươi hai bit(runtime, vị trí đích + 18);
+                bước = bước + 1;
+            };
+        };
+        i = i + byte lấy(runtime, q + 17);
+    };
+    nếu (pe rt chọn phần(runtime, sym, ns, str, số phần) != 0) { trả về -1; };
+    biến mã = -1;
+    nếu (coff > 0) { mã = byte cắt(coff, 60, n); } hoặc { mã = byte mới(); };
+    biến dữ liệu = byte mới();
+    nếu (mã <= 0 || dữ liệu <= 0) { nếu (mã > 0) { byte hủy(mã); }; nếu (dữ liệu > 0) { byte hủy(dữ liệu); }; trả về -1; };
+    biến trạng thái = 0;
+    lặp (i = 0; i < ns; i++) {
+        máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, -1);
+        máy ghi số nguyên ba mươi hai bit(67230000 + i * 4, 0);
+        máy ghi số nguyên ba mươi hai bit(67315000 + i * 4, -1);
+    };
+    biến căn tls = 0;
+    lặp (i = 0; i < số phần; i++) {
+        biến h = 20 + i * 40;
+        biến kích cỡ = byte đọc số nguyên ba mươi hai bit(runtime, h + 16);
+        biến off = byte đọc số nguyên ba mươi hai bit(runtime, h + 20);
+        biến rel = byte đọc số nguyên ba mươi hai bit(runtime, h + 24);
+        biến nr = elf bản địa đọc u16(runtime, h + 32);
+        biến loại = pe rt phần trường(i, 0);
+        nếu (kích cỡ < 0 || kích cỡ > 1700000 || off < 0 || rel < 0 || (nr > 0 && (rel < 20 + số phần * 40 || rel > sym - nr * 10))) { trạng thái = -1; thoát; };
+        nếu (loại == 2) {
+            nếu (off != 0 || nr != 0) { trạng thái = -1; thoát; };
+        } hoặc nếu (kích cỡ > 0 && (off < 20 + số phần * 40 || off > sym - kích cỡ)) { trạng thái = -1; thoát; };
+        máy ghi số nguyên ba mươi hai bit(67200000 + i * 32, -1);
+        máy ghi số nguyên ba mươi hai bit(67200004 + i * 32, loại);
+        máy ghi số nguyên ba mươi hai bit(67200008 + i * 32, kích cỡ);
+        máy ghi số nguyên ba mươi hai bit(67200012 + i * 32, rel);
+        máy ghi số nguyên ba mươi hai bit(67200016 + i * 32, nr);
+        nếu (pe rt phần trường(i, 16) != i) { bỏ qua; };
+        biến căn = pe rt phần trường(i, 4);
+        nếu (loại == 3) {
+            nếu (căn > căn tls) { căn tls = căn; };
+        } hoặc {
+            biến đệm = mã;
+            nếu (loại != 0) { đệm = dữ liệu; };
+            nếu (căn < 16) { căn = 16; };
+            biến tại = macho rt căn(byte dài(đệm), căn);
+            nếu (đối tượng đệm(đệm, tại) != 0) { trạng thái = -1; thoát; };
+            máy ghi số nguyên ba mươi hai bit(67200000 + i * 32, tại);
+            nếu (loại == 2) {
+                nếu (đối tượng đệm(đệm, tại + kích cỡ) != 0) { trạng thái = -1; thoát; };
+            } hoặc nếu (coff nối vùng(đệm, runtime, off, kích cỡ) != 0) { trạng thái = -1; thoát; };
+        };
+        lặp (j = 0; j < nr; j++) {
+            biến mục = byte đọc số nguyên ba mươi hai bit(runtime, rel + j * 10 + 4);
+            nếu (mục < 0 || mục >= ns || máy đọc số nguyên ba mươi hai bit(67220000 + mục * 4) != mục) { trạng thái = -1; thoát; };
+            máy ghi số nguyên ba mươi hai bit(67230000 + mục * 4, 1);
+        };
+    };
+    biến đầu tls = -1; biến cuối tls = -1; biến chỉ mục tls = -1;
+    nếu (trạng thái == 0 && căn tls > 0) {
+        đầu tls = macho rt căn(byte dài(dữ liệu), căn tls);
+        nếu (đối tượng đệm(dữ liệu, đầu tls) != 0) { trạng thái = -1; };
+        lặp (i = 0; i < số phần; i++) {
+            nếu (trạng thái != 0) { thoát; };
+            biến lựa = -1;
+            lặp (j = 0; j < số phần; j++) {
+                nếu (pe rt phần trường(j, 0) != 3 || pe rt phần trường(j, 16) != j || macho rt trường(j, 0) >= 0) { bỏ qua; };
+                nếu (lựa < 0 || pe rt so tên phần(runtime, pe rt phần trường(j, 28), pe rt phần trường(lựa, 28), 20 + số phần * 40) < 0) { lựa = j; };
+            };
+            nếu (lựa < 0) { thoát; };
+            biến tại = macho rt căn(byte dài(dữ liệu), pe rt phần trường(lựa, 4));
+            biến off = byte đọc số nguyên ba mươi hai bit(runtime, 40 + lựa * 40);
+            nếu (đối tượng đệm(dữ liệu, tại) != 0 || coff nối vùng(dữ liệu, runtime, off, macho rt trường(lựa, 8)) != 0) { trạng thái = -1; thoát; };
+            máy ghi số nguyên ba mươi hai bit(67200000 + lựa * 32, tại);
+        };
+        cuối tls = byte dài(dữ liệu);
+        chỉ mục tls = macho rt căn(cuối tls, 4);
+        nếu (đối tượng đệm(dữ liệu, chỉ mục tls + 4) != 0) { trạng thái = -1; };
+    };
+    // Program references may be the only users of a runtime-owned alias.
+    // Discover them before laying out import stubs, skipping unused fallbacks.
+    nếu (trạng thái == 0 && có alias runtime == 1) {
+        lặp (i = 0; i < ons; i++) {
+            biến q = osym + i * 18;
+            nếu (elf bản địa đọc u16(coff, q + 12) == 0 && coff đích alias(coff, osym, ons, i) == 0) {
+                pe rt giải alias(coff, osym, ons, ostr, runtime, sym, ns, str, i, 1);
+            };
+            i = i + byte lấy(coff, q + 17);
+        };
+        lặp (i = 0; i < số tái định vị; i++) {
+            biến mục = byte đọc số nguyên ba mươi hai bit(coff, 60 + n + i * 10 + 4);
+            nếu (coff mục chính(coff, osym, ons, mục) != 1) { trạng thái = -1; thoát; };
+            nếu (elf bản địa đọc u16(coff, osym + mục * 18 + 12) == 0) {
+                pe rt giải alias(coff, osym, ons, ostr, runtime, sym, ns, str, mục, 1);
+            };
+        };
+    };
+    // Resolve referenced undefined symbols and mark only terminal imports.
+    lặp (i = 0; i < ns; i++) {
+        nếu (trạng thái != 0) { thoát; };
+        nếu (máy đọc số nguyên ba mươi hai bit(67230000 + i * 4) != 1) { bỏ qua; };
+        biến q = sym + i * 18;
+        biến phần = coff phần ký hiệu(runtime, q);
+        nếu (phần == 65535 || (phần >= 1 && phần <= số phần && pe rt phần trường(phần - 1, 16) == phần - 1)) { bỏ qua; };
+        biến đích = pe rt đích tham chiếu(coff, osym, ons, ostr, runtime, sym, ns, str, i);
+        nếu (đích == -1) { trạng thái = -1; thoát; };
+        máy ghi số nguyên ba mươi hai bit(67220000 + i * 4, đích);
+        nếu (đích >= 0) { máy ghi số nguyên ba mươi hai bit(67230000 + đích * 4, 1); };
+    };
+    biến số nhập = 0;
+    biến i = 0;
+    khi (trạng thái == 0 && i < ns) {
+        biến vị trí ký hiệu runtime = sym + i * 18;
+        biến phần ký hiệu runtime = elf bản địa đọc u16(runtime, vị trí ký hiệu runtime + 12);
+        biến aux = byte lấy(runtime, vị trí ký hiệu runtime + 17);
+        nếu (aux > ns - i - 1) { trạng thái = -1; thoát; };
+        biến tên ký hiệu runtime = pe rt tên(runtime, vị trí ký hiệu runtime, str);
+        nếu (tên ký hiệu runtime <= 0) { trạng thái = -1; thoát; };
+        nếu (phần ký hiệu runtime == 0) {
+            biến kích cỡ common = byte đọc số nguyên ba mươi hai bit(runtime, vị trí ký hiệu runtime + 8);
+            biến lớp = byte lấy(runtime, vị trí ký hiệu runtime + 16);
+            nếu (kích cỡ common != 0) {
+                nếu (kích cỡ common < 0 || kích cỡ common > 1700000 || lớp != 2 || aux != 0 || elf bản địa đọc u16(runtime, vị trí ký hiệu runtime + 14) != 0) { byte hủy(tên ký hiệu runtime); trạng thái = -1; thoát; };
+                nếu (pe rt tìm(runtime, sym, ns, str, tên ký hiệu runtime) == i && pe rt tìm(coff, osym, ons, ostr, tên ký hiệu runtime) < 0) {
+                    biến tại = macho rt căn(byte dài(dữ liệu), pe căn common(kích cỡ common));
+                    nếu (đối tượng đệm(dữ liệu, tại + kích cỡ common) != 0) { byte hủy(tên ký hiệu runtime); trạng thái = -1; thoát; };
+                    máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, tại);
+                    máy ghi số nguyên ba mươi hai bit(67315000 + i * 4, -3);
+                };
+            } hoặc nếu (máy đọc số nguyên ba mươi hai bit(67230000 + i * 4) == 1 && máy đọc số nguyên ba mươi hai bit(67220000 + i * 4) == i) {
+                nếu (lớp != 2 || aux != 0) { byte hủy(tên ký hiệu runtime); trạng thái = -1; thoát; };
+                biến tên tls index = "_tls_index";
+                biến dùng tls index = chỉ mục tls >= 0 && byte bằng(tên ký hiệu runtime, tên tls index) == 1;
+                byte hủy(tên tls index);
+                nếu (dùng tls index) {
+                    máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, chỉ mục tls);
+                    máy ghi số nguyên ba mươi hai bit(67315000 + i * 4, -3);
+                } hoặc {
+                    biến dll = pe rt thư viện(tên ký hiệu runtime);
+                    nếu (dll < 1 || số nhập >= 128) { byte hủy(tên ký hiệu runtime); trạng thái = -1; thoát; };
+                    máy ghi số nguyên ba mươi hai bit(67310000 + số nhập * 16, i);
+                    máy ghi số nguyên ba mươi hai bit(67310004 + số nhập * 16, dll);
+                    số nhập = số nhập + 1;
+                };
+            };
+        } hoặc nếu (phần ký hiệu runtime > số phần && phần ký hiệu runtime != 65535 && phần ký hiệu runtime != 65534) {
+            byte hủy(tên ký hiệu runtime); trạng thái = -1; thoát;
+        };
+        byte hủy(tên ký hiệu runtime);
+        i = i + 1 + aux;
+    };
+    biến stub = macho rt căn(byte dài(mã), 16);
+    biến data rva = 4096 + macho rt căn(stub + số nhập * 6, 4096);
+    biến thư mục tls = -1;
+    nếu (trạng thái == 0 && đầu tls >= 0) {
+        thư mục tls = macho rt căn(byte dài(dữ liệu), 8);
+        nếu (đối tượng đệm(dữ liệu, thư mục tls + 40) != 0) { trạng thái = -1; };
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls, 1073741824 + data rva + đầu tls);
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 4, 1);
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 8, 1073741824 + data rva + cuối tls);
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 12, 1);
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 16, 1073741824 + data rva + chỉ mục tls);
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 20, 1);
+        biến mã căn = 1;
+        khi (căn tls > 1) { căn tls = căn tls / 2; mã căn = mã căn + 1; };
+        byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 36, mã căn * 1048576);
+    };
+    biến bảng nhập tại = macho rt căn(byte dài(dữ liệu), 16);
+    nếu (data rva > 1900000) { trạng thái = -1; };
+    nếu (trạng thái == 0 && (số nhập > 0 || coff > 0)) {
+        đối tượng đệm(dữ liệu, bảng nhập tại + 100);
+        lặp (dll = 1; dll <= 4; dll++) {
+            biến tên dll = "kernel32.dll";
+            nếu (dll == 2) { byte hủy(tên dll); tên dll = "msvcrt.dll"; };
+            nếu (dll == 3) { byte hủy(tên dll); tên dll = "shell32.dll"; };
+            nếu (dll == 4) { byte hủy(tên dll); tên dll = "bcrypt.dll"; };
+            biến tên tại = byte dài(dữ liệu); byte nối(dữ liệu, tên dll); byte thêm(dữ liệu, 0); byte hủy(tên dll);
+            biến số = 0;
+            lặp (j = 0; j < số nhập; j++) { nếu (máy đọc số nguyên ba mươi hai bit(67310004 + j * 16) == dll) { số = số + 1; }; };
+            biến ilt = macho rt căn(byte dài(dữ liệu), 8);
+            biến iat = ilt + (số + 1) * 8;
+            đối tượng đệm(dữ liệu, iat + (số + 1) * 8);
+            biến desc = bảng nhập tại + (dll - 1) * 20;
+            byte ghi số nguyên ba mươi hai bit(dữ liệu, desc, data rva + ilt);
+            byte ghi số nguyên ba mươi hai bit(dữ liệu, desc + 12, data rva + tên tại);
+            byte ghi số nguyên ba mươi hai bit(dữ liệu, desc + 16, data rva + iat);
+            biến mục = 0;
+            lặp (j = 0; j < số nhập; j++) {
+                nếu (máy đọc số nguyên ba mươi hai bit(67310004 + j * 16) != dll) { bỏ qua; };
+                biến chỉ mục ký hiệu nhập = máy đọc số nguyên ba mươi hai bit(67310000 + j * 16);
+                biến tên ký hiệu nhập = pe rt tên(runtime, sym + chỉ mục ký hiệu nhập * 18, str);
+                đối tượng đệm(dữ liệu, macho rt căn(byte dài(dữ liệu), 2));
+                biến hint = byte dài(dữ liệu); byte thêm(dữ liệu, 0); byte thêm(dữ liệu, 0);
+                nếu (tên ký hiệu nhập <= 0 || byte nối(dữ liệu, tên ký hiệu nhập) != 0 || byte thêm(dữ liệu, 0) != 0) { trạng thái = -1; };
+                nếu (tên ký hiệu nhập > 0) { byte hủy(tên ký hiệu nhập); };
+                byte ghi số nguyên ba mươi hai bit(dữ liệu, ilt + mục * 8, data rva + hint);
+                byte ghi số nguyên ba mươi hai bit(dữ liệu, iat + mục * 8, data rva + hint);
+                máy ghi số nguyên ba mươi hai bit(67310008 + j * 16, data rva + iat + mục * 8);
+                máy ghi số nguyên ba mươi hai bit(67210000 + chỉ mục ký hiệu nhập * 4, 4096 + stub + j * 6);
+                mục = mục + 1;
+            };
+        };
+        đối tượng đệm(mã, stub);
+        lặp (j = 0; j < số nhập; j++) {
+            biến vị trí stub = byte dài(mã); byte thêm(mã, 255); byte thêm(mã, 37);
+            đối tượng i32(mã, máy đọc số nguyên ba mươi hai bit(67310008 + j * 16) - 4096 - vị trí stub - 6);
+        };
+    };
+    biến main = -1;
+    i = 0;
+    khi (trạng thái == 0 && i < ns) {
+        biến q = sym + i * 18;
+        biến phần = coff phần ký hiệu(runtime, q);
+        biến giá trị = byte đọc số nguyên ba mươi hai bit(runtime, q + 8);
+        biến vùng = -1;
+        nếu (phần >= 1 && phần <= số phần && pe rt phần trường(phần - 1, 16) == phần - 1) {
+            nếu (byte lấy(runtime, q + 16) == 2) {
+                biến tên = pe rt tên(runtime, q, str);
+                nếu (tên <= 0) { trạng thái = -1; thoát; };
+                biến trùng = pe rt tìm(runtime, sym, ns, str, tên) != i || pe rt tìm(coff, osym, ons, ostr, tên) >= 0;
+                byte hủy(tên);
+                nếu (trùng) { trạng thái = -1; thoát; };
+            };
+            nếu (giá trị < 0 || giá trị > macho rt trường(phần - 1, 8)) { trạng thái = -1; thoát; };
+            biến nhóm = pe rt phần trường(phần - 1, 0);
+            vùng = 4096;
+            nếu (nhóm != 0) { vùng = data rva; };
+            giá trị = vùng + macho rt trường(phần - 1, 0) + giá trị;
+            nếu (nhóm == 3) { vùng = -4 - data rva - đầu tls; };
+            máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, giá trị);
+            nếu (coff == 0 && nhóm == 0 && giá trị < data rva && byte lấy(runtime, q + 16) == 2 && pe tên main(runtime, sym, str, i) == 1 && pe rt tên bắt đầu(runtime, pe rt phần trường(phần - 1, 28), ".text") == 1) { main = giá trị; };
+            nếu (thư mục tls >= 0 && byte lấy(runtime, q + 16) == 2) {
+                biến tên = pe rt tên(runtime, q, str);
+                biến tên chỉ mục = "_tls_index";
+                biến là chỉ mục = byte bằng(tên, tên chỉ mục);
+                byte hủy(tên); byte hủy(tên chỉ mục);
+                nếu (là chỉ mục == 1) {
+                    nếu ((nhóm != 1 && nhóm != 2) || giá trị % 4 != 0 || giá trị - vùng - macho rt trường(phần - 1, 0) > macho rt trường(phần - 1, 8) - 4) { trạng thái = -1; thoát; };
+                    nếu (byte ghi số nguyên ba mươi hai bit(dữ liệu, thư mục tls + 16, 1073741824 + giá trị) != 0) { trạng thái = -1; thoát; };
+                };
+            };
+        } hoặc nếu (phần == 65535) {
+            nếu (byte lấy(runtime, q + 16) == 2) {
+                biến tên = pe rt tên(runtime, q, str);
+                nếu (tên <= 0) { trạng thái = -1; thoát; };
+                biến trùng = pe rt tìm(runtime, sym, ns, str, tên) != i || pe rt tìm(coff, osym, ons, ostr, tên) >= 0;
+                byte hủy(tên);
+                nếu (trùng) { trạng thái = -1; thoát; };
+            };
+            vùng = -2;
+            máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, giá trị);
+        } hoặc nếu (máy đọc số nguyên ba mươi hai bit(67315000 + i * 4) == -3) {
+            vùng = data rva;
+            máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, vùng + máy đọc số nguyên ba mươi hai bit(67210000 + i * 4));
+        };
+        máy ghi số nguyên ba mươi hai bit(67315000 + i * 4, vùng);
+        i = i + 1 + byte lấy(runtime, q + 17);
+    };
+    lặp (i = 0; i < ns; i++) {
+        nếu (trạng thái != 0) { thoát; };
+        nếu (máy đọc số nguyên ba mươi hai bit(67230000 + i * 4) != 1) { bỏ qua; };
+        biến đích = máy đọc số nguyên ba mươi hai bit(67220000 + i * 4);
+        nếu (đích == i) { bỏ qua; };
+        biến địa chỉ = -1;
+        biến vùng = -1;
+        nếu (đích < -1) { địa chỉ = 4096 + byte đọc số nguyên ba mươi hai bit(coff, osym + (-2 - đích) * 18 + 8); vùng = 4096; }
+        hoặc nếu (đích >= 0) {
+            địa chỉ = máy đọc số nguyên ba mươi hai bit(67210000 + đích * 4);
+            vùng = máy đọc số nguyên ba mươi hai bit(67315000 + đích * 4);
+        };
+        nếu (địa chỉ < 0 && vùng != -2) { trạng thái = -1; thoát; };
+        máy ghi số nguyên ba mươi hai bit(67210000 + i * 4, địa chỉ);
+        máy ghi số nguyên ba mươi hai bit(67315000 + i * 4, vùng);
+    };
+    nếu (trạng thái == 0) {
+        lặp (j = 0; j < ons; j++) {
+            biến vị trí ký hiệu đối tượng = osym + j * 18;
+            biến giá trị ký hiệu đối tượng = 4096 + byte đọc số nguyên ba mươi hai bit(coff, vị trí ký hiệu đối tượng + 8);
+            biến phần ký hiệu đối tượng = elf bản địa đọc u16(coff, vị trí ký hiệu đối tượng + 12);
+            biến loại ký hiệu = elf bản địa đọc u16(coff, vị trí ký hiệu đối tượng + 14);
+            biến lớp ký hiệu = byte lấy(coff, vị trí ký hiệu đối tượng + 16);
+            biến phụ = byte lấy(coff, vị trí ký hiệu đối tượng + 17);
+            biến tên ký hiệu đối tượng = pe rt tên(coff, vị trí ký hiệu đối tượng, ostr);
+            nếu (tên ký hiệu đối tượng <= 0) { trạng thái = -1; thoát; };
+            nếu (phần ký hiệu đối tượng == 0) {
+                giá trị ký hiệu đối tượng = pe rt giải alias(coff, osym, ons, ostr, runtime, sym, ns, str, j, 0);
+            } hoặc nếu (lớp ký hiệu == 2) {
+                nếu (pe rt tìm(coff, osym, ons, ostr, tên ký hiệu đối tượng) != j || pe rt tìm(runtime, sym, ns, str, tên ký hiệu đối tượng) >= 0) { trạng thái = -1; };
+                nếu (pe tên main(coff, osym, ostr, j) == 1) { main = giá trị ký hiệu đối tượng; };
+            };
+            byte hủy(tên ký hiệu đối tượng);
+            nếu (giá trị ký hiệu đối tượng < 0 && coff đích alias(coff, osym, ons, j) == 0) { trạng thái = -1; };
+            máy ghi số nguyên ba mươi hai bit(67240000 + j * 4, giá trị ký hiệu đối tượng);
+            nếu (phụ == 1) { máy ghi số nguyên ba mươi hai bit(67240000 + (j + 1) * 4, -1); j = j + 1; };
+        };
+        nếu (main < 4096) { trạng thái = -1; };
+    };
+    nếu (trạng thái == 0) {
+        biến số tái định vị đối tượng = elf bản địa đọc u16(coff, 52);
+        lặp (j = 0; j < số tái định vị đối tượng; j++) {
+            biến vị trí bản ghi tái định vị đối tượng = 60 + n + j * 10;
+            biến vị trí tái định vị đối tượng = byte đọc số nguyên ba mươi hai bit(coff, vị trí bản ghi tái định vị đối tượng);
+            biến chỉ mục tái định vị đối tượng = byte đọc số nguyên ba mươi hai bit(coff, vị trí bản ghi tái định vị đối tượng + 4);
+            nếu (vị trí tái định vị đối tượng < 0 || vị trí tái định vị đối tượng > n - 4 || chỉ mục tái định vị đối tượng < 0 || chỉ mục tái định vị đối tượng >= ons || elf bản địa đọc u16(coff, vị trí bản ghi tái định vị đối tượng + 8) != 4) { trạng thái = -1; thoát; };
+            biến địa chỉ đích = máy đọc số nguyên ba mươi hai bit(67240000 + chỉ mục tái định vị đối tượng * 4);
+            nếu (địa chỉ đích < 0) { trạng thái = -1; thoát; };
+            byte ghi số nguyên ba mươi hai bit(mã, vị trí tái định vị đối tượng, địa chỉ đích - 4096 - vị trí tái định vị đối tượng - 4 + byte đọc số nguyên ba mươi hai bit(mã, vị trí tái định vị đối tượng));
+        };
+        lặp (s = 0; s < số phần; s++) {
+            nếu (pe rt phần trường(s, 16) != s) { bỏ qua; };
+            biến đích phần = mã;
+            biến địa chỉ nền phần = 4096;
+            nếu (macho rt trường(s, 4) != 0) { đích phần = dữ liệu; địa chỉ nền phần = data rva; };
+            lặp (j = 0; j < macho rt trường(s, 16); j++) {
+                biến r = macho rt trường(s, 12) + j * 10;
+                biến vị trí = byte đọc số nguyên ba mươi hai bit(runtime, r);
+                biến mục = byte đọc số nguyên ba mươi hai bit(runtime, r + 4);
+                biến loại = elf bản địa đọc u16(runtime, r + 8);
+                biến rộng = coff rộng tái định vị(loại);
+                nếu (rộng == 0 || vị trí < 0 || vị trí > macho rt trường(s, 8) - rộng || mục < 0 || mục >= ns) { trạng thái = -1; thoát; };
+                biến đích = máy đọc số nguyên ba mươi hai bit(67210000 + mục * 4);
+                biến vùng = máy đọc số nguyên ba mươi hai bit(67315000 + mục * 4);
+                nếu (đích < 0 && vùng != -2) { trạng thái = -1; thoát; };
+                nếu (vùng < -3) {
+                    nếu (loại != 11) { trạng thái = -1; thoát; };
+                    vùng = -4 - vùng;
+                };
+                vị trí = vị trí + macho rt trường(s, 0);
+                nếu (pe vá tái định vị(đích phần, vị trí, địa chỉ nền phần + vị trí, loại, đích, vùng, vùng == -2) != 0) { trạng thái = -1; thoát; };
+            };
+        };
+    };
+    nếu (trạng thái == 0) {
+        biến thô = macho rt căn(byte dài(mã), 512);
+        biến thô data = macho rt căn(byte dài(dữ liệu), 512);
+        nếu (512 + thô + thô data > 2097152) { trạng thái = -1; }
+        hoặc {
+            đối tượng i32(kết quả, 23117); đối tượng đệm(kết quả, 60); đối tượng i32(kết quả, 128); đối tượng đệm(kết quả, 128);
+            biến số phần ra = 1;
+            nếu (thô data > 0) { số phần ra = 2; };
+            đối tượng i32(kết quả, 17744); byte thêm(kết quả, 100); byte thêm(kết quả, 134); byte thêm(kết quả, số phần ra); byte thêm(kết quả, 0);
+            đối tượng i32(kết quả, 0); đối tượng i32(kết quả, 0); đối tượng i32(kết quả, 0);
+            byte thêm(kết quả, 240); byte thêm(kết quả, 0); byte thêm(kết quả, 35); byte thêm(kết quả, 0); // đã loại bỏ tái định vị
+            byte thêm(kết quả, 11); byte thêm(kết quả, 2); byte thêm(kết quả, 0); byte thêm(kết quả, 0);
+            đối tượng i32(kết quả, thô); đối tượng i32(kết quả, thô data); đối tượng i32(kết quả, 0);
+            đối tượng i32(kết quả, main); đối tượng i32(kết quả, 4096);
+            đối tượng i32(kết quả, 1073741824); đối tượng i32(kết quả, 1);
+            đối tượng i32(kết quả, 4096); đối tượng i32(kết quả, 512);
+            lặp (j = 0; j < 3; j++) { byte thêm(kết quả, 6); byte thêm(kết quả, 0); byte thêm(kết quả, 0); byte thêm(kết quả, 0); };
+            đối tượng i32(kết quả, 0); đối tượng i32(kết quả, data rva + macho rt căn(byte dài(dữ liệu), 4096)); đối tượng i32(kết quả, 512); đối tượng i32(kết quả, 0);
+            byte thêm(kết quả, 3); byte thêm(kết quả, 0); byte thêm(kết quả, 0); byte thêm(kết quả, 1);
+            đối tượng u64(kết quả, 67108864); đối tượng u64(kết quả, 4096); đối tượng u64(kết quả, 1048576); đối tượng u64(kết quả, 4096);
+            đối tượng i32(kết quả, 0); đối tượng i32(kết quả, 16);
+            lặp (j = 0; j < 16; j++) {
+                biến v = 0; biến kích thước thư mục dữ liệu = 0;
+                nếu (j == 1 && (số nhập > 0 || coff > 0)) { v = data rva + bảng nhập tại; kích thước thư mục dữ liệu = 100; };
+                nếu (j == 9 && thư mục tls >= 0) { v = data rva + thư mục tls; kích thước thư mục dữ liệu = 40; };
+                đối tượng i32(kết quả, v); đối tượng i32(kết quả, kích thước thư mục dữ liệu);
+            };
+            nếu (byte dài(kết quả) != 392) { trạng thái = -1; };
+            pe rt phần(kết quả, ".text", byte dài(mã), 4096, thô, 512, 1610612768);
+            nếu (thô data > 0) { pe rt phần(kết quả, ".data", byte dài(dữ liệu), data rva, thô data, 512 + thô, -1073741760); };
+            nếu (đối tượng đệm(kết quả, 512) != 0 || byte nối(kết quả, mã) != 0 || đối tượng đệm(kết quả, 512 + thô) != 0 || byte nối(kết quả, dữ liệu) != 0 || đối tượng đệm(kết quả, 512 + thô + thô data) != 0) { trạng thái = -1; };
+        };
+    };
+    byte hủy(mã); byte hủy(dữ liệu);
+    nếu (trạng thái != 0) { thực thi liên kết báo lỗi("V++ PE: runtime symbol, section, import or relocation failure\n"); byte làm rỗng(kết quả); trả về -1; };
+    trả về byte dài(kết quả);
+};

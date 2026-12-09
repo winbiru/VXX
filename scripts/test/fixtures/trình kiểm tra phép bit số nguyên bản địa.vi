@@ -1,0 +1,43 @@
+// The independent expected output is derived from native_bit_smoke.c.
+nhập phép bit số nguyên bản địa.*;
+
+hàm lấy giá trị kiểm thử bit(i) {
+    nếu (i == 0) { trả về -2147483647 - 1; };
+    nếu (i == 1) { trả về -2147483647; };
+    nếu (i == 2) { trả về -129; };
+    nếu (i == 3) { trả về -33; };
+    nếu (i == 4) { trả về -32; };
+    nếu (i == 5) { trả về -31; };
+    nếu (i == 6) { trả về -16; };
+    nếu (i == 7) { trả về -1; };
+    nếu (i == 8) { trả về 0; };
+    nếu (i == 9) { trả về 1; };
+    nếu (i == 10) { trả về 2; };
+    nếu (i == 11) { trả về 7; };
+    nếu (i == 12) { trả về 13; };
+    nếu (i == 13) { trả về 30; };
+    nếu (i == 14) { trả về 31; };
+    nếu (i == 15) { trả về 32; };
+    nếu (i == 16) { trả về 33; };
+    nếu (i == 17) { trả về 129; };
+    trả về 2147483647;
+};
+
+hàm chính() {
+    lặp (i = 0; i < 19; i = i + 1) {
+        biến a = lấy giá trị kiểm thử bit(i);
+        lặp (j = 0; j < 19; j = j + 1) {
+            biến b = lấy giá trị kiểm thử bit(j);
+            in lấy giao các bit(a, b);
+            in lấy hợp các bit(a, b);
+            in lấy các bit khác nhau(a, b);
+            in đảo bit(a);
+            in dịch trái(a, b);
+            in dịch phải(a, b);
+            in gán tổ hợp bit(a, b);
+            in tính bit qua khung nhớ(a, b);
+            in kiểm tra ưu tiên phép bit(a, b);
+        };
+    };
+    trả về 0;
+};

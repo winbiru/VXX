@@ -1,0 +1,26 @@
+nhập mạng;
+
+// Adapter bao đóng native HTTP server và chuyển request đến router của ứng dụng.
+lớp Máy Chủ Giao Diện Lập Trình {
+    // Nhận cổng lắng nghe và router qua constructor injection.
+    hàm khởi tạo(cổng, bộ định tuyến) {
+        mình.cổng = cổng;
+        mình.bộ định tuyến = bộ định tuyến;
+    }
+
+    // Mở native server và duy trì vòng lặp nhận, định tuyến request liên tục.
+    hàm chạy() {
+        cổng = mình.cổng;
+        bộ định tuyến = mình.bộ định tuyến;
+        mã máy chủ = mạng mở máy chủ giao diện lập trình(cổng);
+        lặp(i = 0; i < 2147483647; i = i + 1) {
+            mã yêu cầu = mạng lấy yêu cầu kế tiếp(mã máy chủ);
+            bộ định tuyến.xử lý(mã yêu cầu);
+        };
+    }
+};
+
+// Tạo server instance đã gắn router nhưng chưa khởi động vòng lặp HTTP.
+hàm công khai tạo máy chủ giao diện lập trình(cổng, bộ định tuyến) {
+    trả về Máy Chủ Giao Diện Lập Trình(cổng, bộ định tuyến);
+}

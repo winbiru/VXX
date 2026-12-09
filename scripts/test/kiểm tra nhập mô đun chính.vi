@@ -1,0 +1,7 @@
+// Kiểm tra nhập mô đun
+nhập scripts.test.modules.toán học.*;
+
+hàm chính() {
+    in tính tổng(2,3);
+    in tính tích(4,5);
+};

@@ -1,0 +1,9 @@
+// Mô đun toán học
+hàm tính tổng(a, b) {
+    trả về a + b;
+};
+
+hàm tính tích(a, b) {
+    trả về a * b;
+};
+

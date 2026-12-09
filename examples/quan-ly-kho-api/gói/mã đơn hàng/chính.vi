@@ -1,0 +1,20 @@
+// Package phụ thuộc dùng bởi ví dụ quản lý kho.
+// Cố ý tách thành package độc lập để project chính đi qua package resolver/lockfile thật.
+
+hàm công khai tạo mã đơn(tiền tố, số thứ tự) {
+    nếu (tiền tố == "") {
+        ném "mã đơn hàng: tiền tố không được rỗng";
+    };
+    nếu (số thứ tự < 1) {
+        ném "mã đơn hàng: số thứ tự phải lớn hơn 0";
+    };
+    trả về tiền tố + "-" + số thứ tự;
+};
+
+hàm công khai tạo mã sản phẩm(số thứ tự) {
+    trả về tạo mã đơn("SP", số thứ tự);
+};
+
+hàm công khai tạo mã hóa đơn(số thứ tự) {
+    trả về tạo mã đơn("DH", số thứ tự);
+};

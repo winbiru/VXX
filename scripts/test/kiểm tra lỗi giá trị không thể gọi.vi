@@ -1,0 +1,5 @@
+// Một số nguyên không thể được gọi như một hàm.
+hàm chính() {
+    gia_tri = 7;
+    in gia_tri();
+};

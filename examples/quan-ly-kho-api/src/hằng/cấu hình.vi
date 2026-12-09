@@ -1,0 +1,4 @@
+hằng TỆP MINH HỌA SẢN PHẨM = "data/minh họa sản phẩm.json";
+hằng TỆP MINH HỌA ĐƠN HÀNG = "data/minh họa đơn hàng.json";
+hằng BIẾN CỔNG KHO = "VPP_WAREHOUSE_PORT";
+hằng CỔNG KHO MẶC ĐỊNH = "8088";

@@ -1,0 +1,930 @@
+// Parser câu lệnh viết bằng V++. Đây là AST độc lập cho quá trình bootstrap;
+// chỉ chấp nhận những dạng cú pháp được triển khai, không fallback sang C++.
+nhập gói.biên dịch.biểu thức.*;
+nhập gói.biên dịch.từ vựng.biên dịch từ tố hóa;
+nhập gói.biên dịch.từ vựng.biên dịch từ tố hóa gọn;
+nhập gói.biên dịch.từ vựng.biên dịch trường từ tố;
+nhập gói.biên dịch.từ vựng.biên dịch mã loại từ tố;
+nhập gói.biên dịch.từ vựng.biên dịch mã cú pháp từ tố;
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+
+
+// API parser thuần V++: không gọi snapshot / compiler C++.
+hàm công khai biên dịch phân tích chương trình thuần(mã nguồn, các từ tố = rỗng, giữ nguồn = sai) {
+    bộ = Bộ Phân Tích Cú Pháp(mã nguồn, các từ tố, giữ nguồn);
+    trả về bộ.phân tích();
+};
+
+// Các đường biên dịch và thông dịch chỉ nhận mã nguồn không có đồ thị nhập.
+hàm công khai biên dịch hạ hằng độc lập(cây) {
+    nếu (lấy từ điển(cây, "có bất biến", sai)) {
+        Bộ Phân Tích Cú Pháp("", []).hạ hằng độc lập(cây);
+    };
+    trả về cây;
+};
+
+lớp công khai Bộ Phân Tích Cú Pháp {
+    hàm công khai khởi tạo(mã nguồn, các từ tố = rỗng, giữ nguồn = sai) {
+        mình.giữ nguồn = giữ nguồn;
+        nếu (các từ tố == rỗng) { các từ tố = biên dịch từ tố hóa gọn(mã nguồn)["token"]; };
+        mình.các từ tố = các từ tố;
+        mình.vị trí = 0;
+        mình.có khai báo bất biến = sai;
+    };
+    hàm công khai phân tích() {
+        p = {"token": mình.các từ tố, "vị trí": 0, "mã cú pháp cố định": đúng};
+        p["tên nhiều từ"] = đúng;
+        nếu (mình.giữ nguồn) { p["giữ nguồn"] = đúng; };
+        // Chuyển việc đọc thân hàm về parser câu lệnh, tránh import vòng.
+        p["bộ phân tích"] = mình;
+        câu lệnh = [];
+        khi (p["vị trí"] < máy ảo lấy độ dài(p["token"])) {
+            máy ảo thêm cuối danh sách(câu lệnh, mình.biên dịch chương trình câu lệnh(p));
+        };
+        mình.vị trí = p["vị trí"];
+        kết quả = {"loại": "chương trình", "câu lệnh": câu lệnh};
+        nếu (mình.giữ nguồn) { kết quả["giữ nguồn"] = đúng; };
+        nếu (mình.có khai báo bất biến) {
+            mình.kiểm tra bất biến(kết quả, rỗng);
+            kết quả["có bất biến"] = đúng;
+        };
+        trả về kết quả;
+    };
+    hàm công khai vị trí() { trả về mình.vị trí; };
+
+    // IR của V++ cấp slot theo hàm/global, còn tên bắt lỗi có phạm vi riêng.
+    // Thu thập khai báo trước khi kiểm tra phép ghi, kể cả khai báo trong nhánh.
+    hàm riêng tư thu thập bất biến(nút, bảng, bảng tĩnh = rỗng) {
+        dạng = loại của(nút);
+        nếu (dạng == "danh sách") {
+            lặp(i = 0; i < máy ảo lấy độ dài(nút); i++) {
+                mình.thu thập bất biến(nút[i], bảng, bảng tĩnh);
+            };
+            trả về;
+        };
+        nếu (dạng != "từ điển") { trả về; };
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "hàm" || loại == "hàm ẩn danh" || loại == "lớp" ||
+            loại == "giao diện" || loại == "hằng" || loại == "tên" || loại == "nhập") { trả về; };
+        nếu (loại == "biến") {
+            tên = nút["tên"];
+            bất biến = lấy từ điển(nút, "bất biến", sai);
+            nếu (máy ảo có khóa từ điển(bảng, tên)) {
+                nếu (bất biến || bảng[tên]) {
+                    ném "biên dịch ngữ nghĩa: trùng khai báo hằng '" + tên + "'";
+                };
+            };
+            bảng[tên] = bất biến;
+            nếu (bảng tĩnh != rỗng && bất biến) {
+                bảng tĩnh[tên] = mình.giá trị hằng tĩnh(nút["giá trị"]);
+            };
+            trả về;
+        };
+        các khóa = máy ảo liệt kê khóa từ điển(nút);
+        lặp(i = 0; i < máy ảo lấy độ dài(các khóa); i++) {
+            mình.thu thập bất biến(nút[các khóa[i]], bảng, bảng tĩnh);
+        };
+    };
+
+    hàm riêng tư kiểm tra bất biến(nút, phạm vi) {
+        dạng = loại của(nút);
+        nếu (dạng == "danh sách") {
+            lặp(i = 0; i < máy ảo lấy độ dài(nút); i++) {
+                mình.kiểm tra bất biến(nút[i], phạm vi);
+            };
+            trả về;
+        };
+        nếu (dạng != "từ điển") { trả về; };
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "hằng" || loại == "tên" || loại == "nhập") { trả về; };
+        nếu (loại == "chương trình") {
+            phạm vi = {"cha": phạm vi, "tên": {}};
+            mình.thu thập bất biến(nút["câu lệnh"], phạm vi["tên"]);
+        };
+        nếu (loại == "hàm" || loại == "hàm ẩn danh") {
+            phạm vi = {"cha": phạm vi, "tên": {}};
+            các tên = nút["tham số"];
+            lặp(i = 0; i < máy ảo lấy độ dài(các tên); i++) {
+                phạm vi["tên"][các tên[i]] = sai;
+            };
+            mình.thu thập bất biến(nút["thân"], phạm vi["tên"]);
+        };
+        nếu (loại == "thử") {
+            mình.kiểm tra bất biến(nút["thân"], phạm vi);
+            phạm vi bắt = {"cha": phạm vi, "tên": {}};
+            phạm vi bắt["tên"][nút["biến lỗi"]] = sai;
+            mình.kiểm tra bất biến(nút["bắt"], phạm vi bắt);
+            trả về;
+        };
+        đích = rỗng;
+        nếu (loại == "hai ngôi") {
+            nếu (biên dịch biểu thức là phép gán(nút["toán tử"])) { đích = nút["trái"]; };
+        } hoặc nếu (loại == "cập nhật") { đích = nút["đối tượng"]; };
+        nếu (loại của(đích) == "từ điển") {
+          nếu (lấy từ điển(đích, "loại", "") == "tên") {
+            tên = đích["giá trị"];
+            hiện tại = phạm vi;
+            khi (hiện tại != rỗng) {
+                nếu (máy ảo có khóa từ điển(hiện tại["tên"], tên)) {
+                    nếu (hiện tại["tên"][tên]) {
+                        ném "biên dịch ngữ nghĩa: không thể gán lại hằng '" + tên + "'";
+                    };
+                    thoát;
+                };
+                hiện tại = hiện tại["cha"];
+            };
+          };
+        };
+        các khóa = máy ảo liệt kê khóa từ điển(nút);
+        lặp(i = 0; i < máy ảo lấy độ dài(các khóa); i++) {
+            mình.kiểm tra bất biến(nút[các khóa[i]], phạm vi);
+        };
+    };
+
+    // Hạ tên hằng nhập thành lời đọc ô nhớ của mô-đun sở hữu.
+    hàm riêng tư tên hằng mô đun(nút) {
+        nếu (loại của(nút) != "từ điển") { trả về ""; };
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "tên") { trả về nút["giá trị"]; };
+        nếu (loại == "thành viên") {
+            gốc = mình.tên hằng mô đun(nút["đối tượng"]);
+            nếu (gốc != "") { trả về gốc + "." + nút["tên"]; };
+        };
+        trả về "";
+    };
+
+    hàm riêng tư tìm hằng mô đun(tên, phạm vi, bảng) {
+        nếu (!máy ảo có khóa từ điển(bảng, tên)) { trả về rỗng; };
+        gốc = tên;
+        lặp(i = 0; i < máy ảo lấy độ dài(tên); i++) {
+            nếu (tên[i] == ".") {
+                gốc = "";
+                lặp(j = 0; j < i; j++) { gốc += tên[j]; };
+                thoát;
+            };
+        };
+        khi (phạm vi != rỗng) {
+            nếu (máy ảo có khóa từ điển(phạm vi["tên"], tên) ||
+                máy ảo có khóa từ điển(phạm vi["tên"], gốc)) { trả về rỗng; };
+            phạm vi = phạm vi["cha"];
+        };
+        trả về bảng[tên];
+    };
+
+    // Chỉ các literal vô hướng được dùng tại vị trí cần giá trị lúc biên dịch.
+    // Không chạy hàm khởi tạo của hằng trong compiler.
+    hàm công khai giá trị hằng tĩnh(nút) {
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "hằng") { trả về nút; };
+        nếu (loại == "một ngôi" && nút["toán tử"] == "-") {
+            toán hạng = nút["toán hạng"];
+            nếu (lấy từ điển(toán hạng, "loại", "") == "hằng" &&
+                lấy từ điển(toán hạng, "kiểu", "") == "số nguyên") { trả về nút; };
+        };
+        trả về rỗng;
+    };
+
+    hàm riêng tư tìm hằng tĩnh(tên, phạm vi, bảng) {
+        hiện tại = phạm vi;
+        khi (hiện tại != rỗng) {
+            nếu (máy ảo có khóa từ điển(hiện tại["tên"], tên)) {
+                nếu (hiện tại["tên"][tên]) {
+                    trả về {"giá trị tĩnh": lấy từ điển(hiện tại["tĩnh"], tên, rỗng)};
+                };
+                trả về rỗng;
+            };
+            hiện tại = hiện tại["cha"];
+        };
+        trả về mình.tìm hằng mô đun(tên, phạm vi, bảng);
+    };
+
+    hàm riêng tư hạ vị trí hằng tĩnh(nút, bảng, phạm vi, khóa từ điển) {
+        tên = mình.tên hằng mô đun(nút);
+        nếu (tên == "") { trả về nút; };
+        mục = mình.tìm hằng tĩnh(tên, phạm vi, bảng);
+        nếu (mục == rỗng) { trả về nút; };
+        giá trị = lấy từ điển(mục, "giá trị tĩnh", rỗng);
+        nếu (giá trị == rỗng) {
+            ném "biên dịch ngữ nghĩa: hằng '" + tên + "' cần giá trị tĩnh tại vị trí này";
+        };
+        nếu (khóa từ điển && (giá trị["loại"] != "hằng" || giá trị["kiểu"] != "chuỗi")) {
+            ném "biên dịch ngữ nghĩa: hằng khóa từ điển phải là chuỗi";
+        };
+        trả về giá trị;
+    };
+
+    hàm công khai hạ hằng độc lập(cây) {
+        phạm vi = {"cha": rỗng, "tên": {}, "tĩnh": {}};
+        mình.thu thập bất biến(cây["câu lệnh"], phạm vi["tên"], phạm vi["tĩnh"]);
+        trả về mình.hạ hằng mô đun(cây, {}, phạm vi);
+    };
+
+    hàm công khai hạ hằng mô đun(nút, bảng, phạm vi = rỗng) {
+        dạng = loại của(nút);
+        nếu (dạng == "danh sách") {
+            lặp(i = 0; i < máy ảo lấy độ dài(nút); i++) {
+                nút[i] = mình.hạ hằng mô đun(nút[i], bảng, phạm vi);
+            };
+            trả về nút;
+        };
+        nếu (dạng != "từ điển") { trả về nút; };
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "hằng" || loại == "nhập") { trả về nút; };
+        nếu (loại == "tên" || loại == "thành viên") {
+            tên = mình.tên hằng mô đun(nút);
+            mục = mình.tìm hằng mô đun(tên, phạm vi, bảng);
+            nếu (mục != rỗng) {
+                nếu (lấy từ điển(mục, "giữ tên", sai)) { trả về nút; };
+                nếu (mục["nội bộ"]) {
+                    trả về {"loại": "tên", "giá trị": mục["ô nhớ"], "vị trí": lấy từ điển(nút, "vị trí", 0)};
+                };
+                trả về {"loại": "gọi", "hàm": {"loại": "tên", "giá trị": tên, "vị trí": 0},
+                        "đối số": [], "dòng": 0, "cột": 0};
+            };
+            nếu (loại == "tên") { trả về nút; };
+        };
+        nếu (loại == "từ điển") {
+            các mục = nút["mục"];
+            lặp(i = 0; i < máy ảo lấy độ dài(các mục); i++) {
+                các mục[i]["khóa"] = mình.hạ vị trí hằng tĩnh(các mục[i]["khóa"], bảng, phạm vi, đúng);
+                các mục[i]["giá trị"] = mình.hạ hằng mô đun(các mục[i]["giá trị"], bảng, phạm vi);
+            };
+            trả về nút;
+        };
+        nếu (loại == "hàm" || loại == "hàm ẩn danh") {
+            mặc định = nút["mặc định tham số"];
+            lặp(i = 0; i < máy ảo lấy độ dài(mặc định); i++) {
+                mặc định[i] = mình.hạ vị trí hằng tĩnh(mặc định[i], bảng, phạm vi, sai);
+            };
+            phạm vi = {"cha": phạm vi, "tên": {}, "tĩnh": {}};
+            các tên = nút["tham số"];
+            lặp(i = 0; i < máy ảo lấy độ dài(các tên); i++) { phạm vi["tên"][các tên[i]] = sai; };
+            mình.thu thập bất biến(nút["thân"], phạm vi["tên"], phạm vi["tĩnh"]);
+            nút["thân"] = mình.hạ hằng mô đun(nút["thân"], bảng, phạm vi);
+            trả về nút;
+        };
+        nếu (loại == "thử") {
+            nút["thân"] = mình.hạ hằng mô đun(nút["thân"], bảng, phạm vi);
+            phạm vi bắt = {"cha": phạm vi, "tên": {}, "tĩnh": {}};
+            phạm vi bắt["tên"][nút["biến lỗi"]] = sai;
+            nút["bắt"] = mình.hạ hằng mô đun(nút["bắt"], bảng, phạm vi bắt);
+            trả về nút;
+        };
+        đích = rỗng;
+        nếu (loại == "hai ngôi") {
+            nếu (biên dịch biểu thức là phép gán(nút["toán tử"])) { đích = nút["trái"]; };
+        } hoặc nếu (loại == "cập nhật") { đích = nút["đối tượng"]; };
+        nếu (đích != rỗng) {
+            tên = mình.tên hằng mô đun(đích);
+            nếu (mình.tìm hằng mô đun(tên, phạm vi, bảng) != rỗng) {
+                ném "biên dịch ngữ nghĩa: không thể gán lại hằng '" + tên + "'";
+            };
+        };
+        các khóa = máy ảo liệt kê khóa từ điển(nút);
+        lặp(i = 0; i < máy ảo lấy độ dài(các khóa); i++) {
+            khóa = các khóa[i];
+            nút[khóa] = mình.hạ hằng mô đun(nút[khóa], bảng, phạm vi);
+        };
+        trả về nút;
+    };
+
+    hàm riêng tư khoảng nguồn(p, đầu) {
+        nếu (!mình.giữ nguồn || p["vị trí"] <= đầu) { trả về []; };
+        trả về [biên dịch trường từ tố(p["token"][đầu], 4, "vị trí", 0),
+            biên dịch trường từ tố(p["token"][p["vị trí"] - 1], 5, "kết thúc", 0)];
+    };
+
+    hàm riêng tư biên dịch chương trình giá trị(p) {
+        trả về biên dịch trường từ tố(biên dịch biểu thức nhìn(p), 1, "giá trị", "");
+    };
+
+    hàm riêng tư biên dịch chương trình nhận(p, giá trị) {
+        nếu (mình.biên dịch chương trình giá trị(p) == giá trị) {
+            biên dịch biểu thức lấy(p);
+            trả về đúng;
+        };
+        trả về sai;
+    };
+
+    hàm riêng tư biên dịch chương trình tên(p, ngữ cảnh) {
+        từ tố = biên dịch biểu thức nhìn(p);
+        nếu (biên dịch mã loại từ tố(từ tố) != 1) {
+            biên dịch biểu thức lỗi(p, "cần tên " + ngữ cảnh);
+        };
+        biên dịch biểu thức lấy(p);
+        trả về biên dịch trường từ tố(từ tố, 1, "giá trị", "");
+    };
+
+    // Tên kiểu có thể gồm nhiều từ; từ khóa kế thừa/triển khai kết thúc tên.
+    hàm riêng tư biên dịch chương trình tên kiểu(p, ngữ cảnh, cho phép từ khóa = sai) {
+        đầu = biên dịch biểu thức nhìn(p);
+        loại đầu = biên dịch mã loại từ tố(đầu);
+        nếu (loại đầu != 1 && !(cho phép từ khóa && loại đầu == 2)) {
+            biên dịch biểu thức lỗi(p, "cần tên " + ngữ cảnh);
+        };
+        tên = biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+        khi (đúng) {
+            loại tiếp = biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p));
+            nếu (loại tiếp != 1 && !(cho phép từ khóa && loại tiếp == 2)) {
+                thoát;
+            };
+            tên += " " + biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+        };
+        trả về tên;
+    };
+
+    hàm riêng tư biên dịch chương trình kiểu ABI(p) {
+        từ tố = biên dịch biểu thức nhìn(p);
+        nếu (biên dịch mã loại từ tố(từ tố) != 1 &&
+            biên dịch trường từ tố(từ tố, 1, "giá trị", "") != "rỗng") {
+            biên dịch biểu thức lỗi(p, "cần tên kiểu ABI");
+        };
+        biên dịch biểu thức lấy(p);
+        trả về biên dịch trường từ tố(từ tố, 1, "giá trị", "");
+    };
+
+    hàm riêng tư biên dịch chương trình biểu thức(p) {
+        trả về biên dịch biểu thức đọc(p, 1);
+    };
+
+    hàm riêng tư biên dịch chương trình khối(p) {
+        biên dịch biểu thức chờ(p, "{");
+        câu lệnh = [];
+        khi (mình.biên dịch chương trình giá trị(p) != "}") {
+            nếu (biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p)) == 8) {
+                biên dịch biểu thức lỗi(p, "thiếu '}' đóng khối");
+            };
+            máy ảo thêm cuối danh sách(câu lệnh, mình.biên dịch chương trình câu lệnh(p));
+        };
+        biên dịch biểu thức chờ(p, "}");
+        trả về {"loại": "khối", "câu lệnh": câu lệnh};
+    };
+
+    // V++ chấp nhận tên hàm nhiều âm tiết, ví dụ "hàm tính tổng(...)".
+    hàm công khai đọc hàm ẩn danh(p) {
+        trả về mình.biên dịch chương trình hàm(p, sai, đúng);
+    };
+
+    hàm riêng tư biên dịch chương trình hàm(p, chữ ký = sai, ẩn danh = sai) {
+        đầu hàm = p["vị trí"];
+        biên dịch biểu thức chờ(p, "hàm");
+        nguồn tên = [];
+        phạm vi = "";
+        tên = "";
+        nếu (!ẩn danh) {
+            nếu (mình.biên dịch chương trình giá trị(p) == "công khai" ||
+                mình.biên dịch chương trình giá trị(p) == "bảo vệ" ||
+                mình.biên dịch chương trình giá trị(p) == "riêng tư") {
+                phạm vi = biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+            };
+            đầu tên = p["vị trí"];
+            loại tên = biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p));
+            nếu (loại tên != 1 && loại tên != 2) {
+                biên dịch biểu thức lỗi(p, "cần tên hàm");
+            };
+            tên = biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+            khi (mình.biên dịch chương trình giá trị(p) != "(") {
+                loại = biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p));
+                nếu (loại != 1 && loại != 2) {
+                    biên dịch biểu thức lỗi(p, "cần '(' sau tên hàm");
+                };
+                tên += " " + biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+            };
+            nếu (mình.giữ nguồn) { nguồn tên = mình.khoảng nguồn(p, đầu tên); };
+        };
+        biên dịch biểu thức chờ(p, "(");
+        tham số = [];
+        nguồn tham số = [];
+        mặc định = [];
+        khi (mình.biên dịch chương trình giá trị(p) != ")") {
+            từ tố = biên dịch biểu thức nhìn(p);
+            loại tham số = biên dịch mã loại từ tố(từ tố);
+            nếu (loại tham số != 1 && loại tham số != 2) {
+                biên dịch biểu thức lỗi(p, "cần tên tham số");
+            };
+            đầu tham số = p["vị trí"];
+            tên tham số = mình.biên dịch chương trình giá trị(p);
+            biên dịch biểu thức lấy(p);
+            // Từ khóa có thể đứng đầu hoặc trong tên tham số ("lặp lại",
+            // "mô đun nhập", "giá trị mặc định"). Dấu ',', '=' hoặc ')' kết thúc tên.
+            khi (đúng) {
+                loại tiếp = biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p));
+                nếu (loại tiếp != 1 && loại tiếp != 2) { thoát; };
+                tên tham số += " " + biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+            };
+            máy ảo thêm cuối danh sách(tham số, tên tham số);
+            nếu (mình.giữ nguồn) { máy ảo thêm cuối danh sách(nguồn tham số, mình.khoảng nguồn(p, đầu tham số)); };
+            giá trị = rỗng;
+            nếu (mình.biên dịch chương trình nhận(p, "=")) {
+                giá trị = mình.biên dịch chương trình biểu thức(p);
+            };
+            máy ảo thêm cuối danh sách(mặc định, giá trị);
+            nếu (mình.biên dịch chương trình giá trị(p) != ")") {
+                biên dịch biểu thức chờ(p, ",");
+                nếu (mình.biên dịch chương trình giá trị(p) == ")") {
+                    biên dịch biểu thức lỗi(p, "thiếu tham số sau dấu phẩy");
+                };
+            };
+        };
+        biên dịch biểu thức chờ(p, ")");
+        thân = rỗng;
+        nếu (!chữ ký) {
+            thân = mình.biên dịch chương trình khối(p);
+        } hoặc {
+            nếu (mình.biên dịch chương trình giá trị(p) != ";") {
+                biên dịch biểu thức lỗi(p, "giao diện chỉ nhận chữ ký hàm");
+            };
+        };
+        loại hàm = "hàm";
+        nếu (ẩn danh) { loại hàm = "hàm ẩn danh"; }
+        hoặc { mình.biên dịch chương trình nhận(p, ";"); };
+        kết quả = {"loại": loại hàm, "tên": tên, "tham số": tham số,
+                "mặc định tham số": mặc định, "thân": thân,
+                "phạm vi": phạm vi, "chữ ký": chữ ký};
+        nếu (mình.giữ nguồn) {
+            kết quả["nguồn tên"] = nguồn tên; kết quả["nguồn tham số"] = nguồn tham số;
+            kết quả["nguồn phạm vi"] = mình.khoảng nguồn(p, đầu hàm);
+        };
+        trả về kết quả;
+    };
+
+    // AST lớp/giao diện độc lập. Lowering bytecode phải xử lý node này trước
+    // khi có thể bật compiler V++ cho chương trình hướng đối tượng.
+    hàm riêng tư biên dịch chương trình kiểu(p, danh sách giao diện) {
+        nếu (danh sách giao diện) { biên dịch biểu thức chờ(p, "giao diện"); }
+        hoặc { biên dịch biểu thức chờ(p, "lớp"); };
+        phạm vi = "";
+        nếu (mình.biên dịch chương trình giá trị(p) == "công khai" ||
+            mình.biên dịch chương trình giá trị(p) == "bảo vệ" ||
+            mình.biên dịch chương trình giá trị(p) == "riêng tư") {
+            phạm vi = biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+        };
+        đầu tên = p["vị trí"];
+        tên = mình.biên dịch chương trình tên kiểu(p, "lớp/giao diện");
+        nguồn tên = [];
+        nếu (mình.giữ nguồn) { nguồn tên = mình.khoảng nguồn(p, đầu tên); };
+        kiểu lớp cha = "";
+        cha = [];
+        triển khai = [];
+        nếu (mình.biên dịch chương trình nhận(p, "kế thừa") ||
+            mình.biên dịch chương trình nhận(p, ":")) {
+            nếu (danh sách giao diện) {
+                máy ảo thêm cuối danh sách(cha, mình.biên dịch chương trình tên kiểu(p, "giao diện cha"));
+                khi (mình.biên dịch chương trình nhận(p, ",")) {
+                    máy ảo thêm cuối danh sách(cha, mình.biên dịch chương trình tên kiểu(p, "giao diện cha"));
+                };
+            } hoặc {
+                kiểu lớp cha = mình.biên dịch chương trình tên kiểu(p, "lớp cha");
+            };
+        };
+        nếu (!danh sách giao diện && mình.biên dịch chương trình nhận(p, "triển khai")) {
+            máy ảo thêm cuối danh sách(triển khai, mình.biên dịch chương trình tên kiểu(p, "giao diện triển khai"));
+            khi (mình.biên dịch chương trình nhận(p, ",")) {
+                máy ảo thêm cuối danh sách(triển khai, mình.biên dịch chương trình tên kiểu(p, "giao diện triển khai"));
+            };
+        };
+        biên dịch biểu thức chờ(p, "{");
+        phương thức = [];
+        khi (mình.biên dịch chương trình giá trị(p) != "}") {
+            nếu (biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p)) == 8) {
+                biên dịch biểu thức lỗi(p, "thiếu '}' đóng lớp/giao diện");
+            };
+            nếu (mình.biên dịch chương trình nhận(p, ";")) { bỏ qua; };
+            nếu (mình.biên dịch chương trình giá trị(p) != "hàm") {
+                biên dịch biểu thức lỗi(p, "lớp/giao diện chỉ nhận phương thức");
+            };
+            máy ảo thêm cuối danh sách(phương thức, mình.biên dịch chương trình hàm(p, danh sách giao diện));
+        };
+        biên dịch biểu thức chờ(p, "}");
+        mình.biên dịch chương trình nhận(p, ";");
+        kết quả = {"loại": "lớp", "tên": tên, "phạm vi": phạm vi,
+            "lớp cha": kiểu lớp cha, "triển khai": triển khai,
+            "phương thức": phương thức};
+        nếu (danh sách giao diện) {
+            kết quả = {"loại": "giao diện", "tên": tên, "phạm vi": phạm vi,
+                "giao diện cha": cha, "phương thức": phương thức};
+        };
+        nếu (mình.giữ nguồn) { kết quả["nguồn tên"] = nguồn tên; };
+        trả về kết quả;
+    };
+
+    hàm riêng tư biên dịch chương trình chuỗi(p, ngữ cảnh) {
+        từ tố = biên dịch biểu thức nhìn(p);
+        nếu (biên dịch mã loại từ tố(từ tố) != 5) {
+            biên dịch biểu thức lỗi(p, "cần chuỗi " + ngữ cảnh);
+        };
+        biên dịch biểu thức lấy(p);
+        văn bản = biên dịch trường từ tố(từ tố, 1, "giá trị", "");
+        // Lexer giữ dấu nháy của literal nguồn. Chỉ cần bỏ ký tự đầu/cuối;
+        // không cần kéo toàn bộ gói/văn bản/chuỗi vào compiler bootstrap.
+        kết quả = "";
+        lặp(i = 1; i + 1 < máy ảo lấy độ dài(văn bản); i++) {
+            kết quả += văn bản[i];
+        };
+        trả về kết quả;
+    };
+
+    hàm riêng tư biên dịch chương trình ngoại(p) {
+        loại = biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+        tên = mình.biên dịch chương trình tên(p, "ngoại");
+        nếu (loại == "ngoại thư viện") {
+            biên dịch biểu thức chờ(p, "=");
+            đích = mình.biên dịch chương trình chuỗi(p, "đích thư viện");
+            biên dịch biểu thức chờ(p, ";");
+            trả về {"loại": loại, "tên": tên, "đích": đích};
+        };
+        biên dịch biểu thức chờ(p, "(");
+        tham số = [];
+        khi (mình.biên dịch chương trình giá trị(p) != ")") {
+            tên tham số = mình.biên dịch chương trình tên(p, "tham số ngoại");
+            biên dịch biểu thức chờ(p, ":");
+            kiểu = mình.biên dịch chương trình kiểu ABI(p);
+            độ dài = "";
+            nếu (mình.biên dịch chương trình nhận(p, "[")) {
+                từ tố = biên dịch biểu thức nhìn(p);
+                loại độ dài = biên dịch mã loại từ tố(từ tố);
+                nếu (loại độ dài != 1 && loại độ dài != 3) {
+                    biên dịch biểu thức lỗi(p, "độ dài đệm FFI không hợp lệ");
+                };
+                độ dài = biên dịch trường từ tố(biên dịch biểu thức lấy(p), 1, "giá trị", "");
+                biên dịch biểu thức chờ(p, "]");
+            };
+            máy ảo thêm cuối danh sách(tham số, {"tên": tên tham số, "kiểu": kiểu, "độ dài": độ dài});
+            nếu (mình.biên dịch chương trình giá trị(p) != ")") {
+                biên dịch biểu thức chờ(p, ",");
+            };
+        };
+        biên dịch biểu thức chờ(p, ")");
+        biên dịch biểu thức chờ(p, ":");
+        kiểu trả về = mình.biên dịch chương trình kiểu ABI(p);
+        biên dịch biểu thức chờ(p, "từ");
+        thư viện = mình.biên dịch chương trình tên(p, "thư viện FFI");
+        biên dịch biểu thức chờ(p, "ký hiệu");
+        ký hiệu = mình.biên dịch chương trình chuỗi(p, "ký hiệu FFI");
+        // Tương ứng AstForeignFunctionSpec::abi mặc định trong parser C++.
+        abi = "c";
+        quyền truy cập = "";
+        khi (mình.biên dịch chương trình giá trị(p) != ";") {
+            nếu (biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p)) == 8) {
+                biên dịch biểu thức lỗi(p, "thiếu ';' kết thúc ngoại hàm");
+            };
+            nếu (mình.biên dịch chương trình nhận(p, "abi")) {
+                abi = mình.biên dịch chương trình chuỗi(p, "ABI FFI");
+            } hoặc {
+                nếu (mình.biên dịch chương trình nhận(p, "khả năng")) {
+                    quyền truy cập = mình.biên dịch chương trình chuỗi(p, "khả năng FFI");
+                } hoặc {
+                    biên dịch biểu thức lỗi(p, "thuộc tính ngoại hàm không hợp lệ");
+                };
+            };
+        };
+        biên dịch biểu thức chờ(p, ";");
+        nếu (quyền truy cập == "") { biên dịch biểu thức lỗi(p, "ngoại hàm thiếu khả năng"); };
+        trả về {"loại": loại, "tên": tên, "tham số": tham số,
+            "kiểu trả về": kiểu trả về, "thư viện": thư viện,
+            "ký hiệu": ký hiệu, "abi": abi, "khả năng": quyền truy cập};
+    };
+
+    hàm riêng tư biên dịch chương trình nhập(p, mức công khai) {
+        biên dịch biểu thức chờ(p, "nhập");
+        đích = "";
+        trước = "";
+        khi (mình.biên dịch chương trình giá trị(p) != ";" &&
+             mình.biên dịch chương trình giá trị(p) != "như") {
+            từ tố = biên dịch biểu thức nhìn(p);
+            giá trị = biên dịch trường từ tố(từ tố, 1, "giá trị", "");
+            // Lexer giữ dấu chấm cuối trong token số như `64.` (số thực).
+            // Trong đường dẫn `mã máy x86 64.*`, đây là phần tên mô đun.
+            loại từ tố = biên dịch mã loại từ tố(từ tố);
+            số có dấu chấm cuối = loại từ tố == 4 &&
+                máy ảo lấy độ dài(giá trị) > 1 &&
+                giá trị[máy ảo lấy độ dài(giá trị) - 1] == ".";
+            nếu (loại từ tố == 8 ||
+                (loại từ tố != 1 &&
+                 loại từ tố != 2 &&
+                 loại từ tố != 3 && !số có dấu chấm cuối && giá trị != "/" &&
+                 giá trị != "." && giá trị != "*")) {
+                biên dịch biểu thức lỗi(p, "đường dẫn nhập không hợp lệ");
+            };
+            nếu (đích != "" && trước != "/" && trước != "." &&
+                giá trị != "/" && giá trị != ".") {
+                nếu (đích[máy ảo lấy độ dài(đích) - 1] != ".") {
+                    đích += " ";
+                };
+            };
+            đích += giá trị;
+            trước = giá trị;
+            biên dịch biểu thức lấy(p);
+        };
+        nếu (đích == "" || trước == "/" || trước == ".") {
+            biên dịch biểu thức lỗi(p, "thiếu đường dẫn nhập");
+        };
+        n = máy ảo lấy độ dài(đích);
+        nếu (n >= 3) {
+            nếu (đích[n - 3] == "." && đích[n - 2] == "v" &&
+                đích[n - 1] == "i") {
+                biên dịch biểu thức lỗi(p, "đường dẫn nhập không được chứa đuôi .vi");
+            };
+        };
+        // A final .name selects one export; .* explicitly selects the surface.
+        // The lexer retains dots inside identifiers, including Vietnamese names.
+        tên nhập = "";
+        điểm = -1;
+        lặp(i = 0; i < n; i++) {
+            nếu (đích[i] == ".") { điểm = i; };
+        };
+        nếu (điểm >= 0) {
+            đường = "";
+            lặp(i = 0; i < điểm; i++) { đường += đích[i]; };
+            lặp(i = điểm + 1; i < n; i++) {
+                nếu (tên nhập == "" && đích[i] == " ") { bỏ qua; };
+                tên nhập += đích[i];
+            };
+            nếu (đường == "" || tên nhập == "") { biên dịch biểu thức lỗi(p, "thiếu mô đun hoặc tên nhập"); };
+            đích = đường;
+        };
+        lặp(i = 0; i < máy ảo lấy độ dài(đích); i++) {
+            nếu (đích[i] == "*") { biên dịch biểu thức lỗi(p, "dấu * chỉ được dùng sau mô đun và dấu chấm"); };
+        };
+        nếu (tên nhập != "*") {
+            lặp(i = 0; i < máy ảo lấy độ dài(tên nhập); i++) {
+                nếu (tên nhập[i] == "*" || tên nhập[i] == "/") { biên dịch biểu thức lỗi(p, "tên nhập không hợp lệ"); };
+            };
+        };
+        // Dấu chấm đầu tiên biểu diễn thư mục hiện tại; hai dấu chấm đầu
+        // biểu diễn thư mục cha. Các dấu chấm còn lại chia cấp mô đun.
+        đầu = 0;
+        khi (đầu < máy ảo lấy độ dài(đích)) {
+            nếu (đích[đầu] != ".") { thoát; };
+            đầu += 1;
+        };
+        nếu (đầu == máy ảo lấy độ dài(đích)) {
+            biên dịch biểu thức lỗi(p, "thiếu tên mô đun tương đối");
+        };
+        đường chuẩn = "";
+        nếu (đầu == 1) { đường chuẩn = "./"; }
+        hoặc {
+            lặp(i = 1; i < đầu; i++) { đường chuẩn += "../"; };
+        };
+        lặp(i = đầu; i < máy ảo lấy độ dài(đích); i++) {
+            nếu (đích[i] == ".") {
+                đường chuẩn += "/";
+            } hoặc {
+                đường chuẩn += đích[i];
+            };
+        };
+        đích = đường chuẩn;
+        bí danh = "";
+        nếu (mình.biên dịch chương trình nhận(p, "như")) {
+            bí danh = mình.biên dịch chương trình tên kiểu(p, "bí danh nhập", đúng);
+        };
+        biên dịch biểu thức chờ(p, ";");
+        kết quả = {"loại": "nhập", "đích": đích, "bí danh": bí danh,
+                "tái xuất": mức công khai};
+        nếu (tên nhập != "") { kết quả["tên nhập"] = tên nhập; };
+        trả về kết quả;
+    };
+
+    hàm riêng tư biên dịch chương trình chọn(p) {
+        biên dịch biểu thức chờ(p, "chọn");
+        biên dịch biểu thức chờ(p, "(");
+        bộ chọn = mình.biên dịch chương trình biểu thức(p);
+        biên dịch biểu thức chờ(p, ")");
+        biên dịch biểu thức chờ(p, "{");
+        nhánh = [];
+        khi (mình.biên dịch chương trình giá trị(p) != "}") {
+            nếu (biên dịch mã loại từ tố(biên dịch biểu thức nhìn(p)) == 8) {
+                biên dịch biểu thức lỗi(p, "thiếu '}' đóng chọn");
+            };
+            nếu (mình.biên dịch chương trình nhận(p, ";")) { bỏ qua; };
+            s = mình.biên dịch chương trình giá trị(p);
+            nếu (s == "ca" || s == "mặc định") {
+                loại nhánh = "mặc định";
+                nhãn = rỗng;
+                nếu (mình.biên dịch chương trình nhận(p, "ca")) {
+                    nếu (mình.biên dịch chương trình giá trị(p) != "mặc định") {
+                        loại nhánh = "ca";
+                        // Direct IR C++ chỉ chấp nhận đúng một token nhãn.
+                        nhãn = biên dịch biểu thức sơ cấp(p);
+                        kiểu = lấy từ điển(nhãn, "loại", "");
+                        nếu (kiểu != "tên" && kiểu != "hằng") {
+                            biên dịch biểu thức lỗi(p, "nhãn ca không hợp lệ");
+                        };
+                    };
+                };
+                nếu (loại nhánh == "mặc định") {
+                    biên dịch biểu thức chờ(p, "mặc định");
+                };
+                mình.biên dịch chương trình nhận(p, ":");
+                thân = mình.biên dịch chương trình khối(p);
+                máy ảo thêm cuối danh sách(nhánh, {"loại": loại nhánh, "nhãn": nhãn, "thân": thân});
+            } hoặc {
+                biên dịch biểu thức lỗi(p, "cần 'ca' hoặc 'mặc định' trong chọn");
+            };
+        };
+        biên dịch biểu thức chờ(p, "}");
+        mình.biên dịch chương trình nhận(p, ";");
+        trả về {"loại": "chọn", "biểu thức": bộ chọn, "nhánh": nhánh};
+    };
+
+    hàm riêng tư biên dịch chương trình thử(p) {
+        biên dịch biểu thức chờ(p, "thử");
+        thân = mình.biên dịch chương trình khối(p);
+        biên dịch biểu thức chờ(p, "bắt lỗi");
+        tên lỗi = ""; nguồn tên = [];
+        nếu (mình.biên dịch chương trình nhận(p, "(")) {
+            đầu tên = p["vị trí"];
+            tên lỗi = mình.biên dịch chương trình tên kiểu(p, "biến bắt lỗi", đúng);
+            nếu (mình.giữ nguồn) { nguồn tên = mình.khoảng nguồn(p, đầu tên); };
+            biên dịch biểu thức chờ(p, ")");
+        };
+        đầu bắt = p["vị trí"];
+        bắt = mình.biên dịch chương trình khối(p);
+        mình.biên dịch chương trình nhận(p, ";");
+        kết quả = {"loại": "thử", "thân": thân, "bắt": bắt, "biến lỗi": tên lỗi};
+        nếu (mình.giữ nguồn) { kết quả["nguồn tên"] = nguồn tên; kết quả["nguồn phạm vi"] = mình.khoảng nguồn(p, đầu bắt); };
+        trả về kết quả;
+    };
+
+    hàm riêng tư biên dịch chương trình câu lệnh(p) {
+        từ tố đầu = biên dịch biểu thức nhìn(p);
+        s = biên dịch trường từ tố(từ tố đầu, 1, "giá trị", "");
+        mã cú pháp = biên dịch mã cú pháp từ tố(từ tố đầu);
+        nếu (s == "") { biên dịch biểu thức lỗi(p, "thiếu câu lệnh"); };
+        nếu (mã cú pháp == 208) {
+            biên dịch biểu thức lấy(p);
+            trả về {"loại": "trống"};
+        };
+        nếu (mã cú pháp == 204) {
+            khối = mình.biên dịch chương trình khối(p);
+            mình.biên dịch chương trình nhận(p, ";");
+            trả về khối;
+        };
+        nếu (mã cú pháp == 324) {
+            khai báo = mình.biên dịch chương trình hàm(p);
+            khai báo["dòng"] = biên dịch trường từ tố(từ tố đầu, 2, "dòng", 1);
+            khai báo["cột"] = biên dịch trường từ tố(từ tố đầu, 3, "cột", 1);
+            trả về khai báo;
+        };
+        nếu (mã cú pháp == 338 || mã cú pháp == 349) {
+            khai báo = mình.biên dịch chương trình kiểu(p, mã cú pháp == 349);
+            khai báo["dòng"] = biên dịch trường từ tố(từ tố đầu, 2, "dòng", 1);
+            khai báo["cột"] = biên dịch trường từ tố(từ tố đầu, 3, "cột", 1);
+            trả về khai báo;
+        };
+        nếu (mã cú pháp == 356 || mã cú pháp == 355) {
+            khai báo = mình.biên dịch chương trình ngoại(p);
+            khai báo["dòng"] = biên dịch trường từ tố(từ tố đầu, 2, "dòng", 1);
+            khai báo["cột"] = biên dịch trường từ tố(từ tố đầu, 3, "cột", 1);
+            trả về khai báo;
+        };
+        nếu (mã cú pháp == 325) {
+            // Giống cú pháp dedicated call của C++: `gọi tên hàm(args);`.
+            // Tên hàm có thể gồm nhiều từ; lời gọi tường minh phải là câu
+            // lệnh độc lập để giữ đúng ngữ nghĩa resolve-before-arguments.
+            biên dịch biểu thức lấy(p);
+            // Cùng quy tắc tên với khai báo hàm, kể cả `in lời chào`.
+            đầu tên = p["vị trí"];
+            tên = mình.biên dịch chương trình tên kiểu(p, "hàm cần gọi", đúng);
+            đích gọi = {"loại": "tên", "giá trị": tên};
+            nếu (mình.giữ nguồn) { đích gọi["nguồn tên"] = mình.khoảng nguồn(p, đầu tên); };
+            biên dịch biểu thức chờ(p, "(");
+            đối số = [];
+            nếu (mình.biên dịch chương trình giá trị(p) != ")") {
+                máy ảo thêm cuối danh sách(đối số, mình.biên dịch chương trình biểu thức(p));
+                khi (mình.biên dịch chương trình nhận(p, ",")) {
+                    máy ảo thêm cuối danh sách(đối số, mình.biên dịch chương trình biểu thức(p));
+                };
+            };
+            biên dịch biểu thức chờ(p, ")");
+            biên dịch biểu thức chờ(p, ";");
+            trả về {"loại": "biểu thức", "biểu thức": {
+                "loại": "gọi", "hàm": đích gọi,
+                "đối số": đối số, "tường minh": đúng,
+                "dòng": biên dịch trường từ tố(từ tố đầu, 2, "dòng", 0),
+                "cột": biên dịch trường từ tố(từ tố đầu, 3, "cột", 0)
+            }};
+        };
+        nếu (mã cú pháp == 337) { trả về mình.biên dịch chương trình nhập(p, sai); };
+        nếu (mã cú pháp == 352) {
+            biên dịch biểu thức lấy(p);
+            nếu (mình.biên dịch chương trình giá trị(p) != "nhập") {
+                biên dịch biểu thức lỗi(p, "khai báo công khai chưa hỗ trợ ngoài nhập");
+            };
+            trả về mình.biên dịch chương trình nhập(p, đúng);
+        };
+        nếu (mã cú pháp == 330) { trả về mình.biên dịch chương trình chọn(p); };
+        nếu (mã cú pháp == 336) { trả về mình.biên dịch chương trình thử(p); };
+        nếu (mã cú pháp == 335) {
+            biên dịch biểu thức lấy(p);
+            giá trị = rỗng;
+            nếu (mình.biên dịch chương trình giá trị(p) != ";") {
+                giá trị = mình.biên dịch chương trình biểu thức(p);
+            };
+            biên dịch biểu thức chờ(p, ";");
+            trả về {"loại": "ném", "biểu thức": giá trị};
+        };
+        nếu (mã cú pháp == 341) {
+            biên dịch biểu thức lấy(p);
+            giá trị = rỗng;
+            nếu (mình.biên dịch chương trình giá trị(p) != ";") {
+                giá trị = mình.biên dịch chương trình biểu thức(p);
+            };
+            biên dịch biểu thức chờ(p, ";");
+            trả về {"loại": "trả về", "biểu thức": giá trị};
+        };
+        nếu (mã cú pháp == 327) {
+            biên dịch biểu thức lấy(p);
+            giá trị = mình.biên dịch chương trình biểu thức(p);
+            biên dịch biểu thức chờ(p, ";");
+            trả về {"loại": "in", "biểu thức": giá trị};
+        };
+        khai báo bất biến = sai;
+        nếu (s == "hằng" && p["vị trí"] + 1 < máy ảo lấy độ dài(p["token"])) {
+            loại tiếp = biên dịch mã loại từ tố(p["token"][p["vị trí"] + 1]);
+            khai báo bất biến = loại tiếp == 1 || loại tiếp == 2;
+        };
+        nếu (mã cú pháp == 326 || khai báo bất biến) {
+            biên dịch biểu thức lấy(p);
+            // Từ khóa ngữ cảnh vẫn có thể là một phần của định danh nhiều từ,
+            // ví dụ "bước cập nhật con trỏ hiện tại". Dấu '=' / ';' kết thúc tên.
+            đầu tên = p["vị trí"];
+            tên = mình.biên dịch chương trình tên kiểu(p, "biến", đúng);
+            nguồn tên = [];
+            nếu (mình.giữ nguồn) { nguồn tên = mình.khoảng nguồn(p, đầu tên); };
+            giá trị = rỗng;
+            nếu (mình.biên dịch chương trình nhận(p, "=")) {
+                giá trị = mình.biên dịch chương trình biểu thức(p);
+            } hoặc nếu (khai báo bất biến) {
+                biên dịch biểu thức lỗi(p, "hằng phải có giá trị khởi tạo");
+            };
+            biên dịch biểu thức chờ(p, ";");
+            kết quả = {"loại": "biến", "tên": tên, "giá trị": giá trị};
+            nếu (khai báo bất biến) {
+                kết quả["bất biến"] = đúng;
+                mình.có khai báo bất biến = đúng;
+            };
+            nếu (mình.giữ nguồn) { kết quả["nguồn tên"] = nguồn tên; };
+            trả về kết quả;
+        };
+        nếu (mã cú pháp == 320) {
+            biên dịch biểu thức lấy(p);
+            nếu (mình.biên dịch chương trình giá trị(p) == "không") {
+                biên dịch biểu thức lỗi(p, "đã bỏ 'nếu không'; dùng 'hoặc' hoặc 'hoặc nếu'");
+            };
+            biên dịch biểu thức chờ(p, "(");
+            biểu thức điều kiện = mình.biên dịch chương trình biểu thức(p);
+            biên dịch biểu thức chờ(p, ")");
+            thân = mình.biên dịch chương trình khối(p);
+            nhánh khác = rỗng;
+            nếu (mình.biên dịch chương trình nhận(p, "hoặc")) {
+                nếu (mình.biên dịch chương trình giá trị(p) == "nếu") {
+                    nhánh khác = mình.biên dịch chương trình câu lệnh(p);
+                } hoặc {
+                    nhánh khác = mình.biên dịch chương trình khối(p);
+                };
+            };
+            mình.biên dịch chương trình nhận(p, ";");
+            trả về {"loại": "nếu", "điều kiện": biểu thức điều kiện,
+                     "thân": thân, "nhánh khác": nhánh khác};
+        };
+        nếu (mã cú pháp == 322 || mã cú pháp == 323) {
+            biên dịch biểu thức lấy(p);
+            biên dịch biểu thức chờ(p, "(");
+            bước khởi tạo = rỗng;
+            biểu thức điều kiện = rỗng;
+            bước cập nhật = rỗng;
+            nếu (mã cú pháp == 323) {
+                biểu thức điều kiện = mình.biên dịch chương trình biểu thức(p);
+            } hoặc {
+                nếu (mình.biên dịch chương trình giá trị(p) != ";") {
+                    bước khởi tạo = mình.biên dịch chương trình biểu thức(p);
+                };
+                biên dịch biểu thức chờ(p, ";");
+                nếu (mình.biên dịch chương trình giá trị(p) != ";") {
+                    biểu thức điều kiện = mình.biên dịch chương trình biểu thức(p);
+                };
+                biên dịch biểu thức chờ(p, ";");
+                nếu (mình.biên dịch chương trình giá trị(p) != ")") {
+                    bước cập nhật = mình.biên dịch chương trình biểu thức(p);
+                };
+            };
+            biên dịch biểu thức chờ(p, ")");
+            thân = mình.biên dịch chương trình khối(p);
+            mình.biên dịch chương trình nhận(p, ";");
+            trả về {"loại": "lặp", "dạng": s, "khởi tạo": bước khởi tạo,
+                     "điều kiện": biểu thức điều kiện, "cập nhật": bước cập nhật, "thân": thân};
+        };
+        nếu (mã cú pháp == 329 || mã cú pháp == 342) {
+            biên dịch biểu thức lấy(p);
+            biên dịch biểu thức chờ(p, ";");
+            trả về {"loại": s};
+        };
+        nếu (mã cú pháp == 205 || mã cú pháp == 321) {
+            biên dịch biểu thức lỗi(p, "câu lệnh không hợp lệ '" + s + "'");
+        };
+        giá trị = mình.biên dịch chương trình biểu thức(p);
+        biên dịch biểu thức chờ(p, ";");
+        trả về {"loại": "biểu thức", "biểu thức": giá trị};
+    };
+};

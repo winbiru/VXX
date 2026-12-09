@@ -1,0 +1,57 @@
+giao diện Có Mô Tả {
+    hàm mô tả();
+};
+
+giao diện Có Giá {
+    hàm giá();
+};
+
+giao diện Hàng Hóa kế thừa Có Mô Tả, Có Giá {
+    hàm thành tiền(số lượng);
+};
+
+lớp Thực Thể {
+    hàm công khai mã gốc() {
+        trả về mình.mã định danh;
+    }
+
+    hàm bảo vệ tiền tố() {
+        trả về "SP-";
+    }
+
+    hàm riêng tư bí mật() {
+        trả về 7;
+    }
+
+    hàm công khai kiểm tra riêng tư() {
+        trả về mình.bí mật();
+    }
+};
+
+lớp Sản Phẩm Chẩn Đoán kế thừa Thực Thể triển khai Hàng Hóa {
+    hàm khởi tạo(mã định danh, tên, đơn giá) {
+        mình.mã định danh = mã định danh;
+        mình.tên = tên;
+        mình.đơn giá = đơn giá;
+    }
+
+    hàm công khai mã() {
+        trả về mình.tiền tố() + gốc.mã gốc();
+    }
+
+    hàm công khai mô tả() {
+        trả về mình.mã() + ":" + mình.tên;
+    }
+
+    hàm công khai giá() {
+        trả về mình.đơn giá;
+    }
+
+    hàm công khai thành tiền(số lượng) {
+        trả về mình.đơn giá * số lượng;
+    }
+};
+
+hàm công khai tạo sản phẩm chẩn đoán() {
+    trả về Sản Phẩm Chẩn Đoán(12, "Cà phê", 25);
+}

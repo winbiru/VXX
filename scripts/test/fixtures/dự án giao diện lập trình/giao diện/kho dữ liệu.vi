@@ -1,0 +1,9 @@
+// Contract truy cập dữ liệu user cho tầng repository.
+
+giao diện Giao Diện Kho Người Dùng {
+    hàm lấy tất cả người dùng(dbSession);
+    hàm tạo người dùng(dbSession, payload);
+    hàm cập nhật người dùng(dbSession, userId, payload);
+    hàm xóa người dùng(dbSession, userId);
+    hàm tìm người dùng(dbSession, keyword);
+};

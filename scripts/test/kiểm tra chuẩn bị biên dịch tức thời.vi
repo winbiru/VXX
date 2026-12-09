@@ -1,0 +1,83 @@
+nhập gói.lõi.đồng thời.*;
+
+// Exercise the staging ABI independently of the code generator.
+hàm chính() {
+    capacity = 2097160;
+    h = máy JIT thô(10, capacity, 0);
+    in h > 0;
+    in máy JIT thô(13, h, 0) == -1;
+    ok = đúng;
+    lặp(i = 0; i < 524289; i++) {
+        nếu (máy JIT thô(11, h, i) != 0) { ok = sai; thoát; };
+    };
+    in ok;
+    in máy JIT thô(14, h, 2097152) == 524288;
+    in máy JIT thô(14, h, 2097153) == -1;
+    packet = byte mới();
+    byte đẩy số nguyên ba mươi hai bit(packet, 2097152);
+    byte đẩy số nguyên ba mươi hai bit(packet, 123456789);
+    in máy JIT thô(15, h, packet) == 0;
+    in máy JIT thô(14, h, 2097152) == 123456789;
+    byte ghi số nguyên ba mươi hai bit(packet, 0, 2097153);
+    in máy JIT thô(15, h, packet) == -1;
+    in máy JIT thô(12, h, 256) == -1;
+    in máy JIT thô(11, h, 0) == 0;
+    in máy JIT thô(12, h, 0) == -1;
+    in máy JIT thô(16, h, capacity) == h;
+    in máy JIT thô(11, h, 0) == -1;
+    in máy JIT thô(3, h, 0) == 0;
+    in máy JIT thô(14, h, 0) == -1;
+    bad = máy JIT thô(10, 16, 0);
+    in bad > h;
+    máy JIT thô(11, bad, 0); máy JIT thô(11, bad, 0);
+    máy JIT thô(11, bad, 1); // misaligned pointer relocation
+    in máy JIT thô(16, bad, 8) == -1;
+    in máy JIT thô(11, bad, 0) == -1;
+    in máy JIT thô(3, bad, 0) == 0;
+    in máy JIT thô(10, 0, 0) == -1;
+    in máy JIT thô(10, 16777217, 0) == -1;
+    max = máy JIT thô(10, 16777216, 0);
+    in max > 0;
+    in máy JIT thô(3, max, 0) == 0;
+    byte hủy(packet);
+    // Cross several native registry segments, then recycle the FIFO slots.
+    handles = [];
+    ok = đúng;
+    lặp(i = 0; i < 200; i++) {
+        slot = máy JIT thô(10, 16, 0);
+        nếu (slot <= 0) { ok = sai; thoát; };
+        thêm(handles, slot);
+        nếu (máy JIT thô(11, slot, i) != 0) { ok = sai; thoát; };
+    };
+    in ok;
+    lặp(i = 0; i < độ dài(handles); i++) {
+        nếu (máy JIT thô(14, handles[i], 0) != i) { ok = sai; };
+        nếu (máy JIT thô(3, handles[i], 0) != 0) { ok = sai; };
+    };
+    in ok;
+    next = máy JIT thô(10, 16, 0);
+    in ok && next > handles[199] && máy JIT thô(14, handles[0], 0) == -1;
+    in máy JIT thô(3, next, 0) == 0;
+    // Different worker arenas share the native registry but cannot use
+    // one another's mappings. Unreleased worker mappings die with the arena.
+    parent = máy JIT thô(10, 16, 0);
+    máy JIT thô(11, parent, 42);
+    allocate = hàm(foreign) {
+        nếu (máy JIT thô(14, foreign, 0) != -1 || máy JIT thô(3, foreign, 0) != -1) { trả về -1; };
+        first = -1;
+        lặp(j = 0; j < 80; j++) {
+            own = máy JIT thô(10, 16, 0);
+            nếu (own <= 0 || máy JIT thô(11, own, j) != 0 || máy JIT thô(14, own, 0) != j) { trả về -1; };
+            nếu (j == 0) { first = own; };
+        };
+        trả về first;
+    };
+    worker_a = chạy luồng(allocate, [parent]);
+    worker_b = chạy luồng(allocate, [parent]);
+    first_a = chờ luồng(worker_a);
+    first_b = chờ luồng(worker_b);
+    in first_a > 0 && first_b > 0 && first_a != first_b;
+    in máy JIT thô(14, first_a, 0) == -1 && máy JIT thô(14, first_b, 0) == -1;
+    in máy JIT thô(14, parent, 0) == 42;
+    in máy JIT thô(3, parent, 0) == 0;
+};

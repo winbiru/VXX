@@ -1,0 +1,2 @@
+nhập phụ thuộc ban đầu;
+hàm chính() { trả về tính giá trị phụ thuộc() + 2; };

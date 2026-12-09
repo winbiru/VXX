@@ -1,0 +1,223 @@
+// X25519 (RFC 7748), implemented using V++ byte-array field arithmetic.
+// The 2^255-19 field is represented as 32 little-endian radix-256 limbs.
+// Keep intermediates small enough for the VM's signed 32-bit operations.
+// This implementation requires side-channel review before production use.
+nhập gói.bảo mật.khóa TLS.Khóa TLS VPP;
+nhập gói.lõi.toán học.làm tròn xuống;
+
+lớp công khai X25519 VPP {
+    hàm công khai khởi tạo() { mình.checker = Khóa TLS VPP(); };
+
+    hàm riêng tư tạo phần tử không() {
+        r = [];
+        lặp(i = 0; i < 32; i++) { thêm(r, 0); };
+        trả về r;
+    };
+
+    hàm riêng tư sao phần tử(a) {
+        r = [];
+        lặp(i = 0; i < 32; i++) { thêm(r, a[i]); };
+        trả về r;
+    };
+
+    // Normalize radix-256 limbs, including the reduction 2^255 = 19.
+    hàm riêng tư chuẩn hóa phần tử(a) {
+        lặp(pass = 0; pass < 3; pass++) {
+            lặp(i = 0; i < 31; i++) {
+                carry = a[i] >> 8;
+                a[i] = a[i] & 255;
+                a[i + 1] = a[i + 1] + carry;
+            };
+            carry = a[31] >> 7;
+            a[31] = a[31] & 127;
+            a[0] = a[0] + carry * 19;
+        };
+        // Canonical representation. This comparison is currently variable-time.
+        ge = đúng;
+        lặp(i = 31; i >= 0; i--) {
+            p = 255;
+            nếu (i == 0) { p = 237; };
+            nếu (i == 31) { p = 127; };
+            nếu (a[i] > p) { thoát; };
+            nếu (a[i] < p) { ge = sai; thoát; };
+        };
+        nếu (ge) {
+            borrow = 0;
+            lặp(i = 0; i < 32; i++) {
+                p = 255;
+                nếu (i == 0) { p = 237; };
+                nếu (i == 31) { p = 127; };
+                value = a[i] - p - borrow;
+                borrow = 0;
+                nếu (value < 0) { value = value + 256; borrow = 1; };
+                a[i] = value;
+            };
+        };
+        trả về a;
+    };
+
+    hàm riêng tư cộng phần tử(a, b) {
+        r = mình.tạo phần tử không();
+        lặp(i = 0; i < 32; i++) { r[i] = a[i] + b[i]; };
+        trả về mình.chuẩn hóa phần tử(r);
+    };
+
+    hàm riêng tư trừ phần tử(a, b) {
+        r = mình.tạo phần tử không();
+        // Add 2p to keep every limb nonnegative before carrying.
+        lặp(i = 0; i < 32; i++) {
+            p = 255;
+            nếu (i == 0) { p = 237; };
+            nếu (i == 31) { p = 127; };
+            r[i] = a[i] + 2 * p - b[i];
+        };
+        trả về mình.chuẩn hóa phần tử(r);
+    };
+
+    // Keep the byte-array ABI, but multiply in radix 2^13. At most 20
+    // products contribute to a coefficient, so even the carry fits in i32.
+    hàm riêng tư đóng gói các phần(bytes) {
+        limbs = []; accumulator = 0; bits = 0;
+        lặp(i = 0; i < 32; i++) {
+            accumulator = accumulator | (bytes[i] << bits);
+            bits = bits + 8;
+            nếu (bits >= 13) {
+                thêm(limbs, accumulator & 8191);
+                accumulator = accumulator >> 13;
+                bits = bits - 13;
+            };
+        };
+        thêm(limbs, accumulator);
+        trả về limbs;
+    };
+
+    hàm riêng tư nhân phần tử(a, b) {
+        aa = mình.đóng gói các phần(a); bb = mình.đóng gói các phần(b);
+        t = []; carry = 0;
+        lặp(k = 0; k < 39; k++) {
+            first = 0; last = k;
+            nếu (k >= 20) { first = k - 19; last = 19; };
+            sum = carry;
+            lặp(i = first; i <= last; i++) { sum = sum + aa[i] * bb[k - i]; };
+            thêm(t, sum & 8191);
+            carry = sum >> 13;
+        };
+        thêm(t, carry);
+        // Fold normalized high limbs using 2^260 = 608 mod p.
+        lặp(i = 0; i < 20; i++) { t[i] = t[i] + 608 * t[i + 20]; };
+        // The last limb has eight field bits (19*13 + 8 = 255).
+        lặp(pass = 0; pass < 3; pass++) {
+            lặp(i = 0; i < 19; i++) {
+                t[i + 1] = t[i + 1] + (t[i] >> 13);
+                t[i] = t[i] & 8191;
+            };
+            t[0] = t[0] + 19 * (t[19] >> 8);
+            t[19] = t[19] & 255;
+        };
+        r = []; accumulator = 0; bits = 0;
+        lặp(i = 0; i < 20; i++) {
+            accumulator = accumulator | (t[i] << bits);
+            bits = bits + 13;
+            khi (bits >= 8 && độ dài(r) < 32) {
+                thêm(r, accumulator & 255);
+                accumulator = accumulator >> 8;
+                bits = bits - 8;
+            };
+        };
+        trả về mình.chuẩn hóa phần tử(r);
+    };
+
+    hàm riêng tư nhân với hằng số(a, k) {
+        r = mình.tạo phần tử không();
+        lặp(i = 0; i < 32; i++) { r[i] = a[i] * k; };
+        trả về mình.chuẩn hóa phần tử(r);
+    };
+
+    hàm riêng tư nghịch đảo phần tử(a) {
+        // Fermat inverse a^(p-2). Exponent is public, with 255 fixed steps.
+        result = mình.tạo phần tử không(); result[0] = 1;
+        lặp(bit = 254; bit >= 0; bit--) {
+            result = mình.nhân phần tử(result, result);
+            exponent_byte = 255;
+            nếu (bit < 8) { exponent_byte = 235; };
+            nếu (bit >= 248) { exponent_byte = 127; };
+            power = 1;
+            lặp(i = 0; i < bit % 8; i++) { power = power * 2; };
+            nếu ((làm tròn xuống(exponent_byte / power) % 2) == 1) {
+                result = mình.nhân phần tử(result, a);
+            };
+        };
+        trả về result;
+    };
+
+    hàm riêng tư hoán đổi có điều kiện(a, b, choice) {
+        // Branchless conditional swap on normalized limbs.
+        mask = 0 - choice;
+        lặp(i = 0; i < 32; i++) {
+            delta = (a[i] ^ b[i]) & mask;
+            a[i] = a[i] ^ delta;
+            b[i] = b[i] ^ delta;
+        };
+    };
+
+    // Field operations shared with the Ed25519 verifier. These accept
+    // normalized radix-256 field elements owned by V++ cryptographic code.
+    hàm công khai trường không() { trả về mình.tạo phần tử không(); };
+    hàm công khai trường sao(a) { trả về mình.sao phần tử(a); };
+    hàm công khai trường cộng(a, b) { trả về mình.cộng phần tử(a, b); };
+    hàm công khai trường trừ(a, b) { trả về mình.trừ phần tử(a, b); };
+    hàm công khai trường nhân(a, b) { trả về mình.nhân phần tử(a, b); };
+    hàm công khai trường nghịch đảo(a) { trả về mình.nghịch đảo phần tử(a); };
+
+    hàm công khai tính(scalar, point) {
+        checker = mình.checker;
+        checker.kiểm tra danh sách byte(scalar, 32);
+        checker.kiểm tra danh sách byte(point, 32);
+        nếu (độ dài(scalar) != 32 || độ dài(point) != 32) { ném "X25519: key length"; };
+        key = mình.sao phần tử(scalar);
+        key[0] = key[0] & 248;
+        key[31] = (key[31] & 127) | 64;
+        x1 = mình.sao phần tử(point); x1[31] = x1[31] & 127;
+        x1 = mình.chuẩn hóa phần tử(x1);
+        x2 = mình.tạo phần tử không(); x2[0] = 1;
+        z2 = mình.tạo phần tử không();
+        x3 = mình.sao phần tử(x1);
+        z3 = mình.tạo phần tử không(); z3[0] = 1;
+        previous = 0;
+        lặp(bit = 254; bit >= 0; bit--) {
+            selected = (key[bit >> 3] >> (bit & 7)) & 1;
+            previous = previous ^ selected;
+            mình.hoán đổi có điều kiện(x2, x3, previous);
+            mình.hoán đổi có điều kiện(z2, z3, previous);
+            previous = selected;
+
+            a = mình.cộng phần tử(x2, z2);
+            aa = mình.nhân phần tử(a, a);
+            b = mình.trừ phần tử(x2, z2);
+            bb = mình.nhân phần tử(b, b);
+            e = mình.trừ phần tử(aa, bb);
+            c = mình.cộng phần tử(x3, z3);
+            d = mình.trừ phần tử(x3, z3);
+            da = mình.nhân phần tử(d, a);
+            cb = mình.nhân phần tử(c, b);
+            sum = mình.cộng phần tử(da, cb);
+            x3 = mình.nhân phần tử(sum, sum);
+            diff = mình.trừ phần tử(da, cb);
+            z3 = mình.nhân phần tử(x1, mình.nhân phần tử(diff, diff));
+            x2 = mình.nhân phần tử(aa, bb);
+            z2 = mình.nhân phần tử(e, mình.cộng phần tử(aa, mình.nhân với hằng số(e, 121665)));
+        };
+        mình.hoán đổi có điều kiện(x2, x3, previous);
+        mình.hoán đổi có điều kiện(z2, z3, previous);
+        shared = mình.nhân phần tử(x2, mình.nghịch đảo phần tử(z2));
+        nonzero = 0;
+        lặp(i = 0; i < 32; i++) { nonzero = nonzero | shared[i]; };
+        nếu (nonzero == 0) { ném "X25519: invalid all-zero shared secret"; };
+        trả về shared;
+    };
+
+    hàm công khai công khai(scalar) {
+        base = mình.tạo phần tử không(); base[0] = 9;
+        trả về mình.tính(scalar, base);
+    };
+};

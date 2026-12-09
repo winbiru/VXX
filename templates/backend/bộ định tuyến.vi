@@ -1,0 +1,27 @@
+nhập mạng;
+nhập bộ xử lý;
+
+// Chọn controller theo path; các controller được inject qua constructor.
+lớp Bộ Định Tuyến {
+    // Nhận controller health và fallback để router không tự tạo dependency.
+    hàm khởi tạo(bộ xử lý sức khỏe, bộ xử lý không tìm thấy) {
+        mình.bộ xử lý sức khỏe = bộ xử lý sức khỏe;
+        mình.bộ xử lý không tìm thấy = bộ xử lý không tìm thấy;
+    }
+
+    // Đọc path của request rồi chuyển quyền xử lý cho controller tương ứng.
+    hàm xử lý(mã yêu cầu) {
+        đường dẫn yêu cầu = mạng đường tệp yêu cầu(mã yêu cầu);
+        nếu (đường dẫn yêu cầu == "/health") {
+            bộ xử lý = mình.bộ xử lý sức khỏe;
+            trả về bộ xử lý.xử lý(mã yêu cầu);
+        };
+        bộ xử lý = mình.bộ xử lý không tìm thấy;
+        trả về bộ xử lý.xử lý(mã yêu cầu);
+    }
+};
+
+// Tạo router đã được inject đủ các controller cần thiết.
+hàm công khai tạo bộ định tuyến(bộ xử lý sức khỏe, bộ xử lý không tìm thấy) {
+    trả về Bộ Định Tuyến(bộ xử lý sức khỏe, bộ xử lý không tìm thấy);
+}

@@ -1,0 +1,24 @@
+lớp Counter {
+    hàm gán giá trị(value) {
+        mình.value = value;
+    }
+
+    hàm lấy giá trị() {
+        trả về mình.value;
+    }
+
+    hàm tính tổng giảm dần(n) {
+        nếu(n <= 0) {
+            trả về mình.lấy giá trị();
+        }
+        mình.gán giá trị(mình.lấy giá trị() + n);
+        trả về mình.tính tổng giảm dần(n - 1);
+    }
+};
+
+hàm chính() {
+    c = Counter();
+    c.gán giá trị(0);
+    in c.tính tổng giảm dần(4);
+    in c.lấy giá trị();
+};

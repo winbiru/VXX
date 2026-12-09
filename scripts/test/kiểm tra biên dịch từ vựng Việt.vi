@@ -1,0 +1,166 @@
+// Bài kiểm tra lexer V++ độc lập, đối chiếu kết quả với compiler bootstrap.
+nhập gói.biên dịch.chính.*;
+nhập gói.bộ sưu tập.từ điển.*;
+nhập gói.lõi.bảng mã.*;
+
+lớp Hộp Thu {
+    hàm công khai thu thập(x) { trả về x + 1; };
+};
+
+hàm ham(x) { trả về x + 2; };
+hàm tra ve(x) { trả về x + 3; };
+
+hàm chính() {
+    hộp = Hộp Thu();
+    in hộp.thu thập(6) == 7;
+    in ham(8) == 10;
+    in tra ve(4) == 7;
+
+    nguồn = "hàm chính() { /* lời chào\nViệt */ in \"Việt\"; trả về 1 + 2; };";
+    tokens = biên dịch từ tố hóa(nguồn);
+    snapshot = biên dịch phân tích(nguồn);
+    in độ dài(tokens) == lấy từ điển(snapshot, "token", -1);
+    in lấy từ điển(tokens[0], "giá trị", "") == "hàm";
+    in lấy từ điển(tokens[0], "loại", "") == "từ khóa";
+    in lấy từ điển(tokens[0], "dòng", 0) == 1;
+    in lấy từ điển(tokens[0], "cột", 0) == 1;
+    in lấy từ điển(tokens[8], "giá trị", "") == "trả về";
+    in lấy từ điển(tokens[8], "loại", "") == "từ khóa";
+    in lấy từ điển(tokens[8], "kết thúc", 0) > lấy từ điển(tokens[8], "vị trí", 0);
+
+    chuỗi = biên dịch từ tố hóa("in \"a\\\"b\"; // comment");
+    in độ dài(chuỗi) == 3;
+    in lấy từ điển(chuỗi[1], "giá trị", "") == "\"a\\\"b\"";
+    in lấy từ điển(chuỗi[1], "loại", "") == "chuỗi";
+
+    dấu = biên dịch từ tố hóa("a==b && c!=d || e<=f ++ -- += %= 1.2");
+    in độ dài(dấu) == 16;
+    in lấy từ điển(dấu[1], "giá trị", "") == "==";
+    in lấy từ điển(dấu[3], "giá trị", "") == "&&";
+    in lấy từ điển(dấu[5], "giá trị", "") == "!=";
+    in lấy từ điển(dấu[7], "giá trị", "") == "||";
+    in lấy từ điển(dấu[9], "giá trị", "") == "<=";
+    in lấy từ điển(dấu[10], "giá trị", "") == "f";
+    in lấy từ điển(dấu[14], "giá trị", "") == "%=";
+    in lấy từ điển(dấu[15], "loại", "") == "số thực";
+
+    từ_ghép = biên dịch từ tố hóa("hoặc { trả về 0; } bắt lỗi (e) {};");
+    in lấy từ điển(từ_ghép[0], "giá trị", "") == "hoặc";
+    in lấy từ điển(từ_ghép[2], "giá trị", "") == "trả về";
+    in lấy từ điển(từ_ghép[6], "giá trị", "") == "bắt lỗi";
+    nhánh_nhiều = biên dịch từ tố hóa("nếu (a) {} hoặc nếu (b) {} hoặc {};");
+    in lấy từ điển(nhánh_nhiều[6], "giá trị", "") == "hoặc";
+    in lấy từ điển(nhánh_nhiều[7], "giá trị", "") == "nếu";
+    in lấy từ điển(nhánh_nhiều[7], "loại", "") == "từ khóa";
+
+    // Chữ v/f từng bị nhận nhầm là escape \v/\f của khoảng trắng.
+    chữ = biên dịch từ tố hóa("v f vf five vpp");
+    in độ dài(chữ) == 5;
+    in lấy từ điển(chữ[0], "giá trị", "") == "v";
+    in lấy từ điển(chữ[1], "giá trị", "") == "f";
+    in lấy từ điển(chữ[3], "giá trị", "") == "five";
+    trắng = biên dịch từ tố hóa("a" + ký tự unicode(11) + "b" + ký tự unicode(12) + "c");
+    in độ dài(trắng) == 3;
+    in lấy từ điển(trắng[2], "giá trị", "") == "c";
+
+    // Không suy diễn thiếu dấu trong lexer: chúng là các định danh hợp lệ.
+    không_dấu = biên dịch từ tố hóa("HAM ham thu thập lop tra ve duoc bao ve");
+    in độ dài(không_dấu) == 10;
+    in lấy từ điển(không_dấu[0], "giá trị", "") == "HAM";
+    in lấy từ điển(không_dấu[0], "loại", "") == "định danh";
+    in lấy từ điển(không_dấu[2], "giá trị", "") == "thu";
+    in lấy từ điển(không_dấu[2], "loại", "") == "định danh";
+    in lấy từ điển(không_dấu[3], "giá trị", "") == "thập";
+    in lấy từ điển(không_dấu[4], "giá trị", "") == "lop";
+    in lấy từ điển(không_dấu[5], "giá trị", "") == "tra";
+    in lấy từ điển(không_dấu[6], "giá trị", "") == "ve";
+    in lấy từ điển(không_dấu[9], "giá trị", "") == "ve";
+
+    lỗi_chuỗi = sai;
+    thử { biên dịch từ tố hóa("in \"chưa đóng"); }
+    bắt lỗi (e) { lỗi_chuỗi = đúng; };
+    in lỗi_chuỗi;
+    lỗi_khối = sai;
+    thử { biên dịch từ tố hóa("/* chưa đóng"); }
+    bắt lỗi (e) { lỗi_khối = đúng; };
+    in lỗi_khối;
+
+    // SourceSpan của compiler C++ đo byte UTF-8; API bổ sung chỉ số ký tự.
+    việt = biên dịch từ tố hóa("\n  hoặc { in \"đúng\"; }");
+    in lấy từ điển(việt[0], "dòng", 0) == 2;
+    in lấy từ điển(việt[0], "cột", 0) == 3;
+    in lấy từ điển(việt[0], "vị trí", -1) == 3;
+    in lấy từ điển(việt[0], "kết thúc", 0) == 9;
+    in lấy từ điển(việt[0], "kết thúc ký tự", 0) == 7;
+    unicode = biên dịch từ tố hóa("à x");
+    in lấy từ điển(unicode[0], "kết thúc", 0) == 2;
+    in lấy từ điển(unicode[1], "vị trí", 0) == 3;
+    in lấy từ điển(unicode[1], "cột", 0) == 4;
+    in lấy từ điển(unicode[1], "vị trí ký tự", 0) == 2;
+    in lấy từ điển(unicode[1], "cột ký tự", 0) == 3;
+
+    // Cắt token theo byte phải giữ nguyên UTF-8, dấu escape và cả hai loại span.
+    tên_dài = "nhánhViệtNam_côngNghệ_đổiMới123";
+    nguồn_dài = "  " + tên_dài + " = \"xin \\\"chào\\\" Việt Nam\";";
+    thô_dài = biên dịch từ tố hóa thô(nguồn_dài);
+    in độ dài(thô_dài) == 4;
+    in lấy từ điển(thô_dài[0], "giá trị", "") == tên_dài;
+    in lấy từ điển(thô_dài[0], "loại", "") == "định danh";
+    in lấy từ điển(thô_dài[0], "vị trí", -1) == 2;
+    in lấy từ điển(thô_dài[0], "kết thúc", -1) == 2 + máy ảo lấy độ dài(chuỗi thành byte máy ảo(tên_dài));
+    in lấy từ điển(thô_dài[0], "vị trí ký tự", -1) == 2;
+    in lấy từ điển(thô_dài[0], "kết thúc ký tự", -1) == 2 + độ dài(tên_dài);
+    in lấy từ điển(thô_dài[2], "giá trị", "") == "\"xin \\\"chào\\\" Việt Nam\"";
+    in lấy từ điển(thô_dài[2], "loại", "") == "chuỗi";
+
+    // Cột byte sau chú thích khối nhiều dòng phải giữ độ lệch UTF-8;
+    // bảng cột dư đã được bỏ khỏi pass tạo code point.
+    thô_cột = biên dịch từ tố hóa thô("/* Việt\n  dòng */ àbc;\n   kế();");
+    in lấy từ điển(thô_cột[0], "giá trị", "") == "àbc";
+    in lấy từ điển(thô_cột[0], "dòng", 0) == 2;
+    in lấy từ điển(thô_cột[0], "cột", 0) == 12;
+    in lấy từ điển(thô_cột[0], "cột ký tự", 0) == 11;
+    in lấy từ điển(thô_cột[2], "giá trị", "") == "kế";
+    in lấy từ điển(thô_cột[2], "dòng", 0) == 3;
+    in lấy từ điển(thô_cột[2], "cột", 0) == 4;
+
+    // Lexer native phải giữ từ tố nhiều âm tiết và span UTF-8 sau khi
+    // tối ưu bỏ phân loại lại từ tố thô và kiểm tra tiền tố.
+    từ_khóa_đầy_đủ = biên dịch từ tố hóa("kiểm tra sau ngoại thư viện trả về bỏ qua mặc định trường hợp khởi tạo điều kiện cập nhật bắt lỗi giao diện kế thừa triển khai công khai riêng tư bảo vệ ký hiệu khả năng");
+    in độ dài(từ_khóa_đầy_đủ) == 18;
+    in lấy từ điển(từ_khóa_đầy_đủ[0], "giá trị", "") == "kiểm tra sau";
+    in lấy từ điển(từ_khóa_đầy_đủ[1], "giá trị", "") == "ngoại thư viện";
+    in lấy từ điển(từ_khóa_đầy_đủ[17], "giá trị", "") == "khả năng";
+    in lấy từ điển(từ_khóa_đầy_đủ[17], "loại", "") == "từ khóa";
+    in lấy từ điển(từ_khóa_đầy_đủ[0], "vị trí", -1) == 0;
+    in lấy từ điển(từ_khóa_đầy_đủ[0], "kết thúc", -1) == 14;
+    in lấy từ điển(từ_khóa_đầy_đủ[0], "kết thúc ký tự", -1) == 12;
+
+    // Kiểm tra đủ các byte ASCII phân cách, khoảng trắng và byte thường.
+    // Dấu nháy được kiểm riêng vì chúng bắt đầu literal.
+    ngăn = [33, 37, 38, 40, 41, 42, 43, 44, 45, 47, 58, 59, 60, 61,
+        62, 91, 93, 94, 123, 124, 125, 126];
+    lặp(i = 1; i < 128; i++) {
+        nếu (i == 34 || i == 39) { bỏ qua; };
+        dự kiến = 1;
+        nếu (i == 32 || (i >= 9 && i <= 13)) { dự kiến = 2; };
+        lặp(j = 0; j < độ dài(ngăn); j++) {
+            nếu (ngăn[j] == i) { dự kiến = 3; };
+        };
+        thô = biên dịch từ tố hóa thô("a" + ký tự unicode(i) + "b");
+        nếu (độ dài(thô) != dự kiến) { ném "Sai phân loại byte ASCII"; };
+    };
+    dịch = biên dịch từ tố hóa thô("à<<=b >>= c.1");
+    nếu (độ dài(dịch) != 5) { ném "Sai phân loại toán tử dịch"; };
+    nếu (lấy từ điển(dịch[1], "giá trị", "") != "<<=" ||
+        lấy từ điển(dịch[3], "giá trị", "") != ">>=" ||
+        lấy từ điển(dịch[4], "giá trị", "") != "c.1") {
+        ném "Sai giá trị toán tử hoặc định danh có dấu chấm";
+    };
+    nếu (lấy từ điển(dịch[1], "vị trí", -1) != 2 ||
+        lấy từ điển(dịch[1], "kết thúc", -1) != 5 ||
+        lấy từ điển(dịch[1], "vị trí ký tự", -1) != 1 ||
+        lấy từ điển(dịch[1], "kết thúc ký tự", -1) != 4) {
+        ném "Sai span toán tử sau UTF-8";
+    };
+};

@@ -1,0 +1,364 @@
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+
+
+// Lớp sở hữu toàn bộ thuật toán của mô-đun; các hàm bên dưới chỉ giữ API cũ.
+lớp công khai Tiện Ích Mã Máy {
+    hàm công khai khởi tạo() {};
+
+    // Bootstrap raw machine-code leaf emitter THUẦN V++.
+    // Trả về DANH SÁCH BYTE, không phải ELF/COFF/Mach-O hay executable.
+    // Các word/opcode phải khớp src/native/raw_codegen.cpp (parity tests).
+    // Tiện ích ghép byte được dùng chung bởi các backend ISA.
+    hàm công khai biên dịch mã máy chữ thập lục phân(chữ) {
+        bảng = "0123456789abcdef";
+        lặp (i = 0; i < 16; i++) {
+            nếu (bảng[i] == chữ) { trả về i; };
+        };
+        ném "mã máy: chữ số hex không hợp lệ";
+    };
+
+    // V++ hiện dùng int32 cho nhiều phép tính. Ghép hai halfword ở dạng signed
+    // để không tạo intermediate unsigned 0xffffffff vượt miền số nguyên.
+    hàm công khai biên dịch mã máy từ máy thập lục phân(chuỗi) {
+        nếu (máy ảo lấy độ dài(chuỗi) != 8) { ném "mã máy: word hex cần 8 chữ số"; };
+        cao = 0;
+        thấp = 0;
+        lặp (i = 0; i < 4; i++) {
+            cao = cao * 16 + mình.biên dịch mã máy chữ thập lục phân(chuỗi[i]);
+            thấp = thấp * 16 + mình.biên dịch mã máy chữ thập lục phân(chuỗi[i + 4]);
+        };
+        trả về mình.biên dịch mã máy ghép(cao, thấp);
+    };
+
+    hàm công khai biên dịch mã máy ghép(cao, thấp) {
+        nếu (cao < 0 || cao > 65535 || thấp < 0 || thấp > 65535) {
+            ném "mã máy: halfword nằm ngoài u16";
+        };
+        nếu (cao >= 32768) { cao -= 65536; };
+        trả về cao * 65536 + thấp;
+    };
+
+    // Phân tách word i32 thành các byte bằng phép bit thuần V++.
+    // Mask 255 giữ đúng giá trị u8 kể cả khi shift word âm có sign extension.
+    hàm công khai biên dịch mã máy thêm từ máy(ra, từ máy, ít trước) {
+        b0 = từ máy & 255;
+        b1 = (từ máy >> 8) & 255;
+        b2 = (từ máy >> 16) & 255;
+        b3 = (từ máy >> 24) & 255;
+        nếu (ít trước) {
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b0);
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b1);
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b2);
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b3);
+        } hoặc {
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b3);
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b2);
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b1);
+            bỏ kết quả = máy ảo thêm cuối danh sách(ra, b0);
+        };
+        trả về ra;
+    };
+
+    hàm công khai biên dịch mã máy thêm thập lục phân(ra, từ máy thập lục phân, ít trước) {
+        trả về mình.biên dịch mã máy thêm từ máy(ra,
+            mình.biên dịch mã máy từ máy thập lục phân(từ máy thập lục phân), ít trước);
+    };
+
+    hàm công khai biên dịch mã máy trả về(hằng) {
+        nếu (hằng < -2147483647 - 1 || hằng > 2147483647) {
+            ném "mã máy V++: hằng nằm ngoài i32";
+        };
+        lo = hằng % 65536;
+        nếu (lo < 0) { lo += 65536; };
+        hi = (hằng - lo) / 65536;
+        nếu (hi < 0) { hi += 65536; };
+        trả về {"lo": lo, "hi": hi};
+    };
+
+    // Machine IR dùng cùng tên opcode và các trường với C++ MachineInstruction.
+    hàm công khai biên dịch mã máy lệnh(mã thao tác, hằng tức thời = 0, toán hạng = 0,
+                               độ sâu trước đó = 0, mục ký hiệu = "") {
+        trả về {"opcode": mã thao tác, "immediate": hằng tức thời, "operand": toán hạng,
+                "depthBefore": độ sâu trước đó, "symbol": mục ký hiệu};
+    };
+
+    // C++ symbolNameSafe: chỉ chấp nhận ASCII [A-Za-z_][A-Za-z0-9_]*.
+    hàm công khai biên dịch mã máy ký hiệu hợp lệ(tên) {
+        // Symbol ABI chỉ nhận ASCII. Kiểm tra khoảng byte một lần thay vì
+        // quét bảng 63 ký tự cho từng ký tự của mỗi relocation CALL.
+        // Byte UTF-8 ngoài ASCII cũng bị loại, cùng hợp đồng với C++.
+        các byte = chuỗi thành byte máy ảo(tên);
+        nếu (máy ảo lấy độ dài(các byte) == 0) { trả về sai; };
+        lặp (i = 0; i < máy ảo lấy độ dài(các byte); i++) {
+            b = các byte[i];
+            chữ = (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
+            số = i > 0 && b >= 48 && b <= 57;
+            nếu (!chữ && !số) { trả về sai; };
+        };
+        trả về đúng;
+    };
+
+    // Validate stack transfer từng opcode, kể cả lệnh không thể tới được.
+    hàm riêng tư biên dịch mã máy stack sau(mã, trước, toán hạng, tên, ô nhớ, sâu nhất, tổng lệnh, ký hiệu đã kiểm tra) {
+        nếu (trước < 0 || trước > sâu nhất) { ném "machine IR stack vượt frame"; };
+        nếu (mã == 16 || mã == 15) {
+            nếu (toán hạng < 0 || toán hạng >= tổng lệnh) {
+                ném "machine IR branch ngoài phạm vi";
+            };
+        };
+        chọn (mã) {
+            ca 0: {
+                nếu (trước >= sâu nhất) { ném "machine IR stack overflow"; };
+                trả về trước + 1;
+            }
+            ca 1: {
+                nếu (toán hạng < 0 || toán hạng >= ô nhớ || trước >= sâu nhất) {
+                    ném "machine IR load slot ngoài frame";
+                };
+                trả về trước + 1;
+            }
+            ca 2: {
+                nếu (toán hạng < 0 || toán hạng >= ô nhớ || trước == 0) {
+                    ném "machine IR store slot ngoài frame";
+                };
+                trả về trước;
+            }
+            ca 3: {
+                nếu (trước == 0) { ném "machine IR stack underflow"; };
+                trả về trước - 1;
+            }
+            ca 15: {
+                nếu (trước == 0) { ném "machine IR stack underflow"; };
+                trả về trước - 1;
+            }
+            ca 18: {
+                nếu (trước != 1) { ném "machine IR return phải tiêu thụ đúng một giá trị"; };
+                trả về 0;
+            }
+            ca 4: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 5: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 6: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 7: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 20: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 21: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 22: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 23: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 24: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 8: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 9: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 10: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 11: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 12: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 13: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 14: { trả về mình.biên dịch mã máy stack nhị phân(trước); }
+            ca 17: {
+                nếu (toán hạng < 0 || trước < toán hạng ||
+                    trước - toán hạng >= sâu nhất) {
+                    ném "machine IR call/stack/symbol không hợp lệ";
+                };
+                // Cache only validated strings, scoped to this CFG. Runtime
+                // helper symbols repeat thousands of times in dynamic IR.
+                nếu (loại của(tên) != "chuỗi") { ném "machine IR call/stack/symbol không hợp lệ"; };
+                nếu (!máy ảo có khóa từ điển(ký hiệu đã kiểm tra, tên)) {
+                    nếu (!mình.biên dịch mã máy ký hiệu hợp lệ(tên)) {
+                        ném "machine IR call/stack/symbol không hợp lệ";
+                    };
+                    ký hiệu đã kiểm tra[tên] = đúng;
+                };
+                trả về trước - toán hạng + 1;
+            }
+            ca 16: { trả về trước; }
+            ca 19: { trả về trước; }
+            mặc định: { ném "MachineOpcode C++ chưa định nghĩa"; }
+        };
+    };
+
+    hàm riêng tư biên dịch mã máy stack nhị phân(trước) {
+        nếu (trước < 2) { ném "machine IR binary stack underflow"; };
+        trả về trước - 1;
+    };
+
+    // Bản V++ của validateMachineStack C++: kiểm tra các đường CFG, nhảy lùi,
+    // độ sâu tại điểm hợp nhánh, return và fallthrough.
+    // Bỏ kết quả phụ và dùng phép gán cập nhật để stack không tăng theo IR.
+    hàm riêng tư biên dịch mã máy CFG nối(độ sâu đến, hàng đợi, đích, sâu) {
+        nếu (độ sâu đến[đích >> 11][đích & 2047] == -1) {
+            độ sâu đến[đích >> 11][đích & 2047] = sâu;
+            bỏ kết quả = máy ảo thêm cuối danh sách(hàng đợi, đích);
+        };
+        nếu (độ sâu đến[đích >> 11][đích & 2047] != sâu) {
+            ném "machine IR stack không khớp tại CFG join/branch";
+        };
+    };
+
+    hàm công khai biên dịch mã máy kiểm tra CFG(danh sách hàm biểu diễn trung gian) {
+        bỏ kết quả = mình.biên dịch mã máy chuẩn hóa CFG(danh sách hàm biểu diễn trung gian, sai);
+        trả về đúng;
+    };
+
+    // Keep validated opcode/depth/operand columns for the encoder. All
+    // instructions, including unreachable instructions, still pass stack transfer.
+    hàm công khai biên dịch mã máy chuẩn hóa CFG(danh sách hàm biểu diễn trung gian, giữ dữ liệu phát mã = đúng) {
+        lệnh = danh sách hàm biểu diễn trung gian["instructions"];
+        n = máy ảo lấy độ dài(lệnh);
+        nếu (n == 0) { ném "machine IR không có lệnh"; };
+        ô nhớ = danh sách hàm biểu diễn trung gian["slotCount"];
+        sâu nhất = danh sách hàm biểu diễn trung gian["maxStackDepth"];
+        sau = [];
+        mã lệnh = []; giá trị tức thời lệnh = []; toán hạng lệnh = []; độ sâu lệnh = []; ký hiệu lệnh = [];
+        có lời gọi = sai;
+        bảng opcode = {"PushConstant": 0, "LoadSlot": 1, "StoreSlot": 2, "Drop": 3, "Add": 4, "Sub": 5, "Mul": 6, "Div": 7, "Mod": 8, "Equal": 9, "NotEqual": 10, "Less": 11, "LessEqual": 12, "Greater": 13, "GreaterEqual": 14, "BranchZero": 15, "Jump": 16, "Call": 17, "Return": 18, "Trap": 19, "BitAnd": 20, "BitOr": 21, "BitXor": 22, "ShiftLeft": 23, "ShiftRight": 24};
+        độ sâu đến = [];
+        ký hiệu đã kiểm tra = {};
+        lặp (i = 0; i < n; i += 1) {
+            trang = i >> 11;
+            nếu ((i & 2047) == 0) {
+                bỏ kết quả = máy ảo thêm cuối danh sách(mã lệnh, []);
+                nếu (giữ dữ liệu phát mã) {
+                    bỏ kết quả = máy ảo thêm cuối danh sách(giá trị tức thời lệnh, []);
+                    bỏ kết quả = máy ảo thêm cuối danh sách(ký hiệu lệnh, []);
+                };
+                bỏ kết quả = máy ảo thêm cuối danh sách(toán hạng lệnh, []);
+                bỏ kết quả = máy ảo thêm cuối danh sách(độ sâu lệnh, []);
+                bỏ kết quả = máy ảo thêm cuối danh sách(sau, []);
+                bỏ kết quả = máy ảo thêm cuối danh sách(độ sâu đến, []);
+            };
+            nguồn = lệnh[i];
+            chữ = nguồn["opcode"];
+            mã = lấy từ điển(bảng opcode, chữ, -1);
+            nếu (mã < 0) { ném "MachineOpcode C++ chưa định nghĩa: " + chữ; };
+            trước = nguồn["depthBefore"];
+            toán hạng = nguồn["operand"];
+            ký hiệu = nguồn["symbol"];
+            nếu (mã == 17) { có lời gọi = đúng; };
+            bỏ kết quả = máy ảo thêm cuối danh sách(sau[trang], mình.biên dịch mã máy stack sau(mã, trước, toán hạng, ký hiệu, ô nhớ, sâu nhất, n, ký hiệu đã kiểm tra));
+            bỏ kết quả = máy ảo thêm cuối danh sách(mã lệnh[trang], mã);
+            // Validation-only callers still read every required field, but
+            // do not allocate columns used exclusively by the encoder.
+            hằng = nguồn["immediate"];
+            nếu (giữ dữ liệu phát mã) {
+                bỏ kết quả = máy ảo thêm cuối danh sách(giá trị tức thời lệnh[trang], hằng);
+                bỏ kết quả = máy ảo thêm cuối danh sách(ký hiệu lệnh[trang], ký hiệu);
+            };
+            bỏ kết quả = máy ảo thêm cuối danh sách(toán hạng lệnh[trang], toán hạng);
+            bỏ kết quả = máy ảo thêm cuối danh sách(độ sâu lệnh[trang], trước);
+            bỏ kết quả = máy ảo thêm cuối danh sách(độ sâu đến[trang], -1);
+        };
+        độ sâu đến[0][0] = 0;
+        hàng đợi = [0];
+        lặp (head = 0; head < máy ảo lấy độ dài(hàng đợi); head += 1) {
+            i = hàng đợi[head];
+            // Walk the straight-line suffix in place. Only branch targets
+            // enter the worklist, and every merge still checks its depth.
+            khi (đúng) {
+                trang = i >> 11; vị trí = i & 2047;
+                nếu (độ sâu đến[i >> 11][i & 2047] != độ sâu lệnh[trang][vị trí]) {
+                    ném "machine IR stack depth sai tại CFG join/branch";
+                };
+                mã = mã lệnh[trang][vị trí];
+                nếu (mã == 18 || mã == 19) { thoát; };
+                sâu = sau[trang][vị trí];
+                nếu (mã == 16 || mã == 15) {
+                    bỏ kết quả = mình.biên dịch mã máy CFG nối(độ sâu đến, hàng đợi, toán hạng lệnh[trang][vị trí], sâu);
+                };
+                nếu (mã == 16) { thoát; };
+                nếu (i + 1 >= n) { ném "machine IR fallthrough vượt cuối hàm"; };
+                i += 1;
+                nếu (độ sâu đến[i >> 11][i & 2047] != -1) {
+                    nếu (độ sâu đến[i >> 11][i & 2047] != sâu) {
+                        ném "machine IR stack không khớp tại CFG join/branch";
+                    };
+                    thoát;
+                };
+                độ sâu đến[i >> 11][i & 2047] = sâu;
+            };
+        };
+        trả về {"opcodes": mã lệnh, "immediates": giá trị tức thời lệnh, "operands": toán hạng lệnh,
+                "depths": độ sâu lệnh, "symbols": ký hiệu lệnh, "calls": có lời gọi};
+    };
+};
+
+
+hàm công khai biên dịch mã máy chữ thập lục phân(chữ) {
+    bộ chuyển tiếp = Tiện Ích Mã Máy();
+    trả về bộ chuyển tiếp.biên dịch mã máy chữ thập lục phân(chữ);
+};
+
+hàm công khai biên dịch mã máy từ máy thập lục phân(chuỗi) {
+    bộ chuyển tiếp = Tiện Ích Mã Máy();
+    trả về bộ chuyển tiếp.biên dịch mã máy từ máy thập lục phân(chuỗi);
+};
+
+hàm công khai biên dịch mã máy ghép(cao, thấp) {
+    bộ chuyển tiếp = Tiện Ích Mã Máy();
+    trả về bộ chuyển tiếp.biên dịch mã máy ghép(cao, thấp);
+};
+
+hàm công khai biên dịch mã máy thêm từ máy(ra, từ máy, ít trước) {
+    // Hot path: x86_64 ghi immediate/displacement cho từng từ 32-bit.
+    // Phân tách trực tiếp, không khởi tạo một đối tượng chuyển tiếp mỗi lần.
+    b0 = từ máy & 255;
+    b1 = (từ máy >> 8) & 255;
+    b2 = (từ máy >> 16) & 255;
+    b3 = (từ máy >> 24) & 255;
+    nếu (ít trước) {
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b0);
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b1);
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b2);
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b3);
+    } hoặc {
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b3);
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b2);
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b1);
+        bỏ kết quả = máy ảo thêm cuối danh sách(ra, b0);
+    };
+    trả về ra;
+};
+
+hàm công khai biên dịch mã máy thêm thập lục phân(ra, từ máy thập lục phân, ít trước) {
+    bộ chuyển tiếp = Tiện Ích Mã Máy();
+    trả về bộ chuyển tiếp.biên dịch mã máy thêm thập lục phân(ra, từ máy thập lục phân, ít trước);
+};
+
+hàm công khai biên dịch mã máy trả về(hằng) {
+    // Hot path: cùng kết quả với method Tiện Ích Mã Máy, không cấp phát instance.
+    nếu (hằng < -2147483647 - 1 || hằng > 2147483647) {
+        ném "mã máy V++: hằng nằm ngoài i32";
+    };
+    lo = hằng % 65536;
+    nếu (lo < 0) { lo += 65536; };
+    hi = (hằng - lo) / 65536;
+    nếu (hi < 0) { hi += 65536; };
+    trả về {"lo": lo, "hi": hi};
+};
+
+hàm công khai biên dịch mã máy lệnh(mã thao tác, hằng tức thời = 0, toán hạng = 0,
+                           độ sâu trước đó = 0, mục ký hiệu = "") {
+    // Machine IR được tạo nhiều lần; map literal tương đương method cùng tên.
+    trả về {"opcode": mã thao tác, "immediate": hằng tức thời, "operand": toán hạng,
+            "depthBefore": độ sâu trước đó, "symbol": mục ký hiệu};
+};
+
+hàm công khai biên dịch mã máy ký hiệu hợp lệ(tên) {
+    // Kiểm tra nhiều lần khi xuất ASM/relocation; tránh cấp phát lớp bọc.
+    các byte = chuỗi thành byte máy ảo(tên);
+    nếu (máy ảo lấy độ dài(các byte) == 0) { trả về sai; };
+    lặp (i = 0; i < máy ảo lấy độ dài(các byte); i++) {
+        b = các byte[i];
+        chữ = (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
+        số = i > 0 && b >= 48 && b <= 57;
+        nếu (!chữ && !số) { trả về sai; };
+    };
+    trả về đúng;
+};
+
+hàm công khai biên dịch mã máy kiểm tra CFG(danh sách hàm biểu diễn trung gian) {
+    bộ chuyển tiếp = Tiện Ích Mã Máy();
+    trả về bộ chuyển tiếp.biên dịch mã máy kiểm tra CFG(danh sách hàm biểu diễn trung gian);
+};
+
+
+hàm công khai biên dịch mã máy chuẩn hóa CFG(danh sách hàm biểu diễn trung gian) {
+    bộ chuyển tiếp = Tiện Ích Mã Máy();
+    trả về bộ chuyển tiếp.biên dịch mã máy chuẩn hóa CFG(danh sách hàm biểu diễn trung gian);
+};

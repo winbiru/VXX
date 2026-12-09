@@ -1,0 +1,11 @@
+// Đọc một thuộc tính chưa tồn tại trên đối tượng hợp lệ.
+lớp HocSinh {
+    hàm chào() {
+        trả về "xin chao";
+    }
+};
+
+hàm chính() {
+    ban = HocSinh();
+    in ban.ten;
+};

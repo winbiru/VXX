@@ -1,0 +1,29 @@
+nhập xml;
+nhập bộ sưu tập;
+
+hàm chính() {
+    in xml thoát("A & B < C > D");
+    node = xml phân tích("<gốc id=\"1\"><con>Việt &amp; V++</con></gốc>");
+    in lấy từ điển(node, "tên", "");
+    thuộc tính = lấy từ điển(node, "thuộc tính", rỗng);
+    in lấy từ điển(thuộc tính, "id", "");
+    con = lấy từ điển(node, "con", rỗng);
+    in lấy từ điển(con[0], "nội dung", "");
+    in xml tạo(node);
+    in xml tạo({"tên": "x", "thuộc tính": {"a": "\"'&<>"}, "nội dung": "\"'&<>", "con": []});
+    in xml tạo({"tên": "trống", "thuộc tính": {}, "nội dung": "", "con": []});
+
+    nâng cao = xml phân tích(
+        "<?xml version=\"1.0\"?><g><!-- bỏ --><![CDATA[A < B]]><c>&#x1F680; &#38;</c></g>"
+    );
+    in lấy từ điển(nâng cao, "nội dung", "") == "A < B";
+    con nâng cao = lấy từ điển(nâng cao, "con", []);
+    in lấy từ điển(con nâng cao[0], "nội dung", "") == "🚀 &";
+
+    thử {
+        xml phân tích("<!DOCTYPE g><g/>");
+        in 0;
+    } bắt lỗi (e) {
+        in e == "xml: DOCTYPE/thực thể ngoài bị vô hiệu hóa";
+    };
+};

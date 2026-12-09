@@ -1,0 +1,11 @@
+hằng TUYẾN SẢN PHẨM = "/san-pham";
+hằng TUYẾN THỐNG KÊ = "/san-pham/thong-ke";
+hằng TUYẾN NHẬP KHO = "/san-pham/nhap-kho";
+hằng TUYẾN CHI TIẾT SẢN PHẨM = "/san-pham/chi-tiet";
+hằng TUYẾN TÌM SẢN PHẨM = "/san-pham/tim-kiem";
+hằng TUYẾN ĐƠN HÀNG = "/don-hang";
+hằng TUYẾN HỦY ĐƠN = "/don-hang/huy";
+hằng TUYẾN CHI TIẾT ĐƠN = "/don-hang/chi-tiet";
+hằng TUYẾN BÁO CÁO = "/bao-cao";
+hằng TUYẾN SỨC KHỎE = "/health";
+hằng TUYẾN TÍNH NĂNG = "/features";

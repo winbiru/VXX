@@ -1,0 +1,130 @@
+nhập scripts.test.fixtures.dự án giao diện lập trình.kho dữ liệu.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.thực thể.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.đối tượng truyền dữ liệu.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.bộ ánh xạ.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.giao diện.dịch vụ.*;
+
+lớp công khai Dịch Vụ Người Dùng triển khai Giao Diện Dịch Vụ Người Dùng {
+    // Nhận dependency từ composition root để service không tự tạo repository/mapper.
+    hàm khởi tạo(repository, mapper) {
+        mình.repository = repository;
+        mình.mapper = mapper;
+    };
+
+    hàm riêng tư kiểm tra từ tố(từ tố) {
+        nếu (từ tố == "") {
+            trả về "401|missing-từ tố";
+        };
+        nếu (từ tố != "Bearer demo-token") {
+            trả về "401|invalid-từ tố";
+        };
+        trả về "";
+    };
+
+    hàm công khai lấy người dùng(dbSession, từ tố) {
+        tokenErr = mình.kiểm tra từ tố(từ tố);
+        nếu (tokenErr != "") {
+            trả về tokenErr;
+        };
+
+        repository = mình.repository;
+        dbRes = repository.lấy tất cả người dùng(dbSession);
+        nếu (dbRes == "DB_ERR|not-connected") {
+            trả về "500|db-not-connected";
+        };
+        trả về "200|users=[an,binh,chi]";
+    };
+
+    hàm công khai tạo người dùng(dbSession, từ tố, payload) {
+        tokenErr = mình.kiểm tra từ tố(từ tố);
+        nếu (tokenErr != "") {
+            trả về tokenErr;
+        };
+        mapper = mình.mapper;
+        mapperRes = mapper.tạo thực thể(payload);
+        nếu (mapperRes == "MAPPER_ERR|missing-body") {
+            trả về "400|missing-body";
+        };
+
+        entityRes = Thực Thể Người Dùng.tạo từ tên đăng nhập("an");
+        nếu (entityRes == "ENTITY_ERR|missing-username") {
+            trả về "400|missing-body";
+        };
+
+        repository = mình.repository;
+        dbRes = repository.tạo người dùng(dbSession, payload);
+        nếu (dbRes == "DB_ERR|not-connected") {
+            trả về "500|db-not-connected";
+        };
+        trả về "201|created-user";
+    };
+
+    hàm công khai cập nhật người dùng(dbSession, từ tố, userId, payload) {
+        tokenErr = mình.kiểm tra từ tố(từ tố);
+        nếu (tokenErr != "") {
+            trả về tokenErr;
+        };
+        mapper = mình.mapper;
+        mapperRes = mapper.cập nhật thực thể(userId, payload);
+        nếu (mapperRes == "MAPPER_ERR|missing-user-id") {
+            trả về "400|missing-user-id";
+        };
+        nếu (mapperRes == "MAPPER_ERR|missing-body") {
+            trả về "400|missing-body";
+        };
+        nếu (userId == "404") {
+            trả về "404|user-not-found";
+        };
+
+        entityRes = Thực Thể Người Dùng.hợp nhất tên("an", "an-nguyen");
+        nếu (entityRes == "ENTITY_ERR|missing-name") {
+            trả về "400|missing-body";
+        };
+
+        repository = mình.repository;
+        dbRes = repository.cập nhật người dùng(dbSession, userId, payload);
+        nếu (dbRes == "DB_ERR|not-connected") {
+            trả về "500|db-not-connected";
+        };
+        trả về "200|updated-user";
+    };
+
+    hàm công khai xóa người dùng(dbSession, từ tố, userId) {
+        tokenErr = mình.kiểm tra từ tố(từ tố);
+        nếu (tokenErr != "") {
+            trả về tokenErr;
+        };
+        nếu (userId == "") {
+            trả về "400|missing-user-id";
+        };
+        nếu (userId == "404") {
+            trả về "404|user-not-found";
+        };
+
+        repository = mình.repository;
+        dbRes = repository.xóa người dùng(dbSession, userId);
+        nếu (dbRes == "DB_ERR|not-connected") {
+            trả về "500|db-not-connected";
+        };
+        trả về "204|deleted";
+    };
+
+    hàm công khai tìm người dùng(dbSession, từ tố, keyword) {
+        tokenErr = mình.kiểm tra từ tố(từ tố);
+        nếu (tokenErr != "") {
+            trả về tokenErr;
+        };
+        mapper = mình.mapper;
+        mapperRes = mapper.tạo điều kiện tìm kiếm(keyword);
+        nếu (mapperRes == "MAPPER_ERR|missing-keyword") {
+            trả về "400|missing-keyword";
+        };
+
+        repository = mình.repository;
+        dbRes = repository.tìm người dùng(dbSession, keyword);
+        nếu (dbRes == "DB_ERR|not-connected") {
+            trả về "500|db-not-connected";
+        };
+        trả về mapper.tạo phản hồi người dùng(dbRes);
+    };
+};

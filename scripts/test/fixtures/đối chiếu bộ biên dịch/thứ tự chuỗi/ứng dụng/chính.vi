@@ -1,0 +1,4 @@
+in "trước";
+nhập ..thư viện.toán.* như toán;
+in "sau";
+hàm chính() { in "gốc"; in toán.cộng(); };

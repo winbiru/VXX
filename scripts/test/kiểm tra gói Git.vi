@@ -1,0 +1,5 @@
+nhập git-demo;
+// vpp-parity: requires-package-environment
+hàm chính() {
+    in git_ping();
+};

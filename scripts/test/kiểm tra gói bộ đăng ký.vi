@@ -1,0 +1,5 @@
+nhập registry-demo;
+
+hàm chính() {
+    in registry_ping();
+};

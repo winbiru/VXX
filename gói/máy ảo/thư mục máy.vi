@@ -1,0 +1,174 @@
+// Directory policy and getdents/dirent decoding are V++; ASM owns OS pointers.
+hàm vm_utf8_valid(raw, count) {
+    biến at = 0;
+    khi (at < count) {
+        biến first = máy đọc byte(raw + at);
+        nếu (first < 128) { at = at + 1; bỏ qua; };
+        biến width = 0; biến low = 128; biến high = 191;
+        nếu (first >= 194 && first <= 223) { width = 2; };
+        nếu (first >= 224 && first <= 239) {
+            width = 3;
+            nếu (first == 224) { low = 160; };
+            nếu (first == 237) { high = 159; };
+        };
+        nếu (first >= 240 && first <= 244) {
+            width = 4;
+            nếu (first == 240) { low = 144; };
+            nếu (first == 244) { high = 143; };
+        };
+        nếu (width == 0 || width > count - at) { trả về 0; };
+        biến second = máy đọc byte(raw + at + 1);
+        nếu (second < low || second > high) { trả về 0; };
+        lặp(j = 2; j < width; j++) {
+            biến byte = máy đọc byte(raw + at + j);
+            nếu (byte < 128 || byte > 191) { trả về 0; };
+        };
+        at = at + width;
+    };
+    trả về 1;
+};
+hàm vm_dir_path(path) {
+    nếu (vm_tag(path) != 3) { vm_error(2); trả về -1; };
+    nếu (vm_get(path, 1) < 1) { vm_error(2); trả về -1; };
+    nếu (vm_utf8_valid(vm_get(path, 2), vm_get(path, 1)) == 0) { vm_error(2); trả về -1; };
+    nếu (vm_get(path, 1) > 4095) {
+        lặp(i = 0; i < vm_get(path, 1); i++) {
+            nếu (máy đọc byte(vm_get(path, 2) + i) == 0) { vm_error(2); trả về -1; };
+        };
+        trả về -2; // Valid string, but OS path copy cannot fit PATH_MAX.
+    };
+    trả về vm_path_handle(path);
+};
+hàm vm_dir_long_path_error() {
+    nếu (vm_get(4198464, 8) != 0) { trả về 36; }; // Linux and Windows ENAMETOOLONG
+    trả về 63; // Darwin ENAMETOOLONG
+};
+hàm vm_dir_pair(a, b) {
+    biến pair = vm_vector(4); nếu (pair == 0) { trả về 0; };
+    vm_append(pair, a); vm_append(pair, b); trả về pair;
+};
+hàm vm_dir_result(status, error) {
+    biến result = vm_vector(4); biến kind = 0;
+    nếu (result == 0) { trả về 0; };
+    nếu (error != 0) { kind = 3; };
+    nếu (error == 17) { kind = 1; };
+    nếu (error == 2) { kind = 2; };
+    vm_append(result, vm_int(status)); vm_append(result, vm_int(kind));
+    vm_append(result, vm_int(error)); trả về result;
+};
+hàm vm_dir_mutate(path, remove) {
+    biến handle = vm_dir_path(path);
+    nếu (handle == -2) { trả về vm_dir_result(-1, vm_dir_long_path_error()); };
+    nếu (handle < 0) { trả về 0; };
+    biến raw = thực thi nội dung đệm(thực thi các byte ô nhớ(handle));
+    biến status = 0;
+    biến error = 0;
+    nếu (remove == 0) {
+        status = máy thư mục thô(4, raw, 0);
+        nếu (status < 0) { error = 0 - status; };
+    } hoặc {
+        status = máy xóa(raw);
+        nếu (status < 0) { error = máy lỗi(); };
+    };
+    // Windows _wunlink reports EACCES for directories. Inspect without
+    // following reparse points before trying RemoveDirectoryW on that entry.
+    biến xóa_thư_mục = remove == 1 && (error == 1 || error == 21);
+    nếu (remove == 1 && error == 13 && vm_get(4198464, 8) == 2) {
+        nếu (máy thông tin liên kết(raw, 3376) == 0) {
+            biến mode = máy đọc byte(3380) + máy đọc byte(3381) * 256;
+            biến kind = máy chia số nguyên ba mươi hai bit(mode, 4096);
+            xóa_thư_mục = kind == 4 || kind == 10;
+        };
+    };
+    nếu (xóa_thư_mục) {
+        status = máy thư mục thô(3, raw, 0);
+        error = 0; nếu (status < 0) { error = 0 - status; };
+    };
+    byte hủy(handle);
+    nếu (error != 0) { status = -1; } hoặc { status = 0; };
+    trả về vm_dir_result(status, error);
+};
+hàm vm_dir_open(state, path) {
+    biến handle = vm_dir_path(path);
+    nếu (handle == -2) { trả về vm_dir_pair(vm_int(0), vm_int(vm_dir_long_path_error())); };
+    nếu (handle < 0) { trả về 0; };
+    biến resource = vm_alloc(32, 1);
+    biến control = vm_alloc(16, 0);
+    biến buffer = vm_alloc(8192, 0);
+    nếu (vm_get(4198464, 1) != 0) { byte hủy(handle); trả về 0; };
+    biến status = máy thư mục thô(0, thực thi nội dung đệm(thực thi các byte ô nhớ(handle)), control);
+    byte hủy(handle);
+    nếu (status < 0) { trả về vm_dir_pair(vm_int(0), vm_int(0 - status)); };
+    vm_set(resource, 1, control); vm_set(resource, 2, buffer);
+    biến token = vm_resource_register(state, 6, resource);
+    nếu (token == 0) { máy thư mục thô(2, control, 0); trả về 0; };
+    biến result = vm_dir_pair(token, vm_int(0));
+    nếu (vm_get(4198464, 1) != 0) {
+        vm_resource_release(state, 6, vm_get(resource, 0));
+        máy thư mục thô(2, control, 0); trả về 0;
+    };
+    trả về result;
+};
+hàm vm_dir_find(state, token) {
+    biến resource = vm_resource_lookup(state, 6, token);
+    nếu (resource == 0) { vm_error(2); trả về -1; };
+    trả về resource;
+};
+// Return record length, 0 for malformed framing, -1 for invalid UTF-8.
+// info receives [name address, byte length]; no OS pointer escapes into V++.
+hàm vm_dir_record(raw, available, linux, info) {
+    biến start = 21;
+    nếu (linux != 0) { start = 19; };
+    nếu (available <= start) { trả về 0; };
+    biến size = máy đọc byte(raw + 16) + máy đọc byte(raw + 17) * 256;
+    nếu (size <= start || size > available) { trả về 0; };
+    biến count = 0;
+    khi (count < size - start) {
+        nếu (máy đọc byte(raw + start + count) == 0) { thoát; };
+        count++;
+    };
+    nếu (count == 0 || count == size - start) { trả về 0; };
+    nếu (linux == 0) {
+        biến declared = máy đọc byte(raw + 18) + máy đọc byte(raw + 19) * 256;
+        nếu (count != declared) { trả về 0; };
+    };
+    nếu (vm_utf8_valid(raw + start, count) == 0) { trả về -1; };
+    vm_set(info, 0, raw + start); vm_set(info, 1, count);
+    trả về size;
+};
+hàm vm_dir_next(state, token) {
+    biến resource = vm_dir_find(state, token); nếu (resource < 0) { trả về 0; };
+    nếu (vm_get(resource, 5) == 1) { trả về vm_dir_pair(vm_int(0), vm_literal("")); };
+    khi (vm_get(resource, 3) == vm_get(resource, 4)) {
+        biến got = máy thư mục thô(1, vm_get(resource, 1), vm_get(resource, 2));
+        nếu (got == -4) { bỏ qua; };
+        nếu (got < 0) { trả về vm_dir_pair(vm_int(got), vm_literal("")); };
+        nếu (got == 0) {
+            vm_set(resource, 5, 1);
+            trả về vm_dir_pair(vm_int(0), vm_literal(""));
+        };
+        nếu (got > 8192) { trả về vm_dir_pair(vm_int(-5), vm_literal("")); };
+        vm_set(resource, 3, got); vm_set(resource, 4, 0);
+    };
+    biến used = vm_get(resource, 3); biến offset = vm_get(resource, 4);
+    biến size = vm_dir_record(vm_get(resource, 2) + offset, used - offset,
+        vm_get(4198464, 8), resource + 24);
+    nếu (size < 0) { trả về vm_error(2); };
+    nếu (size == 0) { trả về vm_dir_pair(vm_int(-5), vm_literal("")); };
+    biến name = vm_string(vm_get(resource, 7)); nếu (name == 0) { trả về 0; };
+    lặp(i = 0; i < vm_get(resource, 7); i++) {
+        máy ghi byte(vm_get(name, 2) + i, máy đọc byte(vm_get(resource, 6) + i));
+    };
+    vm_set(resource, 4, offset + size);
+    trả về vm_dir_pair(vm_int(1), name);
+};
+hàm vm_dir_close(state, token) {
+    biến resource = vm_dir_find(state, token); nếu (resource < 0) { trả về 0; };
+    vm_resource_release(state, 6, vm_get(resource, 0)); // Revoke before OS close.
+    biến status = máy thư mục thô(2, vm_get(resource, 1), 0);
+    biến error = 0; nếu (status < 0) { error = 0 - status; status = -1; };
+    trả về vm_dir_pair(vm_int(status), vm_int(error));
+};
+hàm vm_dir_close_all(state) {
+    trả về vm_resource_close_owned(state, 6);
+};

@@ -1,0 +1,10 @@
+lớp HocSinh {
+    hàm chào() {
+        trả về "xin chao";
+    }
+};
+
+hàm chính() {
+    ban = HocSinh();
+    in ban.khongCo();
+};

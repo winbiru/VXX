@@ -1,0 +1,61 @@
+// Binary-safe block I/O for native executables, including UTF-8 and NUL.
+// The CTest harness validates file size and SHA-256 independently.
+hàm chính() {
+    biến seed = "V++:\n";
+    biến payload = byte mới();
+    nếu (payload <= 0) { trả về 10; };
+    nếu (byte nối(payload, seed) != 0) { trả về 10; };
+    biến value = 0;
+    lặp (i = 0; i < 5001; i++) {
+        nếu (byte thêm(payload, value) != 0) { trả về 11; };
+        value += 1;
+        nếu (value == 256) { value = 0; };
+    };
+    nếu (byte dài(payload) != 5006) { trả về 12; };
+    nếu (byte nối(payload, payload) != 0) { trả về 13; };
+    nếu (byte dài(payload) != 10012) { trả về 13; };
+    nếu (byte nối(payload, 99999) != -1) { trả về 14; };
+    nếu (byte dài(payload) != 10012) { trả về 14; };
+    nếu (byte bằng(seed, seed) != 1) { trả về 15; };
+    nếu (byte bằng(seed, payload) != 0) { trả về 15; };
+
+    biến path = "native-block.bin";
+    biến writer = tệp mở ghi(path);
+    nếu (writer <= 0) { trả về 16; };
+    nếu (tệp ghi khối(writer, payload) != 10012) { trả về 17; };
+    nếu (tệp đóng(writer) != 0) { trả về 18; };
+    nếu (tệp ghi khối(writer, payload) != -1) { trả về 19; };
+
+    biến result = byte mới();
+    biến reader = tệp mở đọc(path);
+    nếu (reader <= 0) { trả về 20; };
+    biến first = tệp đọc khối(reader, result);
+    biến second = tệp đọc khối(reader, result);
+    biến third = tệp đọc khối(reader, result);
+    biến eof = tệp đọc khối(reader, result);
+    in first;
+    in second;
+    in third;
+    in eof;
+    nếu (first != 4096) { trả về 21; };
+    nếu (second != 4096) { trả về 21; };
+    nếu (third != 1820) { trả về 21; };
+    nếu (eof != 0) { trả về 21; };
+    nếu (byte dài(result) != 10012) { trả về 22; };
+    nếu (byte bằng(payload, result) != 1) { trả về 22; };
+    nếu (tệp đóng(reader) != 0) { trả về 23; };
+    nếu (tệp đọc khối(reader, result) != -1) { trả về 23; };
+    nếu (tệp đọc khối(99999, result) != -1) { trả về 24; };
+    nếu (tệp ghi khối(99999, result) != -1) { trả về 24; };
+    nếu (byte bằng(result, 99999) != -1) { trả về 25; };
+    nếu (byte in(99999) != -1) { trả về 25; };
+
+    biến label = "Native UTF-8: Việt Nam\n";
+    nếu (byte in(label) != byte dài(label)) { trả về 26; };
+    nếu (byte hủy(label) != 0) { trả về 27; };
+    nếu (byte hủy(result) != 0) { trả về 27; };
+    nếu (byte hủy(payload) != 0) { trả về 28; };
+    nếu (byte hủy(path) != 0) { trả về 28; };
+    nếu (byte hủy(seed) != 0) { trả về 28; };
+    trả về 0;
+};

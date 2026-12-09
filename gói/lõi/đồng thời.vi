@@ -1,0 +1,163 @@
+// vi.concurrent — tác vụ trễ và worker với timeout/hủy.
+// Public API và chính sách tác vụ viết bằng V++; Native AOT quản lý các
+// OS thread, registry và snapshot sâu giữa các runtime heap độc lập.
+
+nhập gói.lõi.chuyển kiểu.thành số nguyên;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.lõi.giao diện tài nguyên.*;
+
+// Tuple argument snapshots request a managed worker token. The legacy
+// list-based intrinsic retains its numeric ABI for existing bytecode.
+hàm riêng tư đồng thời yêu cầu số nguyên(giá trị, tên hàm, nhãn) {
+    thử {
+        trả về thành số nguyên(giá trị);
+    } bắt lỗi (e) {
+        ném tên hàm + ": " + nhãn + " không hợp lệ";
+    };
+};
+
+hàm riêng tư đồng thời yêu cầu mã tác vụ(giá trị, tên hàm) {
+    nếu (loại của(giá trị) == "tài nguyên") { trả về giá trị; };
+    mã = đồng thời yêu cầu số nguyên(giá trị, tên hàm, "mã tác vụ");
+    nếu (mã <= 0) {
+        ném tên hàm + ": mã tác vụ phải dương";
+    };
+    trả về mã;
+};
+
+hàm công khai tác vụ sau(độ trễ mili giây, kết quả) {
+    độ trễ mili giây = đồng thời yêu cầu số nguyên(
+        độ trễ mili giây,
+        "tac_vu_sau",
+        "độ trễ mili giây"
+    );
+    nếu (độ trễ mili giây < 0 || độ trễ mili giây > 86400000) {
+        ném "tác vụ sau: độ trễ phải trong 0..86400000 ms";
+    };
+    công việc = hàm() {
+        // Park có thể bị đánh thức bởi cooperative cancellation.
+        luồng máy ảo nghỉ(độ trễ mili giây);
+        trả về kết quả;
+    };
+    trả về luồng máy ảo khởi chạy(công việc, bộ([]));
+};
+
+hàm công khai chờ tác vụ(mã tác vụ, thời gian chờ mili giây) {
+    mã tác vụ = đồng thời yêu cầu mã tác vụ(mã tác vụ, "cho_tac_vu");
+    thời gian chờ mili giây = đồng thời yêu cầu số nguyên(
+        thời gian chờ mili giây,
+        "cho_tac_vu",
+        "thời gian chờ mili giây"
+    );
+    nếu (thời gian chờ mili giây < 0) {
+        ném "chờ tác vụ: thời gian chờ phải không âm";
+    };
+    // Snapshot được chụp dưới cùng một lock: không hỏi lại status sau wait.
+    snapshot = luồng máy ảo đợi(mã tác vụ, thời gian chờ mili giây);
+    nếu (snapshot[0] == 1) { trả về snapshot[1]; };
+    nếu (snapshot[0] == 3 && snapshot[2] != "") { ném snapshot[2]; };
+    trả về rỗng;
+};
+
+hàm công khai hủy tác vụ(mã tác vụ) {
+    mã tác vụ = đồng thời yêu cầu mã tác vụ(mã tác vụ, "huy_tac_vu");
+    kết quả = luồng máy ảo hủy(mã tác vụ);
+    // Tác vụ trễ dùng park hủy được, nên đợi worker ghi trạng thái cuối cùng để
+    // `trạng thái tác vụ` ngay sau lời gọi này luôn quan sát "đã hủy".
+    nếu (kết quả) { luồng máy ảo đợi(mã tác vụ, -1); };
+    trả về kết quả;
+};
+
+hàm công khai trạng thái tác vụ(mã tác vụ) {
+    mã tác vụ = đồng thời yêu cầu mã tác vụ(mã tác vụ, "trang_thai_tac_vu");
+    trạng thái = luồng máy ảo trạng thái(mã tác vụ);
+    nếu (trạng thái == 0) {
+        trả về "đang chạy";
+    };
+    nếu (trạng thái == 1) {
+        trả về "hoàn tất";
+    };
+    nếu (trạng thái == 3) {
+        trả về "lỗi";
+    };
+    trả về "đã hủy";
+};
+
+// Chạy một callback V++ trên OS thread riêng. Runtime chụp snapshot sâu của closure,
+// globals và đối_số trước khi worker bắt đầu, vì vậy mutable object không bị
+// chia sẻ ngầm giữa hai heap. Kết quả được sao chép ngược về bên gọi khi join.
+hàm công khai chạy luồng(công việc, đối số = rỗng) {
+    nếu (đối số == rỗng) { đối số = []; };
+    nếu (loại của(đối số) != "danh sách") {
+        ném "chạy luồng: đối số phải là danh sách";
+    };
+    trả về luồng máy ảo khởi chạy(công việc, bộ(đối số));
+};
+
+// timeout = -1 nghĩa là chờ vô hạn; 0 chỉ chụp trạng thái hiện tại.
+hàm công khai chờ luồng(mã luồng, thời gian chờ mili giây = rỗng) {
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "cho_luong");
+    nếu (thời gian chờ mili giây == rỗng) { thời gian chờ mili giây = -1; };
+    thời gian chờ mili giây = đồng thời yêu cầu số nguyên(
+        thời gian chờ mili giây,
+        "cho_luong",
+        "thời gian chờ mili giây"
+    );
+    nếu (thời gian chờ mili giây < -1) {
+        ném "chờ luồng: thời gian chờ phải là -1 hoặc không âm";
+    };
+    snapshot = luồng máy ảo đợi(mã luồng, thời gian chờ mili giây);
+    nếu (snapshot[0] == 0) { trả về rỗng; };
+    nếu (snapshot[0] == 1) { trả về snapshot[1]; };
+    nếu (snapshot[0] == 2) { ném "chờ luồng: luồng đã hủy"; };
+    nếu (snapshot[2] != "") { ném snapshot[2]; };
+    ném "chờ luồng: worker thất bại";
+};
+
+hàm công khai hủy luồng(mã luồng) {
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "huy_luong");
+    trả về luồng máy ảo hủy(mã luồng);
+};
+
+hàm công khai trạng thái luồng(mã luồng) {
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "trang_thai_luong");
+    trạng thái = luồng máy ảo trạng thái(mã luồng);
+    nếu (trạng thái == 0) { trả về "đang chạy"; };
+    nếu (trạng thái == 1) { trả về "hoàn tất"; };
+    nếu (trạng thái == 2) { trả về "đã hủy"; };
+    trả về "lỗi";
+};
+
+// Thu hồi worker đã kết thúc. 0: thành công; -1: mã không còn hợp lệ;
+// -2: worker còn chạy hoặc đang được chờ; -3: lỗi thu hồi tài nguyên OS.
+hàm công khai giải phóng luồng(mã luồng) {
+    mã luồng = đồng thời yêu cầu mã tác vụ(mã luồng, "giai_phong_luong");
+    trả về luồng máy ảo giải phóng(mã luồng);
+};
+
+// Đối tượng sở hữu worker ID; đóng hủy, join và thu hồi worker.
+lớp công khai Luồng Công Việc triển khai Đóng Được {
+    hàm công khai khởi tạo(công việc, đối số = rỗng) {
+        mình.mã = chạy luồng(công việc, đối số);
+        mình.đã đóng = sai;
+    };
+    hàm riêng tư yêu cầu mở() {
+        nếu (mình.đã đóng) { ném "luồng công việc: đã đóng"; };
+    };
+    hàm công khai chờ(thời gian = rỗng) {
+        mình.yêu cầu mở();
+        trả về chờ luồng(mình.mã, thời gian);
+    };
+    hàm công khai trạng thái() { mình.yêu cầu mở(); trả về trạng thái luồng(mình.mã); };
+    hàm công khai hủy() { mình.yêu cầu mở(); trả về hủy luồng(mình.mã); };
+    hàm công khai đóng() {
+        nếu (mình.đã đóng) { trả về sai; };
+        hủy luồng(mình.mã);
+        luồng máy ảo đợi(mình.mã, -1);
+        nếu (giải phóng luồng(mình.mã) != 0) {
+            ném "luồng công việc: không thể giải phóng worker";
+        };
+        mình.đã đóng = đúng;
+        trả về đúng;
+    };
+};

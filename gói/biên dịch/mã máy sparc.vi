@@ -1,0 +1,34 @@
+// sparc: phát byte mã máy kiến trúc riêng.
+// Các phép chưa hỗ trợ phải ném lỗi tại bộ chọn lowering, không phát mã sai.
+nhập gói.biên dịch.mã máy nền.biên dịch mã máy từ máy thập lục phân;
+nhập gói.biên dịch.mã máy nền.biên dịch mã máy thêm từ máy;
+nhập gói.biên dịch.mã máy nền.biên dịch mã máy thêm thập lục phân;
+
+// Lớp sở hữu toàn bộ thuật toán của mô-đun; các hàm bên dưới chỉ giữ API cũ.
+lớp công khai Bộ Phát SPARC {
+    hàm công khai khởi tạo() {};
+
+    hàm công khai biên dịch mã máy phát sparc(loại, hằng, thấp, cao, ít, hệ điều hành) {
+        ra = [];
+        nếu (loại == "hằng") {
+                thấp = hằng % 1024;
+                nếu (thấp < 0) { thấp += 1024; };
+                cao = (hằng - thấp) / 1024;
+                nếu (cao < 0) { cao += 4194304; };
+                biên dịch mã máy thêm từ máy(ra, biên dịch mã máy từ máy thập lục phân("11000000") + cao, ít);
+                biên dịch mã máy thêm từ máy(ra, biên dịch mã máy từ máy thập lục phân("90122000") + thấp, ít);
+            } hoặc {
+                nếu (loại == "cộng") { biên dịch mã máy thêm thập lục phân(ra, "90020009", ít); }
+                hoặc { biên dịch mã máy thêm thập lục phân(ra, "90220009", ít); };
+            };
+            biên dịch mã máy thêm thập lục phân(ra, "81c3e008", ít);
+            biên dịch mã máy thêm thập lục phân(ra, "01000000", ít);
+        trả về ra;
+    };
+};
+
+
+hàm công khai biên dịch mã máy phát sparc(loại, hằng, thấp, cao, ít, hệ điều hành) {
+    bộ chuyển tiếp = Bộ Phát SPARC();
+    trả về bộ chuyển tiếp.biên dịch mã máy phát sparc(loại, hằng, thấp, cao, ít, hệ điều hành);
+};

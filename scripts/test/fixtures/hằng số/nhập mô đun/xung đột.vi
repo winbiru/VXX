@@ -1,0 +1,3 @@
+nhập giá trị.VALUE;
+nhập khác.VALUE;
+hàm chính() { in VALUE; };

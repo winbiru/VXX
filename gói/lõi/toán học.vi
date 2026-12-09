@@ -1,0 +1,202 @@
+// Thư viện vi.math — điểm sở hữu duy nhất cho API toán học của V++.
+// Các primitive collection/thống kê vẫn dùng lại từ vi.base.
+nhập gói.lõi.thống kê.*;
+công khai nhập gói.bộ sưu tập.danh sách.*;
+nhập gói.lõi.chuyển kiểu.thành số nguyên;
+nhập gói.lõi.chuyển kiểu.loại của;
+
+// Số học cơ bản.
+hàm công khai cộng(a, b) {
+    trả về a + b;
+};
+
+hàm công khai trừ(a, b) {
+    trả về a - b;
+};
+
+hàm công khai nhân(a, b) {
+    trả về a * b;
+};
+
+hàm công khai chia(a, b) {
+    trả về a / b;
+};
+
+// Hai toán hạng phải biểu diễn số nguyên; số thực có phần lẻ bị runtime từ chối.
+hàm công khai chia dư(a, b) {
+    trả về a % b;
+};
+
+hàm công khai chia lấy dư(a, b) {
+    trả về chia dư(a, b);
+};
+
+hàm công khai chia an toàn(a, b, mặc định = 0) {
+    nếu (b == 0 || b == 0.0) {
+        trả về mặc định;
+    };
+    trả về a / b;
+};
+
+hàm công khai lũy thừa(cơ sở, số mũ) {
+    nếu (số mũ < 0) {
+        ném "lũy thừa: số mũ phải là số nguyên không âm";
+    };
+
+    kết quả = 1;
+    còn lại = số mũ;
+    khi (còn lại > 0) {
+        nếu (còn lại < 1) {
+            ném "lũy thừa: số mũ phải là số nguyên không âm";
+        };
+        kết quả = kết quả * cơ sở;
+        còn lại = còn lại - 1;
+    };
+    trả về kết quả;
+};
+
+hàm công khai giải thừa(n) {
+    nếu (n < 0) {
+        ném "giai thừa: đối số phải là số nguyên không âm";
+    };
+
+    kết quả = 1;
+    còn lại = n;
+    khi (còn lại > 0) {
+        nếu (còn lại < 1) {
+            ném "giai thừa: đối số phải là số nguyên không âm";
+        };
+        kết quả = kết quả * còn lại;
+        còn lại = còn lại - 1;
+    };
+    trả về kết quả;
+};
+
+hàm công khai trị tuyệt đối(x) {
+    nếu (x < 0) {
+        trả về 0 - x;
+    };
+    trả về x;
+};
+
+hàm công khai lớn nhất hai(a, b) {
+    nếu (a > b) {
+        trả về a;
+    };
+    trả về b;
+};
+
+hàm công khai nhỏ nhất hai(a, b) {
+    nếu (a < b) {
+        trả về a;
+    };
+    trả về b;
+};
+
+hàm công khai giới hạn(x, nhỏ nhất, lớn nhất) {
+    nếu (nhỏ nhất > lớn nhất) {
+        ném "giới hạn: cận nhỏ nhất không được lớn hơn cận lớn nhất";
+    };
+    nếu (x < nhỏ nhất) {
+        trả về nhỏ nhất;
+    };
+    nếu (x > lớn nhất) {
+        trả về lớn nhất;
+    };
+    trả về x;
+};
+
+hàm công khai trung bình(a, b) {
+    trả về (a + b) / 2;
+};
+
+hàm công khai phần trăm(giá trị, tổng) {
+    nếu (tổng == 0 || tổng == 0.0) {
+        trả về 0;
+    };
+    trả về (giá trị * 100) / tổng;
+};
+
+hàm công khai là chẵn(n) {
+    trả về n % 2 == 0;
+};
+
+hàm công khai là lẻ(n) {
+    trả về n % 2 != 0;
+};
+
+hàm công khai bình phương(x) {
+    trả về nhân(x, x);
+};
+
+hàm công khai tổng hai(a, b) {
+    trả về cộng(a, b);
+};
+
+// Làm tròn số hữu hạn bằng phép toán IEEE-754 của VM.
+// Từ 2^52 trở lên mọi double hữu hạn đều đã là số nguyên.
+hàm riêng tư số học làm tròn nội bộ(x, lên, tên) {
+    kiểu = loại của(x);
+    nếu (kiểu == "số nguyên") { trả về x; };
+    nếu (kiểu != "số thực") {
+        ném tên + ": đối số phải là số hữu hạn";
+    };
+    nếu (x - x != 0.0) {
+        ném tên + ": đối số phải là số hữu hạn";
+    };
+
+    âm = x < 0.0;
+    độ lớn = x;
+    nếu (âm) { độ lớn = 0.0 - x; };
+    nếu (độ lớn >= 4503599627370496.0) { trả về x; };
+
+    gần = độ lớn + 4503599627370496.0;
+    nguyên = gần - 4503599627370496.0;
+    nếu (nguyên > độ lớn) { nguyên = nguyên - 1.0; };
+    nếu (nguyên < độ lớn) {
+        nếu ((âm && !lên) || (!âm && lên)) {
+            nguyên = nguyên + 1.0;
+        };
+    };
+    nếu (âm) { nguyên = 0.0 - nguyên; };
+
+    nếu (nguyên >= -2147483648.0 && nguyên <= 2147483647.0) {
+        trả về thành số nguyên(nguyên);
+    };
+    trả về nguyên;
+};
+
+hàm công khai làm tròn xuống(x) {
+    trả về số học làm tròn nội bộ(x, sai, "làm tròn xuống");
+};
+
+hàm công khai làm tròn lên(x) {
+    trả về số học làm tròn nội bộ(x, đúng, "làm tròn lên");
+};
+
+// Làm tròn về số nguyên gần nhất theo quy tắc nửa đơn vị ra xa 0.
+hàm công khai làm tròn(x) {
+    nếu (x >= 0) {
+        trả về làm tròn xuống(x + 0.5);
+    };
+    trả về làm tròn lên(x - 0.5);
+};
+
+// Làm tròn về phía âm vô cùng.
+
+// Làm tròn về phía dương vô cùng.
+
+// Giá trị nhỏ nhất trong danh sách số. Danh sách rỗng giữ lỗi chuẩn của lõi.
+
+// Giá trị lớn nhất trong danh sách số. Danh sách rỗng giữ lỗi chuẩn của lõi.
+
+// Tổng các phần tử số trong danh sách.
+
+// Trung bình cộng của danh sách số; từ chối danh sách rỗng để tránh kết quả không xác định.
+hàm công khai trung bình danh sách(danh sách đầu vào) {
+    n = máy ảo lấy độ dài(danh sách đầu vào);
+    nếu (n == 0) {
+        ném "toán học: không thể tính trung bình danh sách rỗng";
+    };
+    trả về tổng danh sách(danh sách đầu vào) / (n + 0.0);
+};

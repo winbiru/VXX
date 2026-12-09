@@ -1,0 +1,76 @@
+// Điểm vào vpp.compiler.
+nhập gói.bộ sưu tập.từ điển.*;
+nhập gói.biên dịch.kết quả.*;
+nhập gói.biên dịch.giao diện cú pháp.*;
+nhập gói.biên dịch.biểu thức.*;
+nhập gói.biên dịch.nút cú pháp.*;
+nhập gói.biên dịch.từ vựng.*;
+nhập gói.biên dịch.ngữ nghĩa.biên dịch phân tích ngữ nghĩa thuần;
+nhập gói.biên dịch.mã máy từ cây.*;
+nhập gói.biên dịch.bộ biên dịch.*;
+nhập gói.biên dịch.phiên tự chủ.*;
+nhập gói.biên dịch.bộ sinh mã bản địa.*;
+// Xuất khẩu các API bootstrap công khai qua entrypoint của gói.
+nhập gói.biên dịch.mã lệnh.biên dịch thống kê mã thao tác từ mã trung gian;
+nhập gói.biên dịch.chương trình.biên dịch phân tích chương trình thuần;
+nhập gói.biên dịch.biểu diễn trung gian.biên dịch hạ IR thuần;
+nhập gói.biên dịch.phát mã.biên dịch phát mã trung gian thuần;
+nhập gói.biên dịch.liên kết.*;
+nhập gói.nhập xuất.tệp.đọc tệp;
+nhập gói.nhập xuất.đường dẫn.đường dẫn cha;
+
+hàm công khai biên dịch kiểm tra(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.kiểm tra();
+};
+
+hàm công khai biên dịch phân tích(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.phân tích();
+};
+
+hàm công khai biên dịch mã trung gian(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.mã trung gian();
+};
+
+// Oracle tạm thời để kiểm chứng bytecode thân hàm từ compiler C++.
+hàm công khai biên dịch mã trung gian hàm(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.mã trung gian hàm();
+};
+
+// Các tiện ích dưới đây chỉ diễn giải snapshot compiler bằng V++; native không
+// có entry point riêng cho từng phép truy vấn.
+hàm công khai biên dịch cây cú pháp(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.cây cú pháp();
+};
+
+hàm công khai biên dịch thống kê(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.thống kê();
+};
+
+hàm công khai biên dịch tệp(đường dẫn) {
+    mã nguồn = đọc tệp(đường dẫn);
+    phiên = Bộ Biên Dịch(mã nguồn, đường dẫn cha(đường dẫn));
+    trả về phiên.phân tích();
+};
+
+// Các truy vấn compiler bổ sung được triển khai bằng các pass V++.
+hàm công khai biên dịch tìm khai báo(mã nguồn, tên) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.tìm khai báo(tên);
+};
+
+hàm công khai biên dịch thống kê mã thao tác(mã nguồn) {
+    phiên = Bộ Biên Dịch(mã nguồn, ".");
+    trả về phiên.thống kê mã thao tác();
+};
+
+// Compiler bootstrap: phân tích câu lệnh và kiểm tra ngữ nghĩa thuần V++.
+// Trả về AST; chưa tạo bytecode và chưa thay compilePipeline của CLI.
+hàm công khai biên dịch phân tích chương trình tự chủ(mã nguồn) {
+    trả về biên dịch phân tích ngữ nghĩa thuần(mã nguồn);
+};

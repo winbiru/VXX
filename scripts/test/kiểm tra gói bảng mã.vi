@@ -1,0 +1,57 @@
+nhập bảng mã;
+
+hàm chính() {
+    in bảng mã hỗ trợ("UTF-8");
+    in bảng mã hỗ trợ("ISO-8859-1");
+    in bảng mã hỗ trợ("UTF-16");
+    các byte = mã hóa bảng mã("Aé", "latin-1");
+    in các byte;
+    in giải mã bảng mã(các byte, "ISO-8859-1");
+    utf8 = mã hóa bảng mã("Việt", "UTF-8");
+    in giải mã bảng mã(utf8, "UTF-8");
+    unicode_4_byte = mã hóa bảng mã("𠮷", "UTF-8");
+    in unicode_4_byte;
+    in giải mã bảng mã(unicode_4_byte, "UTF-8");
+    in mã hóa bảng mã("ABC", "US-ASCII");
+    in giải mã bảng mã([65, 66, 67], "ASCII");
+    in mã hóa bảng mã("ÿ", "ISO_8859 1");
+    in giải mã bảng mã([255], "latin1");
+
+    ký_tự_thay = ký tự unicode(65533);
+    thử {
+        in giải mã bảng mã([195, 40], "UTF-8");
+    } bắt lỗi (e) {
+        in e;
+    };
+    in giải mã bảng mã([195, 40], "UTF-8", "THAY_THẾ") == ký_tự_thay + "(";
+    in giải mã bảng mã([226, 130], "UTF-8", "replace") == ký_tự_thay;
+    in giải mã bảng mã([65, 255, 66], "ASCII", "thay thế") == "A" + ký_tự_thay + "B";
+
+    // Decoder phải tiêu thụ maximal valid prefix, kể cả chuỗi bị cắt giữa chừng.
+    in giải mã bảng mã([0, 65, 0], "UTF-8") == ký tự unicode(0) + "A" + ký tự unicode(0);
+    in giải mã bảng mã([192, 175], "UTF-8", "replace") == ký_tự_thay + ký_tự_thay;
+    in giải mã bảng mã([224, 128, 128], "UTF-8", "replace") == ký_tự_thay + ký_tự_thay + ký_tự_thay;
+    in giải mã bảng mã([237, 160, 128], "UTF-8", "replace") == ký_tự_thay + ký_tự_thay + ký_tự_thay;
+    in giải mã bảng mã([244, 144, 128, 128], "UTF-8", "replace") == ký_tự_thay + ký_tự_thay + ký_tự_thay + ký_tự_thay;
+    in giải mã bảng mã([226, 130, 65], "UTF-8", "replace") == ký_tự_thay + "A";
+    in giải mã bảng mã([240, 160, 174], "UTF-8", "replace") == ký_tự_thay;
+    in giải mã bảng mã([255], "UTF-8", "replace") == ký_tự_thay;
+    max_utf8 = mã hóa bảng mã(ký tự unicode(1114111), "UTF-8");
+    in độ dài(max_utf8) == 4 && max_utf8[0] == 244 && max_utf8[1] == 143 &&
+       max_utf8[2] == 191 && max_utf8[3] == 191;
+    in mã điểm unicode(ký tự unicode(1114111)) == 1114111;
+
+    // Raw VM bridge phải bảo toàn cả NUL và byte không hợp lệ UTF-8.
+    nguyên_bản = [0, 255, 128, 65, 0];
+    khôi_phục = chuỗi thành byte máy ảo(chuỗi từ byte máy ảo(nguyên_bản));
+    đúng_bytes = độ dài(khôi_phục) == độ dài(nguyên_bản);
+    lặp(i = 0; i < độ dài(nguyên_bản); i++) {
+        đúng_bytes = đúng_bytes && khôi_phục[i] == nguyên_bản[i];
+    };
+    in đúng_bytes;
+
+    thử { ký tự unicode(55296); } bắt lỗi (e) { in e == "bảng mã: mã Unicode không hợp lệ"; };
+    thử { ký tự unicode(1114112); } bắt lỗi (e) { in e == "bảng mã: mã Unicode không hợp lệ"; };
+    thử { giải mã bảng mã([226, 130, 65], "UTF-8"); } bắt lỗi (e) { in e == "TEXT_DECODE_INVALID"; };
+    thử { chuỗi từ byte máy ảo([256]); } bắt lỗi (e) { in loại của(e) == "chuỗi"; };
+};

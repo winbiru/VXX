@@ -1,0 +1,1732 @@
+// Native-codegen bootstrap bằng V++: chuyển IR stack-based thành opcode VM.
+// Trả cả string pool/slots và function ID cho hàm có tên; chưa thay CLI.
+nhập gói.biên dịch.biểu diễn trung gian.biên dịch IR tách thành viên;
+nhập gói.biên dịch.biểu diễn trung gian.biên dịch hạ IR từ cây thuần;
+nhập gói.biên dịch.biểu diễn trung gian.biên dịch hạ IR thuần;
+nhập gói.biên dịch.mã lệnh.biên dịch mã trung gian từ thô;
+nhập gói.biên dịch.mã thao tác.biên dịch mã thao tác;
+nhập gói.biên dịch.nội tại.*;
+nhập gói.biên dịch.abi lõi bản địa.biên dịch ABI lõi bản địa;
+nhập gói.biên dịch.sổ đăng ký.*;
+nhập gói.biên dịch.kiểu mô đun.biên dịch kiểu cây hạ IR;
+nhập gói.biên dịch.kiểu mô đun.biên dịch kiểu lớp chạy;
+nhập gói.biên dịch.đồ thị mô đun.biên dịch đồ thị tìm đích;
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.lõi.chuyển kiểu.thành số nguyên;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.lõi.bảng mã.ký tự unicode;
+nhập gói.bộ sưu tập.danh sách.thêm;
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+nhập gói.bộ sưu tập.từ điển.có khóa;
+nhập gói.bộ sưu tập.từ điển.khóa từ điển;
+
+// Phiên giữ nguồn và cache kết quả riêng; các phương thức nhận tham số giữ API cũ.
+lớp công khai Bộ Phát Bytecode {
+    hàm công khai khởi tạo(mã nguồn = "") {
+        mình.làm mới(mã nguồn);
+    };
+
+    hàm công khai làm mới(mã nguồn) {
+        nếu (loại của(mã nguồn) != "chuỗi") {
+            ném "Bộ Phát Bytecode: mã nguồn phải là chuỗi";
+        };
+        mình.nguồn = mã nguồn;
+        mình.kết quả = rỗng;
+        trả về mình;
+    };
+
+    hàm công khai phát() {
+        nếu (mình.kết quả == rỗng) {
+            mình.kết quả = mình.biên dịch phát mã trung gian thuần(mình.nguồn);
+        };
+        trả về mình.kết quả;
+    };
+
+    hàm riêng tư biên dịch phát mã mã thao tác hai ngôi(toán tử) {
+        nếu (toán tử == "+") { trả về biên dịch mã thao tác("OP_CONG"); };
+        nếu (toán tử == "-") { trả về biên dịch mã thao tác("OP_TRU"); };
+        nếu (toán tử == "*") { trả về biên dịch mã thao tác("OP_NHAN"); };
+        nếu (toán tử == "/") { trả về biên dịch mã thao tác("OP_CHIA"); };
+        nếu (toán tử == "&&") { trả về biên dịch mã thao tác("OP_Logic_VA"); };
+        nếu (toán tử == "||") { trả về biên dịch mã thao tác("OP_Logic_HOAC"); };
+        nếu (toán tử == "==") { trả về biên dịch mã thao tác("OP_SO_SANH_BANG"); };
+        nếu (toán tử == "!=") { trả về biên dịch mã thao tác("OP_KHAC_BANG"); };
+        nếu (toán tử == ">") { trả về biên dịch mã thao tác("OP_LON_HON"); };
+        nếu (toán tử == "<") { trả về biên dịch mã thao tác("OP_NHO_HON"); };
+        nếu (toán tử == ">=") { trả về biên dịch mã thao tác("OP_LON_HON_HOAC_BANG"); };
+        nếu (toán tử == "<=") { trả về biên dịch mã thao tác("OP_NHO_HON_HOAC_BANG"); };
+        nếu (toán tử == "&") { trả về biên dịch mã thao tác("OP_BIT_VA"); };
+        nếu (toán tử == "|") { trả về biên dịch mã thao tác("OP_BIT_HOAC"); };
+        nếu (toán tử == "^") { trả về biên dịch mã thao tác("OP_BIT_XOR"); };
+        nếu (toán tử == "<<") { trả về biên dịch mã thao tác("OP_DICH_TRAI"); };
+        nếu (toán tử == ">>") { trả về biên dịch mã thao tác("OP_DICH_PHAI"); };
+        nếu (toán tử == "%") { trả về biên dịch mã thao tác("OP_MODULO"); };
+        ném "biên dịch phát mã: toán tử không hợp lệ '" + toán tử + "'";
+    };
+
+    hàm riêng tư biên dịch phát mã mã thao tác gán(toán tử) {
+        // src/compiler/codegen.cpp::compoundOpcode: toán tử ở đây thực hiện
+        // phép tính trên hai giá trị đã đẩy lên stack, rồi OP_GAN lưu kết quả.
+        nếu (toán tử == "+=") { trả về biên dịch mã thao tác("OP_CONG"); };
+        nếu (toán tử == "-=") { trả về biên dịch mã thao tác("OP_TRU"); };
+        nếu (toán tử == "*=") { trả về biên dịch mã thao tác("OP_NHAN"); };
+        nếu (toán tử == "/=") { trả về biên dịch mã thao tác("OP_CHIA"); };
+        nếu (toán tử == "&=") { trả về biên dịch mã thao tác("OP_BIT_VA"); };
+        nếu (toán tử == "|=") { trả về biên dịch mã thao tác("OP_BIT_HOAC"); };
+        nếu (toán tử == "^=") { trả về biên dịch mã thao tác("OP_BIT_XOR"); };
+        nếu (toán tử == "<<=") { trả về biên dịch mã thao tác("OP_DICH_TRAI"); };
+        nếu (toán tử == ">>=") { trả về biên dịch mã thao tác("OP_DICH_PHAI"); };
+        nếu (toán tử == "%=") { trả về biên dịch mã thao tác("OP_MODULO"); };
+        ném "biên dịch phát mã: gán kết hợp không hợp lệ '" + toán tử + "'";
+    };
+
+    hàm riêng tư biên dịch phát mã lệnh(thô, mã phép toán, toán hạng, chỉ số, giá trị) {
+        máy ảo thêm cuối danh sách(thô, [mã phép toán, toán hạng, chỉ số, giá trị]);
+    };
+
+    // Keep the first slot for each key, as the original linear scan did.
+    // New entries in the parallel key list are indexed only once, including
+    // slots introduced by the module predeclaration phase.
+    hàm riêng tư biên dịch phát mã đồng bộ khóa ô nhớ(trạng thái) {
+        các ô nhớ = trạng thái["slots"];
+        khóa = trạng thái["khóa slots"];
+        // Most LOAD/STORE instructions see no new predeclared slots. Avoid
+        // entering two empty loops and probing the index map in that case.
+        nếu (trạng thái["số khóa đã tra"] == máy ảo lấy độ dài(các ô nhớ) &&
+            máy ảo lấy độ dài(khóa) == máy ảo lấy độ dài(các ô nhớ)) {
+            trả về;
+        };
+        chỉ mục = trạng thái["chỉ mục khóa slots"];
+        lặp(i = máy ảo lấy độ dài(khóa); i < máy ảo lấy độ dài(các ô nhớ); i++) {
+            máy ảo thêm cuối danh sách(khóa, các ô nhớ[i]);
+        };
+        lặp(i = trạng thái["số khóa đã tra"]; i < máy ảo lấy độ dài(khóa); i++) {
+            nếu (!máy ảo có khóa từ điển(chỉ mục, khóa[i])) { chỉ mục[khóa[i]] = i; };
+        };
+        trạng thái["số khóa đã tra"] = máy ảo lấy độ dài(khóa);
+    };
+
+    hàm riêng tư biên dịch phát mã ô nhớ(trạng thái, tên) {
+        mình.biên dịch phát mã đồng bộ khóa ô nhớ(trạng thái);
+        các ô nhớ = trạng thái["slots"];
+        khóa = trạng thái["khóa slots"];
+        chỉ mục khóa = trạng thái["chỉ mục khóa slots"];
+        nếu (máy ảo có khóa từ điển(chỉ mục khóa, tên)) { trả về chỉ mục khóa[tên]; };
+        chỉ số = máy ảo lấy độ dài(các ô nhớ);
+        máy ảo thêm cuối danh sách(các ô nhớ, tên);
+        máy ảo thêm cuối danh sách(khóa, tên);
+        chỉ mục khóa[tên] = chỉ số;
+        trạng thái["số khóa đã tra"] = máy ảo lấy độ dài(khóa);
+        trả về chỉ số;
+    };
+
+    // IR đã phân giải binding; một SymbolId dùng đúng một VM slot dù cùng tên
+    // với function ID, local của hàm khác hoặc biến của catch lồng nhau.
+    hàm riêng tư biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, tên, mục ký hiệu) {
+        // Các hằng cấp mô-đun dùng slot thống nhất trong toàn phiên.
+        ô hằng = lấy từ điển(trạng thái, "ô nhớ hằng", rỗng);
+        nếu (ô hằng != rỗng && máy ảo có khóa từ điển(ô hằng, tên)) { trả về ô hằng[tên]; };
+        nếu (mục ký hiệu < 0) { trả về mình.biên dịch phát mã ô nhớ(trạng thái, tên); };
+        // Các SymbolId trong một phiên là duy nhất. Tra trực tiếp ID đã
+        // phân giải để tránh quét lại toàn bộ slots ở mỗi LOAD/STORE của IR.
+        // Cache là metadata nội bộ, không làm đổi thứ tự hay nội dung slots.
+        chỉ mục = trạng thái["chỉ mục symbol slots"];
+        nếu (máy ảo có khóa từ điển(chỉ mục, mục ký hiệu)) {
+            trả về chỉ mục[mục ký hiệu];
+        };
+        // Synchronization is needed only for a previously unseen SymbolId.
+        // Existing symbol IDs keep their slot even when later functions add
+        // predeclared slots to the shared state.
+        mình.biên dịch phát mã đồng bộ khóa ô nhớ(trạng thái);
+        các ô nhớ = trạng thái["slots"];
+        khóa = trạng thái["khóa slots"];
+        tên khóa = "symbol:" + thành chuỗi(mục ký hiệu);
+        chỉ mục khóa = trạng thái["chỉ mục khóa slots"];
+        nếu (máy ảo có khóa từ điển(chỉ mục khóa, tên khóa)) {
+            chỉ mục[mục ký hiệu] = chỉ mục khóa[tên khóa];
+            trả về chỉ mục[mục ký hiệu];
+        };
+        chỉ số = máy ảo lấy độ dài(các ô nhớ);
+        máy ảo thêm cuối danh sách(các ô nhớ, tên);
+        máy ảo thêm cuối danh sách(khóa, tên khóa);
+        chỉ mục khóa[tên khóa] = chỉ số;
+        trạng thái["số khóa đã tra"] = máy ảo lấy độ dài(khóa);
+        chỉ mục[mục ký hiệu] = chỉ số;
+        trả về chỉ số;
+    };
+
+    hàm riêng tư biên dịch phát mã lưu chuỗi(trạng thái, văn bản) {
+        // StringPool trong VM đánh địa chỉ bằng số nguyên.
+        vùng chứa = trạng thái["chuỗi"];
+        // Trạng thái luôn khởi tạo chỉ mục từ registry ở đầu mỗi module.
+        // Tránh tra key trên trạng thái và nhánh fallback quét tuyến tính
+        // mỗi lần phát hằng chuỗi hoặc tên hàm.
+        tra cứu = trạng thái["chỉ mục chuỗi"];
+        nếu (máy ảo có khóa từ điển(tra cứu, văn bản)) { trả về tra cứu[văn bản]; };
+        chỉ số = máy ảo lấy độ dài(vùng chứa);
+        máy ảo thêm cuối danh sách(vùng chứa, văn bản);
+        tra cứu[văn bản] = chỉ số;
+        trả về chỉ số;
+    };
+
+    // Chỉ một receiver có slot từ vựng mới được hiểu là đối tượng;
+    // `mô_đun.hàm` tiếp tục đi theo bộ giải tên của linker.
+    hàm riêng tư biên dịch phát mã tìm receiver(trạng thái, tên) {
+        các ô nhớ = trạng thái["slots"];
+        chỉ mục = trạng thái["chỉ mục receiver"];
+        bắt đầu = trạng thái["số receiver đã tra"];
+        // Một slot hiện có có thể được predeclare rồi cập nhật tên.
+        // Khi đó xây lại chỉ mục để luôn chọn vị trí xuất hiện đầu tiên.
+        nếu (bắt đầu < 0) {
+            chỉ mục = {};
+            trạng thái["chỉ mục receiver"] = chỉ mục;
+            bắt đầu = 0;
+        };
+        số ô nhớ = máy ảo lấy độ dài(các ô nhớ);
+        lặp(i = bắt đầu; i < số ô nhớ; i++) {
+            tên ô nhớ = các ô nhớ[i];
+            nếu (!máy ảo có khóa từ điển(chỉ mục, tên ô nhớ)) {
+                chỉ mục[tên ô nhớ] = i;
+            };
+        };
+        trạng thái["số receiver đã tra"] = số ô nhớ;
+        nếu (máy ảo có khóa từ điển(chỉ mục, tên)) { trả về chỉ mục[tên]; };
+        trả về -1;
+    };
+
+    hàm riêng tư biên dịch phát mã ô nhớ receiver(trạng thái, tên, mục ký hiệu) {
+        nếu (mục ký hiệu >= 0) {
+            trả về mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, tên, mục ký hiệu);
+        };
+        trả về mình.biên dịch phát mã ô nhớ(trạng thái, tên);
+    };
+
+    // Save the already evaluated lvalue in a compiler-only local slot.
+    // The slot name cannot be produced by the source lexer.
+    hàm riêng tư biên dịch phát mã giữ đích(trạng thái, thô) {
+        ô nhớ = mình.biên dịch phát mã ô nhớ(trạng thái,
+            "$compound:" + thành chuỗi(máy ảo lấy độ dài(trạng thái["slots"])));
+        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_KHOI_TAO"), 0, ô nhớ, 0);
+        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_ID"), 0, ô nhớ, 0);
+        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GAN"), 0, 0, 0);
+        trả về ô nhớ;
+    };
+
+    hàm công khai biên dịch phát mã tách chuỗi(từ tố) {
+        // Copy the source bytes once; repeated Unicode indexing and immutable
+        // string concatenation make long literals quadratic in the VM.
+        nguồn = chuỗi thành byte máy ảo(từ tố);
+        n = máy ảo lấy độ dài(nguồn);
+        nếu (n < 2 || !((nguồn[0] == 34 && nguồn[n - 1] == 34) ||
+                        (nguồn[0] == 39 && nguồn[n - 1] == 39))) {
+            ném "biên dịch phát mã: literal chuỗi không hợp lệ";
+        };
+        // Empty quoted literals have no bytes to decode or append.
+        nếu (n == 2) { trả về ""; };
+        // Trùng src/frontend/lexer.cpp::stripQuotes: giải mã một lần rồi mới
+        // lưu StringPool hoặc escape tiếp khi đóng gói list/map literal.
+        // Escape không nhận diện: C++ giữ ký tự sau dấu gạch chéo.
+        kết quả = [];
+        i = 1;
+        khi (i < n - 1) {
+            c = nguồn[i];
+            nếu (c == 92 && i + 1 < n - 1) {
+                i += 1;
+                c = nguồn[i];
+                nếu (c == 110) { c = 10; }
+                hoặc nếu (c == 114) { c = 13; }
+                hoặc nếu (c == 116) { c = 9; }
+                hoặc nếu (c == 48) { c = 0; };
+            };
+            máy ảo thêm cuối danh sách(kết quả, c);
+            i += 1;
+        };
+        trả về chuỗi từ byte máy ảo(kết quả);
+    };
+
+    // encodeDefaultValue của emitter C++: literal scalar hoặc số nguyên âm.
+    // Không đánh giá biểu thức động hoặc thay tham số mặc định bằng giá trị khác.
+    hàm riêng tư biên dịch phát mã mặc định(nút) {
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "một ngôi" && nút["toán tử"] == "-") {
+            hằng = nút["toán hạng"];
+            nếu (lấy từ điển(hằng, "loại", "") == "hằng" && hằng["kiểu"] == "số nguyên") {
+                văn bản = "-" + hằng["giá trị"];
+                // Kiểm tra biên i32 trước khi mã hóa, gồm -2147483648.
+                giá trị = thành số nguyên(văn bản);
+                trả về "i:" + thành chuỗi(giá trị);
+            };
+        };
+        nếu (loại == "hằng") {
+            s = nút["giá trị"];
+            chọn (nút["kiểu"]) {
+                ca "số nguyên": { thành số nguyên(s); trả về "i:" + s; }
+                ca "số thực": { trả về "d:" + s; }
+                ca "chuỗi": { trả về "s:" + mình.biên dịch phát mã tách chuỗi(s); }
+                mặc định: {
+                    nếu (s == "đúng") { trả về "i:1"; };
+                    nếu (s == "sai") { trả về "i:0"; };
+                    nếu (s == "rỗng") { trả về "n:"; };
+                }
+            }
+        };
+        ném "biên dịch phát mã: tham số mặc định chưa hỗ trợ";
+    };
+
+    // Cùng định dạng với src/include/vpp/bytecode/literal_wire.h.
+    // 0x1e ngăn cách record; 0x1f ngăn cách field.
+    hàm riêng tư biên dịch phát mã ngăn bản ghi() { trả về ký tự unicode(30); };
+
+    hàm riêng tư biên dịch phát mã ngăn trường() { trả về ký tự unicode(31); };
+
+    hàm riêng tư biên dịch phát mã ký tự thoát trường(s) {
+        // The wire escape alphabet is ASCII. Preserve UTF-8 bytes verbatim,
+        // and append to a byte vector instead of copying the growing string.
+        nguồn = chuỗi thành byte máy ảo(s);
+        kết quả = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(nguồn); i++) {
+            c = nguồn[i];
+            mã_escape = 0;
+            nếu (c == 92) { mã_escape = 92; }
+            hoặc nếu (c == 10) { mã_escape = 110; }
+            hoặc nếu (c == 13) { mã_escape = 114; }
+            hoặc nếu (c == 9) { mã_escape = 116; }
+            hoặc nếu (c == 30) { mã_escape = 101; }
+            hoặc nếu (c == 31) { mã_escape = 102; };
+            nếu (mã_escape != 0) {
+                máy ảo thêm cuối danh sách(kết quả, 92);
+                c = mã_escape;
+            };
+            máy ảo thêm cuối danh sách(kết quả, c);
+        };
+        trả về chuỗi từ byte máy ảo(kết quả);
+    };
+
+    hàm riêng tư biên dịch phát mã thêm byte chuỗi(kết quả, văn bản) {
+        các byte = chuỗi thành byte máy ảo(văn bản);
+        lặp(i = 0; i < máy ảo lấy độ dài(các byte); i++) {
+            máy ảo thêm cuối danh sách(kết quả, các byte[i]);
+        };
+    };
+
+    hàm riêng tư biên dịch phát mã khóa từ điển(nút) {
+        nếu (lấy từ điển(nút, "loại", "") == "tên") {
+            trả về nút["giá trị"];
+        };
+        nếu (lấy từ điển(nút, "loại", "") == "hằng" &&
+            lấy từ điển(nút, "kiểu", "") == "chuỗi") {
+            trả về mình.biên dịch phát mã tách chuỗi(nút["giá trị"]);
+        };
+        ném "biên dịch phát mã: khóa từ điển phải là tên hoặc chuỗi";
+    };
+
+    hàm riêng tư biên dịch phát mã mã hóa tập hợp(nút) {
+        loại = lấy từ điển(nút, "loại", "");
+        nếu (loại == "hằng") {
+            kiểu = lấy từ điển(nút, "kiểu", "");
+            s = lấy từ điển(nút, "giá trị", "");
+            nếu (kiểu == "số nguyên") {
+                trả về "i" + mình.biên dịch phát mã ngăn trường() + mình.biên dịch phát mã ký tự thoát trường(s);
+            };
+            nếu (kiểu == "số thực") {
+                trả về "d" + mình.biên dịch phát mã ngăn trường() + mình.biên dịch phát mã ký tự thoát trường(s);
+            };
+            nếu (kiểu == "chuỗi") {
+                trả về "s" + mình.biên dịch phát mã ngăn trường() +
+                       mình.biên dịch phát mã ký tự thoát trường(mình.biên dịch phát mã tách chuỗi(s));
+            };
+            nếu (s == "đúng") { trả về "i" + mình.biên dịch phát mã ngăn trường() + "1"; };
+            nếu (s == "sai") { trả về "i" + mình.biên dịch phát mã ngăn trường() + "0"; };
+            nếu (s == "rỗng") { trả về "n" + mình.biên dịch phát mã ngăn trường(); };
+        };
+        nếu (loại == "danh sách") {
+            trả về "l" + mình.biên dịch phát mã ngăn trường() +
+                    mình.biên dịch phát mã ký tự thoát trường(mình.biên dịch phát mã chuỗi tập hợp(nút));
+        };
+        nếu (loại == "từ điển") {
+            trả về "m" + mình.biên dịch phát mã ngăn trường() +
+                    mình.biên dịch phát mã ký tự thoát trường(mình.biên dịch phát mã chuỗi tập hợp(nút));
+        };
+        ném "biên dịch phát mã: tập hợp tĩnh chứa biểu thức không hỗ trợ";
+    };
+
+    // Opcode static lưu payload không có type tag của collection ngoài cùng.
+    hàm riêng tư biên dịch phát mã chuỗi tập hợp(nút) {
+        loại = lấy từ điển(nút, "loại", "");
+        kết quả = [];
+        nếu (loại == "danh sách") {
+            phần tử = lấy từ điển(nút, "phần tử", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(phần tử); i++) {
+                nếu (i > 0) { máy ảo thêm cuối danh sách(kết quả, 30); };
+                mình.biên dịch phát mã thêm byte chuỗi(kết quả, mình.biên dịch phát mã mã hóa tập hợp(phần tử[i]));
+            };
+            trả về chuỗi từ byte máy ảo(kết quả);
+        };
+        nếu (loại == "từ điển") {
+            mục = lấy từ điển(nút, "mục", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(mục); i++) {
+                nếu (i > 0) { máy ảo thêm cuối danh sách(kết quả, 30); };
+                mình.biên dịch phát mã thêm byte chuỗi(kết quả, mình.biên dịch phát mã ký tự thoát trường(
+                    mình.biên dịch phát mã khóa từ điển(mục[i]["khóa"])));
+                máy ảo thêm cuối danh sách(kết quả, 31);
+                mình.biên dịch phát mã thêm byte chuỗi(kết quả, mình.biên dịch phát mã mã hóa tập hợp(mục[i]["giá trị"]));
+            };
+            trả về chuỗi từ byte máy ảo(kết quả);
+        };
+        ném "biên dịch phát mã: chỉ nhận danh sách hoặc từ điển tĩnh";
+    };
+
+    hàm riêng tư phát hàm ẩn danh(khai, trạng thái, thô) {
+        sổ = trạng thái["sổ hàm"];
+        mã định danh = máy ảo lấy độ dài(sổ["hàm"]);
+        // Hàm ẩn danh không tạo tên xuất hay ô biến dành cho tên hàm.
+        máy ảo thêm cuối danh sách(sổ["hàm"], {"id": mã định danh, "tên": "",
+            "tên index": -1, "tên chạy": "", "tên index runtime": -1,
+            "mô đun": trạng thái["mô đun"], "ẩn danh": đúng});
+        các hàm = trạng thái["hàm ẩn danh"];
+        vị trí = máy ảo lấy độ dài(các hàm);
+        máy ảo thêm cuối danh sách(các hàm, rỗng);
+        con = {};
+        khóa = khóa từ điển(trạng thái);
+        lặp(i = 0; i < máy ảo lấy độ dài(khóa); i++) { con[khóa[i]] = trạng thái[khóa[i]]; };
+        // Không để return/break/try của closure làm đổi khung điều khiển bên ngoài.
+        khung = ["nhánh nếu", "chọn", "thử", "gọi thành viên", "gán thành viên", "lặp", "phạm vi thoát"];
+        lặp(i = 0; i < máy ảo lấy độ dài(khung); i++) { con[khung[i]] = []; };
+        con["độ sâu khối"] = 0;
+        con["độ sâu thử"] = 0;
+        thân = mình.biên dịch phát mã thân phương thức(khai, con);
+        các hàm[vị trí] = {"id": mã định danh, "tên": "", "tên index": -1,
+            "bytecode": thân, "ẩn danh": đúng};
+        bắt giữ = khai["bắt giữ"];
+        lặp(i = 0; i < máy ảo lấy độ dài(bắt giữ); i++) {
+            ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, bắt giữ[i]["tên"], bắt giữ[i]["id"]);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_ID"), 0, ô nhớ, 0);
+        };
+        nếu (máy ảo lấy độ dài(bắt giữ) == 0) {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO"), mã định danh, 0, 0);
+        } hoặc {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TAO_DONG_BAO"),
+                mã định danh, máy ảo lấy độ dài(bắt giữ), 0);
+        };
+        trả về đúng;
+    };
+
+    // Prove that the sole argument is only read at a constant index.
+    hàm riêng tư IR chỉ số chiếu(hàm IR) {
+        tham số = lấy từ điển(hàm IR, "tham số", []);
+        symbols = lấy từ điển(hàm IR, "tham số symbol", []);
+        thân = lấy từ điển(hàm IR, "lệnh", []);
+        nếu (máy ảo lấy độ dài(tham số) != 1 ||
+            máy ảo lấy độ dài(symbols) != 1 || máy ảo lấy độ dài(thân) != 4) { trả về -1; };
+        mã định danh = symbols[0];
+        nếu (!(mã định danh >= 0 && thân[0]["mã"] == "đọc tên" &&
+            thân[0]["giá trị"] == tham số[0] &&
+            lấy từ điển(thân[0], "symbol", -1) == mã định danh &&
+            thân[1]["mã"] == "số nguyên" &&
+            thân[2]["mã"] == "đọc chỉ số" && thân[3]["mã"] == "trả về")) { trả về -1; };
+        chỉ số = thành số nguyên(thân[1]["giá trị"]);
+        nếu (chỉ số < 0 || chỉ số > 32767 || thành chuỗi(chỉ số) != thân[1]["giá trị"]) { trả về -1; };
+        trả về chỉ số;
+    };
+
+    // Only the same local global function selected by normal dispatch may be
+    // projected. Constructors, intrinsics and lexical/method bindings win.
+    hàm riêng tư IR đích chiếu(mục, trạng thái) {
+        mã = mục["mã"];
+        nếu (mã != "gọi tên" && mã != "gọi tường minh") { trả về -1; };
+        tên = mục["giá trị"]["tên"];
+        nếu (mục["giá trị"]["số đối số"] != 1) { trả về -1; };
+        bảng = trạng thái["hàm chiếu"];
+        nếu (!máy ảo có khóa từ điển(bảng, tên)) { trả về -1; };
+        các lớp = lấy từ điển(trạng thái, "lớp nhập", []);
+        lặp(i = 0; i < máy ảo lấy độ dài(các lớp); i++) {
+            nếu (các lớp[i]["tên"] == tên) { trả về -1; };
+        };
+        các lớp = lấy từ điển(trạng thái, "lớp đã khai", []);
+        lặp(i = 0; i < máy ảo lấy độ dài(các lớp); i++) {
+            nếu (các lớp[i] == tên) { trả về -1; };
+        };
+        nội tại = biên dịch nội tại(tên);
+        nếu (nội tại != rỗng) {
+            nếu (nội tại[2]) { trả về -1; };
+        };
+        nếu (mã == "gọi tên") {
+            nếu (lấy từ điển(mục, "symbol", -1) >= 0) { trả về -1; };
+            nếu (lấy từ điển(trạng thái, "lớp hiện tại", "") != "") {
+                nếu (máy ảo có khóa từ điển(lấy từ điển(trạng thái, "phương thức lớp", {}), tên)) { trả về -1; };
+            };
+        };
+        trả về bảng[tên];
+    };
+
+    hàm riêng tư biên dịch phát mã IR một(mục, trạng thái, thô) {
+        mã = lấy từ điển(mục, "mã", "");
+        giá trị = lấy từ điển(mục, "giá trị", "");
+        mục ký hiệu = lấy từ điển(mục, "symbol", -1);
+        nếu (mã == "hàm ẩn danh") { trả về mình.phát hàm ẩn danh(giá trị, trạng thái, thô); };
+        nếu (mã == "gọi giá trị") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI_GIAN_TIEP"), giá trị, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "danh sách tĩnh" || mã == "từ điển tĩnh") {
+            dây = mình.biên dịch phát mã chuỗi tập hợp(giá trị);
+            chỉ số = mình.biên dịch phát mã lưu chuỗi(trạng thái, dây);
+            mã phép toán = biên dịch mã thao tác("OP_LIST_LITERAL");
+            nếu (mã == "từ điển tĩnh") { mã phép toán = biên dịch mã thao tác("OP_MAP_LITERAL"); };
+            mình.biên dịch phát mã lệnh(thô, mã phép toán, 0, chỉ số, 0);
+            trả về đúng;
+        };
+        nếu (mã == "danh sách động" || mã == "từ điển động") {
+            mã phép toán = biên dịch mã thao tác("OP_LIST_LITERAL");
+            nếu (mã == "từ điển động") { mã phép toán = biên dịch mã thao tác("OP_MAP_LITERAL"); };
+            mình.biên dịch phát mã lệnh(thô, mã phép toán, giá trị, -1, 0);
+            trả về đúng;
+        };
+        nếu (mã == "khóa từ điển") {
+            tên khóa = mình.biên dịch phát mã khóa từ điển(giá trị);
+            chỉ số = mình.biên dịch phát mã lưu chuỗi(trạng thái, tên khóa);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CHUOI"), 0, chỉ số, 0);
+            trả về đúng;
+        };
+        nếu (mã == "số nguyên") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO"), thành số nguyên(giá trị), 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "đúng" || mã == "sai") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO"), mã == "đúng", 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "rỗng") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_RONG_GIA_TRI"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "số thực") {
+            chỉ số = mình.biên dịch phát mã lưu chuỗi(trạng thái, giá trị);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO_FLOAT"), 0, chỉ số, 0);
+            trả về đúng;
+        };
+        nếu (mã == "chuỗi") {
+            chuỗi = mình.biên dịch phát mã tách chuỗi(giá trị);
+            chỉ số = mình.biên dịch phát mã lưu chuỗi(trạng thái, chuỗi);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CHUOI"), 0, chỉ số, 0);
+            trả về đúng;
+        };
+        nếu (mã == "đọc tên") {
+            tách = biên dịch IR tách thành viên(giá trị);
+            nếu (tách != rỗng) {
+                nhận ô nhớ = -1;
+                nếu (mục ký hiệu >= 0) {
+                    nhận ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(
+                        trạng thái, tách["nhận"], mục ký hiệu);
+                } hoặc {
+                    nhận ô nhớ = mình.biên dịch phát mã tìm receiver(trạng thái, tách["nhận"]);
+                };
+                nếu (nhận ô nhớ >= 0) {
+                    tên chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, tách["tên"]);
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, nhận ô nhớ, 0);
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DOC_THUOC_TINH"), 0, tên chỉ mục, 0);
+                    trả về đúng;
+                };
+            };
+            nếu (mục ký hiệu >= 0) {
+                ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, ô nhớ, 0);
+                trả về đúng;
+            };
+            // Function names are stable after predeclaration. Keep the first
+            // ID for duplicate names, matching the previous linear lookup.
+            chỉ mục hàm = trạng thái["chỉ mục hàm đã khai"];
+            nếu (máy ảo có khóa từ điển(chỉ mục hàm, giá trị)) {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO"),
+                                     chỉ mục hàm[giá trị], 0, 0);
+                trả về đúng;
+            };
+            nếu (lấy từ điển(trạng thái, "liên mô đun", sai)) {
+                chỉ mục thấy = trạng thái["chỉ mục hàm nhìn thấy"];
+                nếu (máy ảo có khóa từ điển(chỉ mục thấy, giá trị)) {
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO"),
+                                         chỉ mục thấy[giá trị], 0, 0);
+                    trả về đúng;
+                };
+                duy nhất = lấy từ điển(trạng thái["sổ hàm"], "chỉ mục tên duy nhất", {});
+                nếu (máy ảo có khóa từ điển(duy nhất, giá trị)) {
+                    đích duy nhất = duy nhất[giá trị];
+                    nếu (đích duy nhất >= 0) {
+                        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BIEN_SO"),
+                                             đích duy nhất, 0, 0);
+                        trả về đúng;
+                    };
+                };
+            };
+            ô nhớ = mình.biên dịch phát mã ô nhớ(trạng thái, giá trị);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, ô nhớ, 0);
+            trả về đúng;
+        };
+        nếu (mã == "đọc thành viên") {
+            nếu (!lấy từ điển(giá trị, "tạm", sai)) {
+                nhận ô nhớ = mình.biên dịch phát mã ô nhớ receiver(trạng thái, giá trị["nhận"], mục ký hiệu);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, nhận ô nhớ, 0);
+            };
+            tên chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, giá trị["tên"]);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DOC_THUOC_TINH"), 0, tên chỉ mục, 0);
+            trả về đúng;
+        };
+        nếu (mã == "chuẩn bị gán thành viên") {
+            kết hợp = lấy từ điển(giá trị, "gán kết hợp", sai);
+            nếu (!lấy từ điển(giá trị, "tạm", sai)) {
+                nhận ô nhớ = mình.biên dịch phát mã ô nhớ receiver(trạng thái, giá trị["nhận"], mục ký hiệu);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, nhận ô nhớ, 0);
+            } hoặc nếu (kết hợp) {
+                nhận ô nhớ = mình.biên dịch phát mã giữ đích(trạng thái, thô);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, nhận ô nhớ, 0);
+            };
+            tên chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, giá trị["tên"]);
+            nếu (kết hợp) {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, nhận ô nhớ, 0);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DOC_THUOC_TINH"), 0, tên chỉ mục, 0);
+            };
+            máy ảo thêm cuối danh sách(trạng thái["gán thành viên"], tên chỉ mục);
+            trả về đúng;
+        };
+        nếu (mã == "gán thành viên") {
+            ngăn = trạng thái["gán thành viên"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) { ném "biên dịch phát mã: thiếu receiver gán"; };
+            tên chỉ mục = ngăn[máy ảo lấy độ dài(ngăn) - 1];
+            máy ảo xóa vị trí danh sách(ngăn, máy ảo lấy độ dài(ngăn) - 1);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GAN_THUOC_TINH"), 0, tên chỉ mục, 0);
+            trả về đúng;
+        };
+        nếu (mã == "bắt đầu gọi thành viên") {
+            tên đầy đủ = giá trị["nhận"] + "." + giá trị["tên"];
+            các lớp = lấy từ điển(trạng thái, "lớp nhập", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(các lớp); i++) {
+                nếu (các lớp[i]["tên"] == tên đầy đủ) {
+                    máy ảo thêm cuối danh sách(trạng thái["gọi thành viên"], {"động": sai});
+                    trả về đúng;
+                };
+            };
+            nếu (lấy từ điển(giá trị, "tạm", sai)) {
+                tên chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, giá trị["tên"]);
+                máy ảo thêm cuối danh sách(trạng thái["gọi thành viên"], {"động": đúng, "tên index": tên chỉ mục});
+                trả về đúng;
+            };
+            nhận ô nhớ = -1;
+            nếu (mục ký hiệu >= 0) {
+                nhận ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị["nhận"], mục ký hiệu);
+            } hoặc {
+                nhận ô nhớ = mình.biên dịch phát mã tìm receiver(trạng thái, giá trị["nhận"]);
+            };
+            nếu (nhận ô nhớ >= 0) {
+                tên chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, giá trị["tên"]);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, nhận ô nhớ, 0);
+                máy ảo thêm cuối danh sách(trạng thái["gọi thành viên"], {"động": đúng, "tên index": tên chỉ mục});
+            } hoặc {
+                máy ảo thêm cuối danh sách(trạng thái["gọi thành viên"], {"động": sai});
+            };
+            trả về đúng;
+        };
+        nếu (mã == "gọi thành viên") {
+            ngăn = trạng thái["gọi thành viên"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) { ném "biên dịch phát mã: lời gọi thiếu receiver"; };
+            bước = ngăn[máy ảo lấy độ dài(ngăn) - 1];
+            máy ảo xóa vị trí danh sách(ngăn, máy ảo lấy độ dài(ngăn) - 1);
+            nếu (bước["động"]) {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI_PHUONG_THUC"),
+                    giá trị["số đối số"], bước["tên index"], giá trị["nhận"] == "gốc");
+            } hoặc {
+                tên đầy đủ = giá trị["nhận"] + "." + giá trị["tên"];
+                mình.biên dịch phát mã IR một({"mã": "gọi tên",
+                    "giá trị": {"tên": tên đầy đủ,
+                                  "số đối số": giá trị["số đối số"]}}, trạng thái, thô);
+            };
+            trả về đúng;
+        };
+        nếu (mã == "gọi tên" || mã == "gọi tường minh") {
+            tên = giá trị["tên"];
+            số đối số = giá trị["số đối số"];
+            các lớp = lấy từ điển(trạng thái, "lớp nhập", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(các lớp); i++) {
+                nếu (các lớp[i]["tên"] == tên) {
+                    tên mã định danh = mình.biên dịch phát mã lưu chuỗi(trạng thái, các lớp[i]["runtime"]);
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TAO_DOI_TUONG"), số đối số, tên mã định danh, 0);
+                    trả về đúng;
+                };
+            };
+            kiểu lớp đã khai = lấy từ điển(trạng thái, "lớp đã khai", []);
+            lặp(i = 0; i < máy ảo lấy độ dài(kiểu lớp đã khai); i++) {
+                nếu (kiểu lớp đã khai[i] == tên) {
+                    tên mã định danh = mình.biên dịch phát mã lưu chuỗi(trạng thái, tên);
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TAO_DOI_TUONG"),
+                                         số đối số, tên mã định danh, 0);
+                    trả về đúng;
+                };
+            };
+            nội tại = biên dịch nội tại(tên);
+            nếu (nội tại != rỗng) {
+              nếu (nội tại[2]) {
+                nếu (số đối số != nội tại[1]) { ném "biên dịch phát mã: sai số đối số nội tại '" + tên + "'"; };
+                mình.biên dịch phát mã lệnh(thô, nội tại[0], 0, 0, 0);
+                trả về đúng;
+              };
+            };
+            nếu (mã == "gọi tên" && mục ký hiệu >= 0) {
+                ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, tên, mục ký hiệu);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, ô nhớ, 0);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI_GIAN_TIEP"), số đối số, 0, 0);
+                trả về đúng;
+            };
+            // Lời gọi không ghi receiver trong thân lớp chỉ được tra trong
+            // các phương thức đã đăng ký của chính lớp hiện tại. Không dùng
+            // bảng tên ngắn toàn cục vì có thể bỏ qua phạm vi riêng tư.
+            nếu (mã == "gọi tên" && lấy từ điển(trạng thái, "lớp hiện tại", "") != "") {
+                phương thức lớp = lấy từ điển(trạng thái, "phương thức lớp", {});
+                nếu (máy ảo có khóa từ điển(phương thức lớp, tên)) {
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI"),
+                                         số đối số, phương thức lớp[tên], 0);
+                    trả về đúng;
+                };
+            };
+            chỉ mục hàm = trạng thái["chỉ mục hàm đã khai"];
+            nếu (máy ảo có khóa từ điển(chỉ mục hàm, tên)) {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI"),
+                                     số đối số, chỉ mục hàm[tên], 0);
+                trả về đúng;
+            };
+            nếu (lấy từ điển(trạng thái, "liên mô đun", sai)) {
+                chỉ mục thấy = trạng thái["chỉ mục hàm nhìn thấy"];
+                nếu (máy ảo có khóa từ điển(chỉ mục thấy, tên)) {
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI"),
+                                         số đối số, chỉ mục thấy[tên], 0);
+                    trả về đúng;
+                };
+                // Bootstrap cũ cho các mô-đun dùng chung bảng hàm. Khi tên
+                // chỉ có đúng một khai báo trong toàn phiên, đích gọi đã được
+                // chứng minh và có thể bỏ lookup động theo chuỗi.
+                duy nhất = lấy từ điển(trạng thái["sổ hàm"], "chỉ mục tên duy nhất", {});
+                nếu (máy ảo có khóa từ điển(duy nhất, tên)) {
+                    đích duy nhất = duy nhất[tên];
+                    nếu (đích duy nhất >= 0) {
+                        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI"),
+                                             số đối số, đích duy nhất, 0);
+                        trả về đúng;
+                    };
+                };
+            };
+            nếu (mã == "gọi tên") {
+                ô nhớ = mình.biên dịch phát mã tìm receiver(trạng thái, tên);
+                nếu (ô nhớ >= 0) {
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, ô nhớ, 0);
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI_GIAN_TIEP"), số đối số, 0, 0);
+                    trả về đúng;
+                };
+            };
+            // Binding lexical có thể chưa có symbol ID ở đường tương thích.
+            // Chỉ phát foreign call sau khi đã thử các slot cục bộ.
+            các ngoại = trạng thái["ngoại"];
+            lặp(i = 0; i < máy ảo lấy độ dài(các ngoại); i++) {
+                nếu (các ngoại[i]["tên"] == tên) {
+                    nếu (số đối số != máy ảo lấy độ dài(các ngoại[i]["tham số"])) {
+                        ném "biên dịch phát mã: sai số đối số ngoại hàm '" + tên + "'";
+                    };
+                    mình.biên dịch phát mã lệnh(thô, 156,
+                        số đối số, các ngoại[i]["id"], 0);
+                    trả về đúng;
+                };
+            };
+            nếu (nội tại != rỗng) {
+                nếu (số đối số != nội tại[1]) { ném "biên dịch phát mã: sai số đối số nội tại '" + tên + "'"; };
+                mình.biên dịch phát mã lệnh(thô, nội tại[0], 0, 0, 0);
+                trả về đúng;
+            };
+            abi lõi = biên dịch ABI lõi bản địa(tên);
+            nếu (abi lõi != rỗng) {
+                nếu (số đối số != abi lõi["arity"]) {
+                    ném "biên dịch phát mã: sai số đối số hàm lõi '" + tên + "'";
+                };
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI_LOI_BAN_DIA"),
+                    số đối số, abi lõi["id"], 0);
+                trả về đúng;
+            };
+            nếu (lấy từ điển(trạng thái, "liên mô đun", sai)) {
+                ném "biên dịch phát mã: lời gọi chưa phân giải '" +
+                    tên + "' trong mô đun '" + lấy từ điển(trạng thái, "mô đun", "") + "'";
+            };
+            tên mã định danh = mình.biên dịch phát mã lưu chuỗi(trạng thái, tên);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GOI"), số đối số, 0 - tên mã định danh - 1, 0);
+            trả về đúng;
+        };
+        nếu (mã == "chuẩn bị gán") {
+            // Chỉ đặt chỗ trong bảng symbol; không thêm opcode vào VM stack.
+            mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+            trả về đúng;
+        };
+        nếu (mã == "khai báo") {
+            ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_KHOI_TAO"), 0, ô nhớ, 0);
+            trả về đúng;
+        };
+        nếu (mã == "gán tên") {
+            ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_ID"), 0, ô nhớ, 0);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GAN"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "++" || mã == "--") {
+            ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_ID"), 0, ô nhớ, 0);
+            nếu (mã == "++") {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CONG_MOT"), 0, 0, 0);
+            } hoặc {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TRU_MOT"), 0, 0, 0);
+            };
+            trả về đúng;
+        };
+        nếu (mã == "toán tử") {
+            mã phép toán = mình.biên dịch phát mã mã thao tác hai ngôi(giá trị);
+            mình.biên dịch phát mã lệnh(thô, mã phép toán, 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "toán tử gán") {
+            mã phép toán = mình.biên dịch phát mã mã thao tác gán(giá trị);
+            mình.biên dịch phát mã lệnh(thô, mã phép toán, 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "phủ định") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_PHU_DINH"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "đọc chỉ số") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DOC_CHI_SO"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "chuẩn bị gán kết hợp chỉ số") {
+            khóa ô = mình.biên dịch phát mã giữ đích(trạng thái, thô);
+            đích ô = mình.biên dịch phát mã giữ đích(trạng thái, thô);
+            // Keep one receiver/key pair for the store and consume the second
+            // pair to read the old value before evaluating the right side.
+            lặp(i = 0; i < 2; i++) {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, đích ô, 0);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TEN_BIEN_GIA_TRI"), 0, khóa ô, 0);
+            };
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DOC_CHI_SO"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "gán chỉ số") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_GAN_CHI_SO"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "bắt đầu nếu") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_NEU"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "nhảy nếu sai") {
+            vị trí = máy ảo lấy độ dài(thô);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_JUMP_IF_FALSE"), 0, 0, 0);
+            máy ảo thêm cuối danh sách(trạng thái["nhánh nếu"], {"sai": vị trí, "cuối": -1});
+            trả về đúng;
+        };
+        nếu (mã == "bắt đầu nhánh khác") {
+            ngăn = trạng thái["nhánh nếu"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) {
+                ném "biên dịch phát mã: nhánh khác thiếu điều kiện";
+            };
+            vị trí = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[vị trí];
+            nếu (khung["cuối"] != -1) {
+                ném "biên dịch phát mã: trùng nhánh khác";
+            };
+            cuối = máy ảo lấy độ dài(thô);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_JUMP"), 0, 0, 0);
+            lệnh sai = thô[khung["sai"]];
+            lệnh sai[1] = máy ảo lấy độ dài(thô);
+            thô[khung["sai"]] = lệnh sai;
+            khung["cuối"] = cuối;
+            ngăn[vị trí] = khung;
+            trả về đúng;
+        };
+        nếu (mã == "kết thúc nếu") {
+            ngăn = trạng thái["nhánh nếu"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) {
+                ném "biên dịch phát mã: kết thúc nếu thiếu điều kiện";
+            };
+            vị trí = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[vị trí];
+            vị trí nhảy = khung["sai"];
+            nếu (khung["cuối"] != -1) { vị trí nhảy = khung["cuối"]; };
+            lệnh nhảy = thô[vị trí nhảy];
+            lệnh nhảy[1] = máy ảo lấy độ dài(thô);
+            thô[vị trí nhảy] = lệnh nhảy;
+            máy ảo xóa vị trí danh sách(ngăn, vị trí);
+            trả về đúng;
+        };
+        nếu (mã == "bắt đầu chọn") {
+            bắt đầu = máy ảo lấy độ dài(thô);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CHON"), 0, 0, 0);
+            máy ảo thêm cuối danh sách(trạng thái["chọn"], {"bắt đầu": bắt đầu, "nhánh trước": -1});
+            máy ảo thêm cuối danh sách(trạng thái["phạm vi thoát"], "chọn");
+            trả về đúng;
+        };
+        nếu (mã == "ca" || mã == "mặc định") {
+            ngăn = trạng thái["chọn"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) { ném "biên dịch phát mã: ca ngoài chọn"; };
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            trước = khung["nhánh trước"];
+            nếu (trước != -1) {
+                lệnh trước = thô[trước];
+                lệnh trước[3] = máy ảo lấy độ dài(thô);
+                thô[trước] = lệnh trước;
+            };
+            nhánh mới = máy ảo lấy độ dài(thô);
+            nếu (mã == "mặc định") {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_MAC_DINH"), 0, 0, 0);
+            } hoặc {
+                nhãn = giá trị;
+                loại nhãn = lấy từ điển(nhãn, "loại", "");
+                nếu (loại nhãn == "tên") {
+                    ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, nhãn["giá trị"], mục ký hiệu);
+                    mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CA"), ô nhớ, -2, 0);
+                } hoặc {
+                    kiểu = lấy từ điển(nhãn, "kiểu", "");
+                    nếu (kiểu == "số nguyên") {
+                        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CA"),
+                            thành số nguyên(nhãn["giá trị"]), -1, 0);
+                    } hoặc {
+                        nếu (kiểu != "chuỗi") {
+                            ném "biên dịch phát mã: nhãn ca chưa hỗ trợ";
+                        };
+                        chuỗi = mình.biên dịch phát mã tách chuỗi(nhãn["giá trị"]);
+                        vị trí chuỗi = mình.biên dịch phát mã lưu chuỗi(trạng thái, chuỗi);
+                        mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CA"), 0, vị trí chuỗi, 0);
+                    };
+                };
+            };
+            khung["nhánh trước"] = nhánh mới;
+            ngăn[i] = khung;
+            trả về đúng;
+        };
+        nếu (mã == "kết thúc chọn") {
+            ngăn = trạng thái["chọn"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) { ném "biên dịch phát mã: chọn chưa mở"; };
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            nếu (khung["nhánh trước"] != -1) {
+                trước = khung["nhánh trước"];
+                lệnh trước = thô[trước];
+                lệnh trước[3] = máy ảo lấy độ dài(thô);
+                thô[trước] = lệnh trước;
+            };
+            mở = khung["bắt đầu"];
+            lệnh mở = thô[mở];
+            lệnh mở[1] = máy ảo lấy độ dài(thô);
+            thô[mở] = lệnh mở;
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_KET_THUC_CHUYEN"), 0, 0, 0);
+            máy ảo xóa vị trí danh sách(ngăn, i);
+            phạm vi = trạng thái["phạm vi thoát"];
+            máy ảo xóa vị trí danh sách(phạm vi, máy ảo lấy độ dài(phạm vi) - 1);
+            trả về đúng;
+        };
+        nếu (mã == "bắt đầu lặp" || mã == "bắt đầu khi") {
+            nếu (mã == "bắt đầu lặp") {
+                ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_KHOI_TAO"), 0, ô nhớ, 0);
+            };
+            máy ảo thêm cuối danh sách(trạng thái["lặp"], {"điều kiện": -1, "nhảy ra": -1,
+                                     "khối": trạng thái["độ sâu khối"],
+                                     "thử": trạng thái["độ sâu thử"],
+                                     "thoát": []});
+            máy ảo thêm cuối danh sách(trạng thái["phạm vi thoát"], "lặp");
+            trả về đúng;
+        };
+        nếu (mã == "vào lặp") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_LAP"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "điều kiện lặp") {
+            ngăn = trạng thái["lặp"];
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            khung["điều kiện"] = máy ảo lấy độ dài(thô);
+            ngăn[i] = khung;
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DIEU_KIEN"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "nhảy nếu sai lặp") {
+            ngăn = trạng thái["lặp"];
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            khung["nhảy ra"] = máy ảo lấy độ dài(thô);
+            ngăn[i] = khung;
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_JUMP_IF_FALSE"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "cập nhật lặp") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_CAP_NHAT"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "kết thúc lặp") {
+            ngăn = trạng thái["lặp"];
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_JUMP"), khung["điều kiện"], 0, 0);
+            kết thúc = máy ảo lấy độ dài(thô);
+            lệnh sai = thô[khung["nhảy ra"]];
+            lệnh sai[1] = kết thúc;
+            thô[khung["nhảy ra"]] = lệnh sai;
+            các thoát = khung["thoát"];
+            lặp(j = 0; j < máy ảo lấy độ dài(các thoát); j++) {
+                vị trí = các thoát[j];
+                lệnh thoát = thô[vị trí];
+                lệnh thoát[1] = kết thúc;
+                thô[vị trí] = lệnh thoát;
+            };
+            máy ảo xóa vị trí danh sách(ngăn, i);
+            phạm vi = trạng thái["phạm vi thoát"];
+            máy ảo xóa vị trí danh sách(phạm vi, máy ảo lấy độ dài(phạm vi) - 1);
+            trả về đúng;
+        };
+        nếu (mã == "thoát") {
+            phạm vi = trạng thái["phạm vi thoát"];
+            nếu (máy ảo lấy độ dài(phạm vi) == 0) { ném "biên dịch phát mã: thoát ngoài vòng lặp/chọn"; };
+            nếu (phạm vi[máy ảo lấy độ dài(phạm vi) - 1] == "lặp") {
+                ngăn = trạng thái["lặp"];
+                i = máy ảo lấy độ dài(ngăn) - 1;
+                khung = ngăn[i];
+                khối = trạng thái["độ sâu khối"] - khung["khối"];
+                lượt thử đang mở = trạng thái["độ sâu thử"] - khung["thử"];
+                máy ảo thêm cuối danh sách(khung["thoát"], máy ảo lấy độ dài(thô));
+                ngăn[i] = khung;
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_THOAT"), 0,
+                                      -1 - khối, lượt thử đang mở);
+            } hoặc {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_THOAT"), 0, 0, 0);
+            };
+            trả về đúng;
+        };
+        nếu (mã == "bỏ qua") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BO_QUA"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "bắt đầu thử") {
+            bắt đầu = máy ảo lấy độ dài(thô);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_THU"), 0, -1, 0);
+            máy ảo thêm cuối danh sách(trạng thái["thử"], {"bắt đầu": bắt đầu, "kết thúc thân": -1});
+            trạng thái["độ sâu thử"] = trạng thái["độ sâu thử"] + 1;
+            trả về đúng;
+        };
+        nếu (mã == "bắt lỗi") {
+            ngăn = trạng thái["thử"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) { ném "biên dịch phát mã: bắt lỗi thiếu thử"; };
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            nếu (khung["kết thúc thân"] != -1) {
+                ném "biên dịch phát mã: trùng bắt lỗi";
+            };
+            kết thúc = máy ảo lấy độ dài(thô);
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_THU_KET_THUC"), 0, 0, 0);
+            trạng thái["độ sâu thử"] = trạng thái["độ sâu thử"] - 1;
+            mở = khung["bắt đầu"];
+            lệnh mở = thô[mở];
+            lệnh mở[1] = máy ảo lấy độ dài(thô);
+            ô nhớ = -1;
+            nếu (giá trị != "") {
+                ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, giá trị, mục ký hiệu);
+            };
+            thô[mở] = lệnh mở;
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BAT_LOI"), 0, ô nhớ, 0);
+            khung["kết thúc thân"] = kết thúc;
+            ngăn[i] = khung;
+            trả về đúng;
+        };
+        nếu (mã == "kết thúc thử") {
+            ngăn = trạng thái["thử"];
+            nếu (máy ảo lấy độ dài(ngăn) == 0) { ném "biên dịch phát mã: thử chưa mở"; };
+            i = máy ảo lấy độ dài(ngăn) - 1;
+            khung = ngăn[i];
+            nếu (khung["kết thúc thân"] == -1) {
+                ném "biên dịch phát mã: thử thiếu bắt lỗi";
+            };
+            kết thúc = khung["kết thúc thân"];
+            lệnh kết thúc = thô[kết thúc];
+            lệnh kết thúc[1] = máy ảo lấy độ dài(thô);
+            thô[kết thúc] = lệnh kết thúc;
+            máy ảo xóa vị trí danh sách(ngăn, i);
+            trả về đúng;
+        };
+        nếu (mã == "ném") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_NEM"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "mở khối") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_MO_KHOI"), 0, 0, 0);
+            trạng thái["độ sâu khối"] = trạng thái["độ sâu khối"] + 1;
+            trả về đúng;
+        };
+        nếu (mã == "đóng khối") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_DONG_KHOI"), 0, 0, 0);
+            trạng thái["độ sâu khối"] = trạng thái["độ sâu khối"] - 1;
+            trả về đúng;
+        };
+        nếu (mã == "in") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_IN"), 0, 0, 0);
+            trả về đúng;
+        };
+        nếu (mã == "trả về") {
+            mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_TRA_VE"), 0, 0, 0);
+            trả về đúng;
+        };
+        ném "biên dịch phát mã: lệnh IR chưa hỗ trợ '" + mã + "'";
+    };
+
+    // Bản ghi thô nội bộ có thể chứa thêm dòng/cột. Chỉ gắn vào opcode
+    // cuối cùng do IR này sinh ra (CALL/BINARY), không gắn vào receiver/args.
+    hàm riêng tư biên dịch phát mã IR có vị trí(mục, trạng thái, thô) {
+        trước = máy ảo lấy độ dài(thô);
+        mình.biên dịch phát mã IR một(mục, trạng thái, thô);
+        dòng = lấy từ điển(mục, "dòng", 0);
+        nếu (dòng > 0 && máy ảo lấy độ dài(thô) > trước) {
+            chỉ mục = máy ảo lấy độ dài(thô) - 1;
+            lệnh = thô[chỉ mục];
+            máy ảo thêm cuối danh sách(lệnh, dòng);
+            máy ảo thêm cuối danh sách(lệnh, mục["cột"]);
+        };
+    };
+
+    hàm riêng tư biên dịch phát mã danh sách(các lệnh, trạng thái, thô, bắt đầu = 0, kết thúc = -1) {
+        nếu (kết thúc < 0) { kết thúc = máy ảo lấy độ dài(các lệnh); };
+        bỏ lệnh = {};
+        bỏ giá trị = {};
+        // Mark IR before emission, so no emitted jump target or source position
+        // needs adjustment. Nested projections refer to the original IR indices.
+        lặp(i = bắt đầu; i < kết thúc; i++) {
+            mục = các lệnh[i];
+            chiếu = lấy từ điển(mục, "chiếu danh sách tạm", rỗng);
+            nếu (chiếu == rỗng) { bỏ qua; };
+            đầu = i - chiếu[0];
+            cuối = i - 1;
+            trực tiếp = mục["mã"] == "đọc chỉ số";
+            nếu (trực tiếp) {
+                nếu (máy ảo lấy độ dài(chiếu) != 3 || cuối < bắt đầu) { bỏ qua; };
+                chỉ số = chiếu[2];
+                nếu (các lệnh[cuối]["mã"] != "số nguyên" ||
+                    thành số nguyên(các lệnh[cuối]["giá trị"]) != chỉ số) { bỏ qua; };
+                cuối -= 1;
+            } hoặc {
+                chỉ số = mình.IR đích chiếu(mục, trạng thái);
+            };
+            độ dài phần tử = chiếu[1];
+            số phần tử = máy ảo lấy độ dài(độ dài phần tử);
+            nếu (chỉ số < 0 || chỉ số >= số phần tử) { bỏ qua; };
+            nếu (đầu < bắt đầu || đầu >= cuối) { bỏ qua; };
+            nếu (các lệnh[cuối]["mã"] != "danh sách động" ||
+                các lệnh[cuối]["giá trị"] != số phần tử) { bỏ qua; };
+            hợp lệ = đúng;
+            vị trí = đầu;
+            lặp(j = 0; j < số phần tử; j++) {
+                n = độ dài phần tử[j];
+                nếu (n == -1) {
+                    nếu (vị trí >= cuối || các lệnh[vị trí]["mã"] != "số nguyên") { hợp lệ = sai; thoát; };
+                    n = 1;
+                };
+                nếu (n <= 0 || n > cuối - vị trí) { hợp lệ = sai; thoát; };
+                // Assignment IR does not necessarily leave a stack value.
+                // Do not project such expressions, even when selected.
+                lặp(k = vị trí; k < vị trí + n; k++) {
+                    mã = các lệnh[k]["mã"];
+                    nếu (mã == "chuẩn bị gán" || mã == "chuẩn bị gán thành viên" ||
+                        mã == "gán tên" || mã == "gán thành viên" || mã == "gán chỉ số" ||
+                        mã == "chuẩn bị gán kết hợp chỉ số" || mã == "toán tử gán") {
+                        hợp lệ = sai; thoát;
+                    };
+                };
+                nếu (!hợp lệ) { thoát; };
+                vị trí += n;
+            };
+            nếu (!hợp lệ || vị trí != cuối) { bỏ qua; };
+            vị trí = đầu;
+            lặp(j = 0; j < số phần tử; j++) {
+                n = độ dài phần tử[j];
+                nếu (n == -1) {
+                    nếu (j != chỉ số) { bỏ lệnh[thành chuỗi(vị trí)] = đúng; };
+                    n = 1;
+                } hoặc nếu (j != chỉ số) {
+                    // Evaluate effects and exceptions in source order, then
+                    // drop just this result while retaining the selected root.
+                    bỏ giá trị[thành chuỗi(vị trí + n - 1)] = đúng;
+                };
+                vị trí += n;
+            };
+            bỏ lệnh[thành chuỗi(cuối)] = đúng;
+            nếu (trực tiếp) { bỏ lệnh[thành chuỗi(i - 1)] = đúng; };
+            bỏ lệnh[thành chuỗi(i)] = đúng;
+        };
+        nếu (máy ảo lấy độ dài(bỏ lệnh) == 0) {
+            lặp(i = bắt đầu; i < kết thúc; i++) {
+                mình.biên dịch phát mã IR có vị trí(các lệnh[i], trạng thái, thô);
+            };
+            trả về đúng;
+        };
+        lặp(i = bắt đầu; i < kết thúc; i++) {
+            khóa = thành chuỗi(i);
+            nếu (!máy ảo có khóa từ điển(bỏ lệnh, khóa)) {
+                mình.biên dịch phát mã IR có vị trí(các lệnh[i], trạng thái, thô);
+            };
+            // OP_BAT_LOI with slot -1 is the existing stack discard operation
+            // in VM and AOT. No exception handler is installed or removed.
+            nếu (máy ảo có khóa từ điển(bỏ giá trị, khóa)) {
+                mình.biên dịch phát mã lệnh(thô, biên dịch mã thao tác("OP_BAT_LOI"), 0, -1, 0);
+            };
+        };
+    };
+
+    // C++ emitFunctionBody cấp trước và khởi tạo các slot được StoreName
+    // gán trong thân hàm, kể cả ở nhánh điều kiện chưa thực thi.
+    // Chỉ xét gán biểu thức: gán đi kèm khai báo là DeclareVariable.
+    hàm riêng tư biên dịch phát mã khởi tạo biến gán(các lệnh, trạng thái, thân, bắt giữ) {
+        các slot = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(các lệnh); i++) {
+            mục = các lệnh[i];
+            mã = mục["mã"];
+            nếu ((mã == "gán tên" && !lấy từ điển(mục, "từ khai báo", sai)) ||
+                mã == "++" || mã == "--") {
+                mã định danh = lấy từ điển(mục, "symbol", -1);
+                nếu (mã định danh >= 0) {
+                    // A store to a resolved module binding must update that
+                    // binding, rather than initialize a new local with zero.
+                    nếu (lấy từ điển(mục, "symbol toàn cục", sai)) { bỏ qua; };
+                    // Closure dùng chung ô nhớ của binding bên ngoài. OP_KHOI_TAO
+                    // sẽ tạo ô mới và cắt đứt phép gán theo tham chiếu.
+                    là bắt giữ = sai;
+                    lặp(k = 0; k < máy ảo lấy độ dài(bắt giữ); k++) {
+                        nếu (bắt giữ[k]["id"] == mã định danh) { là bắt giữ = đúng; thoát; };
+                    };
+                    nếu (là bắt giữ) { bỏ qua; };
+                    ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, mục["giá trị"], mã định danh);
+                    đã có = sai;
+                    lặp(j = 0; j < máy ảo lấy độ dài(các slot); j++) {
+                        nếu (các slot[j] == ô nhớ) { đã có = đúng; thoát; };
+                    };
+                    nếu (!đã có) { máy ảo thêm cuối danh sách(các slot, ô nhớ); };
+                };
+            };
+        };
+        // Opcode phải theo thứ tự slot tăng dần như std::sort trong C++.
+        lặp(i = 1; i < máy ảo lấy độ dài(các slot); i++) {
+            mục = các slot[i];
+            j = i;
+            khi (j > 0 && các slot[j - 1] > mục) {
+                các slot[j] = các slot[j - 1];
+                j -= 1;
+            };
+            các slot[j] = mục;
+        };
+        lặp(i = 0; i < máy ảo lấy độ dài(các slot); i++) {
+            mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_KHOI_TAO"), 0, các slot[i], 0);
+        };
+    };
+
+    // Emitter C++ biên dịch module phụ thuộc ngay tại câu lệnh import, dùng
+    // chung StringPool. Không thể phát toàn bộ initializer theo postorder
+    // trước vì như vậy index của literal xen kẽ import sẽ bị thay đổi.
+    hàm riêng tư biên dịch phát mã nhập đồ thị(sổ, đồ thị, phiên, tên mô đun, mục, trạng thái) {
+        đích = biên dịch đồ thị tìm đích(đồ thị, tên mô đun, mục["đích"]);
+        cạnh = đồ thị["cạnh"];
+        dùng = phiên["cạnh dùng"];
+        vị trí = -1;
+        cạnh nguồn = lấy từ điển(phiên["cạnh theo nguồn"], tên mô đun, []);
+        lặp(i = 0; i < máy ảo lấy độ dài(cạnh nguồn); i++) {
+            chỉ số cạnh = cạnh nguồn[i];
+            e = cạnh[chỉ số cạnh];
+            nếu (e["nguồn"] == tên mô đun && e["đích"] == đích &&
+                e["bí danh"] == mục["bí danh"] &&
+                    e["tái xuất"] == mục["tái xuất"] &&
+                    lấy từ điển(e, "tên nhập", "") == lấy từ điển(mục, "tên nhập", "")) {
+                nếu (!máy ảo có khóa từ điển(dùng, chỉ số cạnh)) {
+                    vị trí = chỉ số cạnh;
+                    thoát;
+                };
+            };
+        };
+        nếu (vị trí == -1) {
+            ném "biên dịch phát mã: không khớp cạnh nhập '" + tên mô đun + "' -> '" + đích + "'";
+        };
+        dùng[vị trí] = đúng;
+        e = cạnh[vị trí];
+        nếu (e["hành động"] == "duplicate_no_op") { trả về đúng; };
+        nếu (e["hành động"] != "load") {
+            ném "biên dịch phát mã: hành động nhập không hỗ trợ";
+        };
+
+        phụ thuộc = biên dịch sổ tìm mô đun(sổ, đích);
+        nếu (máy ảo có khóa từ điển(phiên, "IR đã chuẩn bị")) {
+            cache = phiên["IR đã chuẩn bị"];
+            nếu (!máy ảo có khóa từ điển(cache, đích)) {
+                ném "biên dịch worker: thiếu IR của mô-đun '" + đích + "'";
+            };
+            biểu diễn trung gian = cache[đích];
+        } hoặc {
+            đã kiểm tra = lấy từ điển(phiên, "ngữ nghĩa đã kiểm tra", sai);
+            cây = biên dịch kiểu cây hạ IR(sổ, đồ thị, đích, đã kiểm tra);
+            biểu diễn trung gian = biên dịch hạ IR từ cây thuần(cây, đúng, đã kiểm tra,
+                lấy từ điển(phiên, "tối ưu IR", sai));
+        };
+        phần = mình.biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian, sổ, phụ thuộc, đồ thị, phiên);
+        máy ảo thêm cuối danh sách(phiên["đã phát"], {"định danh": đích, "phần": phần});
+        phiên["đã phát theo tên"][đích] = phần;
+
+        tên chọn = lấy từ điển(e, "tên nhập", "");
+        nếu (tên chọn != "" && tên chọn != "*") {
+            // Hidden helpers may share names across selectively imported modules.
+            // Calls use stable IDs; keep their runtime names module-qualified.
+            trực tiếp = phụ thuộc["trực tiếp"];
+            lặp(i = 0; i < máy ảo lấy độ dài(trực tiếp); i++) {
+                biên dịch sổ đổi tên chạy(sổ, trực tiếp[i]["id"], đích + "::" + trực tiếp[i]["tên"]);
+            };
+            trả về đúng;
+        };
+
+        // C++ đặt tên runtime của các hàm sau khi compile xong module.
+        bí danh = e["bí danh"];
+        nếu (bí danh != "") {
+            trực tiếp = phụ thuộc["trực tiếp"];
+            lặp(i = 0; i < máy ảo lấy độ dài(trực tiếp); i++) {
+                biên dịch sổ đổi tên chạy(sổ, trực tiếp[i]["id"],
+                    bí danh + "." + trực tiếp[i]["tên"]);
+            };
+            xuất = phụ thuộc["xuất"];
+            lặp(i = 0; i < máy ảo lấy độ dài(xuất); i++) {
+                biên dịch sổ đổi tên chạy(sổ, xuất[i]["id"],
+                    bí danh + "." + xuất[i]["tên"]);
+            };
+            // C++ cũng đổi tên runtime của method được tạo trong mô-đun.
+            // Cấp chuỗi bí danh ngay tại import để StringPool của root ổn định.
+            danh sách hàm phụ = phần["hàm"];
+            lặp(i = 0; i < máy ảo lấy độ dài(danh sách hàm phụ); i++) {
+                nếu (lấy từ điển(danh sách hàm phụ[i], "phương thức", sai)) {
+                    biên dịch sổ đổi tên chạy(sổ, danh sách hàm phụ[i]["id"],
+                        bí danh + "." + danh sách hàm phụ[i]["tên"]);
+                };
+            };
+        };
+        các ô nhớ = trạng thái["slots"];
+        lặp(i = máy ảo lấy độ dài(các ô nhớ); i <= phiên["id tối đa"]; i++) {
+            máy ảo thêm cuối danh sách(các ô nhớ, "");
+        };
+        trả về đúng;
+    };
+
+    // Thân phương thức có receiver ngầm (mình/gốc) ở trước các tham số thường.
+    // C++ chỉ tạo binding receiver khi phương thức thật sự tham chiếu tới nó.
+    hàm riêng tư biên dịch phát mã thân phương thức(danh sách hàm biểu diễn trung gian, trạng thái) {
+        thân = [];
+        mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_MO_KHOI"), 0, 0, 0);
+        mình.biên dịch phát mã khởi tạo biến gán(danh sách hàm biểu diễn trung gian["lệnh"], trạng thái, thân,
+            lấy từ điển(danh sách hàm biểu diễn trung gian, "bắt giữ", []));
+        nhận = lấy từ điển(danh sách hàm biểu diễn trung gian, "nhận ngầm", []);
+        nhận các mã định danh = lấy từ điển(danh sách hàm biểu diễn trung gian, "nhận symbol", []);
+        lặp(j = 0; j < máy ảo lấy độ dài(nhận); j++) {
+            ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, nhận[j], nhận các mã định danh[j]);
+            mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_KHOI_TAO"), 0, ô nhớ, 0);
+            mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_PARAM"), 0, ô nhớ, -1);
+        };
+        tham số = lấy từ điển(danh sách hàm biểu diễn trung gian, "tham số", []);
+        mặc định = lấy từ điển(danh sách hàm biểu diễn trung gian, "mặc định tham số", []);
+        các mã định danh = lấy từ điển(danh sách hàm biểu diễn trung gian, "tham số symbol", []);
+        lặp(j = 0; j < máy ảo lấy độ dài(tham số); j++) {
+            ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, tham số[j], các mã định danh[j]);
+            mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_KHOI_TAO"), 0, ô nhớ, 0);
+            có mặc định = sai;
+            nếu (j < máy ảo lấy độ dài(mặc định)) { có mặc định = mặc định[j] != rỗng; };
+            nếu (có mặc định) {
+                mã mặc định = mình.biên dịch phát mã lưu chuỗi(trạng thái,
+                    mình.biên dịch phát mã mặc định(mặc định[j]));
+                mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_PARAM_MAC_DINH"), mã mặc định, ô nhớ, j);
+            } hoặc {
+                mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_PARAM"), 0, ô nhớ, j);
+            };
+        };
+        mình.biên dịch phát mã danh sách(danh sách hàm biểu diễn trung gian["lệnh"], trạng thái, thân);
+        nếu (máy ảo lấy độ dài(trạng thái["nhánh nếu"]) != 0 ||
+            máy ảo lấy độ dài(trạng thái["chọn"]) != 0 || máy ảo lấy độ dài(trạng thái["thử"]) != 0 ||
+            máy ảo lấy độ dài(trạng thái["lặp"]) != 0 || máy ảo lấy độ dài(trạng thái["phạm vi thoát"]) != 0 ||
+            máy ảo lấy độ dài(trạng thái["gọi thành viên"]) != 0 ||
+            máy ảo lấy độ dài(trạng thái["gán thành viên"]) != 0) {
+            ném "biên dịch phát mã: khối phương thức chưa đóng";
+        };
+        mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_DONG_KHOI"), 0, 0, 0);
+        trả về biên dịch mã trung gian từ thô(thân);
+    };
+
+    // Tôn trọng thứ tự C++: lớp cha, OP_TAO_LOP, rồi từng OP_HAM và
+    // OP_THEM_PHUONG_THUC. Function ID của method cấp tại đây.
+    hàm riêng tư biên dịch phát mã lớp(biểu diễn trung gian, chỉ số, trạng thái, sổ, các hàm, đỉnh, phiên) {
+        khai lớp = biểu diễn trung gian["lớp"][chỉ số];
+        tên lớp = khai lớp["tên"];
+        đã phát = trạng thái["lớp đã phát"];
+        lặp(i = 0; i < máy ảo lấy độ dài(đã phát); i++) {
+            nếu (đã phát[i] == tên lớp) { trả về đúng; };
+        };
+        kiểu lớp cha = lấy từ điển(khai lớp, "lớp cha", "");
+        nếu (kiểu lớp cha != "") {
+            có cha = sai;
+            kiểu lớp khác = biểu diễn trung gian["lớp"];
+            lặp(i = 0; i < máy ảo lấy độ dài(kiểu lớp khác); i++) {
+                nếu (kiểu lớp khác[i]["tên"] == kiểu lớp cha) {
+                    mình.biên dịch phát mã lớp(biểu diễn trung gian, i, trạng thái, sổ, các hàm, đỉnh, phiên);
+                    có cha = đúng;
+                    thoát;
+                };
+            };
+            nếu (!có cha) {
+                kiểu lớp nhập = lấy từ điển(trạng thái, "lớp nhập", []);
+                lặp(i = 0; i < máy ảo lấy độ dài(kiểu lớp nhập); i++) {
+                    nếu (kiểu lớp nhập[i]["tên"] == kiểu lớp cha) {
+                        kiểu lớp cha = kiểu lớp nhập[i]["runtime"];
+                        có cha = đúng;
+                        thoát;
+                    };
+                };
+            };
+            nếu (!có cha) { ném "biên dịch phát mã: thiếu lớp cha '" + kiểu lớp cha + "'"; };
+        };
+        máy ảo thêm cuối danh sách(đã phát, tên lớp);
+        tên chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, tên lớp);
+        cha chỉ mục = 0;
+        nếu (kiểu lớp cha != "") {
+            cha chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, kiểu lớp cha) + 1;
+        };
+        mình.biên dịch phát mã lệnh(đỉnh, biên dịch mã thao tác("OP_TAO_LOP"), 0, tên chỉ mục, cha chỉ mục);
+        trạng thái["lớp hiện tại"] = tên lớp;
+        trạng thái["phương thức lớp"] = {};
+        phương thức = khai lớp["phương thức"];
+        // Giữ ID của các phương thức khai báo sau cho lời gọi tiến, nhưng
+        // C++ chỉ cấp StringPool và function slot khi phát từng phương thức.
+        // Hoãn tên để không đẩy methodNameIndex của phương thức trước đi xa.
+        hoãn chuỗi trước = lấy từ điển(sổ, "hoãn chuỗi", sai);
+        sổ["hoãn chuỗi"] = đúng;
+        lặp(i = 0; i < máy ảo lấy độ dài(phương thức); i++) {
+            khai hàm = biểu diễn trung gian["hàm"][phương thức[i]];
+            tên hàm = khai hàm["tên"];
+            mã định danh = -1;
+            nếu (lấy từ điển(phiên, "đa mô đun", sai)) {
+                mã định danh = biên dịch sổ tìm hàm trực tiếp(sổ, trạng thái["mô đun"], tên hàm);
+            } hoặc {
+                mã định danh = biên dịch sổ cấp hàm(sổ, "", tên hàm);
+            };
+            trạng thái["phương thức lớp"][khai hàm["tên ngắn"]] = mã định danh;
+        };
+        sổ["hoãn chuỗi"] = hoãn chuỗi trước;
+        lặp(i = 0; i < máy ảo lấy độ dài(phương thức); i++) {
+            danh sách hàm biểu diễn trung gian = biểu diễn trung gian["hàm"][phương thức[i]];
+            tên hàm = danh sách hàm biểu diễn trung gian["tên"];
+            mã định danh = trạng thái["phương thức lớp"][danh sách hàm biểu diễn trung gian["tên ngắn"]];
+            trạng thái["số receiver đã tra"] = -1;
+            // Tương đương allocateFunction() ngay trước emitFunction() của C++:
+            // slot của receiver ở method đầu tiên phải được cấp trước khi
+            // function ID của method kế tiếp được đưa vào bảng slot.
+            các ô nhớ = trạng thái["slots"];
+            lặp(j = máy ảo lấy độ dài(các ô nhớ); j <= mã định danh; j++) { máy ảo thêm cuối danh sách(các ô nhớ, ""); };
+            các ô nhớ[mã định danh] = tên hàm;
+            tên hàm chỉ mục = mình.biên dịch phát mã lưu chuỗi(trạng thái, tên hàm);
+            bản ghi = sổ["hàm"][mã định danh];
+            bản ghi["tên index"] = tên hàm chỉ mục;
+            bản ghi["tên index runtime"] = tên hàm chỉ mục;
+            sổ["hàm"][mã định danh] = bản ghi;
+            thân = mình.biên dịch phát mã thân phương thức(danh sách hàm biểu diễn trung gian, trạng thái);
+            máy ảo thêm cuối danh sách(các hàm, {"tên": tên hàm, "id": mã định danh,
+                           "tên index": tên hàm chỉ mục, "bytecode": thân,
+                           "phương thức": đúng});
+            mình.biên dịch phát mã lệnh(đỉnh, biên dịch mã thao tác("OP_HAM"), tên hàm chỉ mục, mã định danh, 0);
+            tên phương thức = mình.biên dịch phát mã lưu chuỗi(trạng thái, danh sách hàm biểu diễn trung gian["tên ngắn"]);
+            chức năng mã định danh = mã định danh;
+            chỉ mục lớp = tên chỉ mục;
+            nếu (danh sách hàm biểu diễn trung gian["phạm vi"] == "riêng tư") { chức năng mã định danh = 0 - mã định danh - 1; };
+            nếu (danh sách hàm biểu diễn trung gian["phạm vi"] == "bảo vệ") { chỉ mục lớp = 0 - tên chỉ mục - 1; };
+            mình.biên dịch phát mã lệnh(đỉnh, biên dịch mã thao tác("OP_THEM_PHUONG_THUC"),
+                                 chỉ mục lớp, tên phương thức, chức năng mã định danh);
+            nếu (lấy từ điển(phiên, "đa mô đun", sai)) {
+                nếu (mã định danh > phiên["id tối đa"]) {
+                    phiên["id tối đa"] = mã định danh;
+                };
+            };
+        };
+        trạng thái["lớp hiện tại"] = "";
+        trạng thái["phương thức lớp"] = {};
+        trả về đúng;
+    };
+
+    // Emitter dùng global function ID/StringPool; tạo bảng slot RIÊNG cho
+    // mỗi module, với vị trí function slot đúng ID toàn phiên của C++.
+    // `mô_đun` phải được đăng ký trong sổ trước khi gọi hàm này.
+    hàm công khai biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian, sổ, mô đun, đồ thị, phiên) {
+        nếu (lấy từ điển(biểu diễn trung gian, "loại", "") != "chương trình IR") {
+            ném "biên dịch phát mã: cần chương trình IR";
+        };
+        tên mô đun = lấy từ điển(mô đun, "định danh", "");
+        trực tiếp = lấy từ điển(mô đun, "trực tiếp", []);
+        các hàm biểu diễn trung gian = lấy từ điển(biểu diễn trung gian, "hàm", []);
+        số toàn cục = 0;
+        thứ tự = lấy từ điển(biểu diễn trung gian, "thứ tự", []);
+        lặp(i = 0; i < máy ảo lấy độ dài(thứ tự); i++) {
+            nếu (thứ tự[i]["loại"] == "hàm") { số toàn cục += 1; };
+        };
+        nếu (máy ảo lấy độ dài(trực tiếp) != số toàn cục) {
+            ném "biên dịch phát mã: sổ hàm khác IR trong '" + tên mô đun + "'";
+        };
+        // Cấp descriptor ID cho toàn phiên trước khi phát thân hàm. Khi
+        // import lồng nhau, cùng một registry được truyền qua mọi module.
+        nếu (!máy ảo có khóa từ điển(phiên, "ngoại")) { phiên["ngoại"] = []; };
+        toàn phiên = phiên["ngoại"];
+        ngoại cục bộ = [];
+        khai ngoại = lấy từ điển(biểu diễn trung gian, "ngoại", []);
+        lặp(i = 0; i < máy ảo lấy độ dài(khai ngoại); i++) {
+            bản ghi = khai ngoại[i];
+            bản ghi["id"] = máy ảo lấy độ dài(toàn phiên);
+            máy ảo thêm cuối danh sách(toàn phiên, bản ghi);
+            máy ảo thêm cuối danh sách(ngoại cục bộ, bản ghi);
+        };
+        các ô nhớ = [];
+        danh sách hàm đã khai = [];
+        danh sách hàm các mã định danh = [];
+        các hàm = [];
+        // C++ emitter giữ namespace slot riêng và nextSlot ít nhất bằng
+        // function ID lớn nhất của các hàm được predeclare trong module.
+        lặp(i = 0; i < số toàn cục; i++) {
+            tên hàm = lấy từ điển(các hàm biểu diễn trung gian[i], "tên", "");
+            khai = trực tiếp[i];
+            mã định danh = khai["id"];
+            nếu (tên hàm == "" || tên hàm != khai["tên"] ||
+                mã định danh < 0 || mã định danh >= máy ảo lấy độ dài(sổ["hàm"]) ||
+                sổ["hàm"][mã định danh]["tên"] != tên hàm) {
+                ném "biên dịch phát mã: function ID/tên không khớp sổ";
+            };
+            lặp(j = máy ảo lấy độ dài(các ô nhớ); j <= mã định danh; j++) { máy ảo thêm cuối danh sách(các ô nhớ, ""); };
+            nếu (các ô nhớ[mã định danh] != "") {
+                ném "biên dịch phát mã: trùng function slot";
+            };
+            các ô nhớ[mã định danh] = tên hàm;
+            máy ảo thêm cuối danh sách(danh sách hàm đã khai, tên hàm);
+            máy ảo thêm cuối danh sách(danh sách hàm các mã định danh, mã định danh);
+            // Global pool được truyền bằng tham chiếu từ phiên biên dịch;
+            // predeclare của mỗi module lưu tên trước khi phát lệnh/thân.
+            tên chỉ mục = biên dịch sổ lưu chuỗi(sổ, tên hàm);
+            nếu (lấy từ điển(phiên, "đa mô đun", sai)) {
+                nếu (mã định danh > phiên["id tối đa"]) {
+                    phiên["id tối đa"] = mã định danh;
+                };
+            };
+            nếu (lấy từ điển(sổ, "hoãn chuỗi", sai)) {
+                bản ghi = sổ["hàm"][mã định danh];
+                bản ghi["tên index"] = tên chỉ mục;
+                bản ghi["tên index runtime"] = tên chỉ mục;
+                sổ["hàm"][mã định danh] = bản ghi;
+            };
+            máy ảo thêm cuối danh sách(các hàm, {"tên": tên hàm, "id": mã định danh, "tên index": tên chỉ mục,
+                            "bytecode": []});
+        };
+        // Mọi mô-đun dành cùng vùng slot cho hằng, kể cả khi không nhập hằng.
+        // Slot biến thông thường nằm sau vùng này, tránh ghi đè khi khởi tạo.
+        ô hằng = {};
+        nếu (đồ thị != rỗng) {
+            danh sách hằng = lấy từ điển(đồ thị, "ô nhớ hằng", []);
+            nếu (máy ảo lấy độ dài(danh sách hằng) > 0) {
+                nếu (!máy ảo có khóa từ điển(phiên, "bắt đầu ô hằng")) {
+                    phiên["bắt đầu ô hằng"] = máy ảo lấy độ dài(sổ["hàm"]);
+                };
+                bắt đầu hằng = phiên["bắt đầu ô hằng"];
+                lặp(i = máy ảo lấy độ dài(các ô nhớ); i < bắt đầu hằng; i++) {
+                    máy ảo thêm cuối danh sách(các ô nhớ, "");
+                };
+                lặp(i = 0; i < máy ảo lấy độ dài(danh sách hằng); i++) {
+                    tên hằng = danh sách hằng[i];
+                    ô hằng[tên hằng] = bắt đầu hằng + i;
+                    máy ảo thêm cuối danh sách(các ô nhớ, tên hằng);
+                };
+            };
+        };
+        kiểu lớp đã khai = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(lấy từ điển(biểu diễn trung gian, "lớp", [])); i++) {
+            máy ảo thêm cuối danh sách(kiểu lớp đã khai, biểu diễn trung gian["lớp"][i]["tên"]);
+        };
+        // Index the stable local/visible function declarations once. Preserve
+        // the first matching declaration and the original lookup precedence.
+        chỉ mục hàm đã khai = {};
+        bảng chiếu = {};
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách hàm đã khai); i++) {
+            tên hàm = danh sách hàm đã khai[i];
+            nếu (!máy ảo có khóa từ điển(chỉ mục hàm đã khai, tên hàm)) {
+                chỉ mục hàm đã khai[tên hàm] = danh sách hàm các mã định danh[i];
+                chỉ số chiếu = mình.IR chỉ số chiếu(các hàm biểu diễn trung gian[i]);
+                nếu (chỉ số chiếu >= 0) {
+                    bảng chiếu[tên hàm] = chỉ số chiếu;
+                };
+            };
+        };
+        danh sách nhìn thấy = lấy từ điển(mô đun, "nhìn thấy", []);
+        chỉ mục hàm nhìn thấy = {};
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách nhìn thấy); i++) {
+            tên hàm = danh sách nhìn thấy[i]["tên"];
+            nếu (!máy ảo có khóa từ điển(chỉ mục hàm nhìn thấy, tên hàm)) {
+                chỉ mục hàm nhìn thấy[tên hàm] = danh sách nhìn thấy[i]["id"];
+            };
+        };
+        trạng thái = {"slots": các ô nhớ, "ô nhớ hằng": ô hằng, "khóa slots": [], "chỉ mục symbol slots": {},
+                      "chỉ mục khóa slots": {}, "số khóa đã tra": 0, "chuỗi": sổ["chuỗi"],
+                      "chỉ mục receiver": {}, "số receiver đã tra": 0,
+                      "sổ hàm": sổ, "hàm ẩn danh": [],
+                      "chỉ mục chuỗi": lấy từ điển(sổ, "chỉ mục chuỗi", {}),
+                      "mô đun": tên mô đun,
+                      "ngoại": ngoại cục bộ,
+                      "nhánh nếu": [], "chọn": [], "thử": [],
+                      "gọi thành viên": [], "gán thành viên": [],
+                      "lớp đã khai": kiểu lớp đã khai, "lớp đã phát": [],
+                      "lớp nhập": biên dịch kiểu lớp chạy(sổ, mô đun),
+                      "hàm đã khai": danh sách hàm đã khai, "hàm các mã định danh": danh sách hàm các mã định danh,
+                      "chỉ mục hàm đã khai": chỉ mục hàm đã khai,
+                      "hàm chiếu": bảng chiếu,
+                      "hàm nhìn thấy": danh sách nhìn thấy,
+                      "chỉ mục hàm nhìn thấy": chỉ mục hàm nhìn thấy,
+                      "liên mô đun": tên mô đun != "",
+                      "lặp": [], "phạm vi thoát": [],
+                      "độ sâu khối": 0, "độ sâu thử": 0};
+        đỉnh = [];
+        tất cả lệnh = lấy từ điển(biểu diễn trung gian, "lệnh", []);
+        thứ tự = lấy từ điển(biểu diễn trung gian, "thứ tự", []);
+        // C++ duyệt từng top-level statement theo thứ tự nguồn sau bước
+        // predeclareFunctions. Điều này quyết định thứ tự slot và StringPool.
+        lặp(i = 0; i < máy ảo lấy độ dài(thứ tự); i++) {
+            mục = thứ tự[i];
+            nếu (mục["loại"] == "nhập") {
+                nếu (!lấy từ điển(phiên, "đa mô đun", sai)) {
+                    ném "biên dịch phát mã: câu lệnh nhập thiếu phiên đồ thị";
+                };
+                mình.biên dịch phát mã nhập đồ thị(sổ, đồ thị, phiên,
+                    tên mô đun, mục, trạng thái);
+            } hoặc {
+            nếu (mục["loại"] == "lớp") {
+                mình.biên dịch phát mã lớp(biểu diễn trung gian, mục["chỉ số"], trạng thái, sổ, các hàm, đỉnh, phiên);
+            } hoặc {
+            nếu (mục["loại"] == "hàm") {
+                local mã định danh = mục["chỉ số"];
+                mã định danh = danh sách hàm các mã định danh[local mã định danh];
+                danh sách hàm biểu diễn trung gian = các hàm biểu diễn trung gian[local mã định danh];
+                thân = [];
+                mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_MO_KHOI"), 0, 0, 0);
+                mình.biên dịch phát mã khởi tạo biến gán(danh sách hàm biểu diễn trung gian["lệnh"], trạng thái, thân, []);
+                tham số = lấy từ điển(danh sách hàm biểu diễn trung gian, "tham số", []);
+                mặc định = lấy từ điển(danh sách hàm biểu diễn trung gian, "mặc định tham số", []);
+                tham số các mã định danh = lấy từ điển(danh sách hàm biểu diễn trung gian, "tham số symbol", []);
+                lặp(j = 0; j < máy ảo lấy độ dài(tham số); j++) {
+                    nếu (j >= máy ảo lấy độ dài(tham số các mã định danh)) {
+                        ném "biên dịch phát mã: thiếu SymbolId của tham số";
+                    };
+                    ô nhớ = mình.biên dịch phát mã ô nhớ mục ký hiệu(trạng thái, tham số[j], tham số các mã định danh[j]);
+                    mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_KHOI_TAO"), 0, ô nhớ, 0);
+                    có mặc định = sai;
+                    nếu (j < máy ảo lấy độ dài(mặc định)) { có mặc định = mặc định[j] != rỗng; };
+                    nếu (có mặc định) {
+                        mã mặc định = mình.biên dịch phát mã lưu chuỗi(trạng thái,
+                            mình.biên dịch phát mã mặc định(mặc định[j]));
+                        mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_PARAM_MAC_DINH"), mã mặc định, ô nhớ, j);
+                    } hoặc {
+                        mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_PARAM"), 0, ô nhớ, j);
+                    };
+                };
+                mình.biên dịch phát mã danh sách(lấy từ điển(danh sách hàm biểu diễn trung gian, "lệnh", []), trạng thái, thân);
+                nếu (máy ảo lấy độ dài(trạng thái["nhánh nếu"]) != 0 ||
+                    máy ảo lấy độ dài(trạng thái["chọn"]) != 0 || máy ảo lấy độ dài(trạng thái["thử"]) != 0 ||
+                    máy ảo lấy độ dài(trạng thái["lặp"]) != 0 || máy ảo lấy độ dài(trạng thái["phạm vi thoát"]) != 0) {
+                    ném "biên dịch phát mã: khối điều khiển chưa đóng trong hàm";
+                };
+                mình.biên dịch phát mã lệnh(thân, biên dịch mã thao tác("OP_DONG_KHOI"), 0, 0, 0);
+                tên hàm = danh sách hàm biểu diễn trung gian["tên"];
+                các hàm[local mã định danh] = {"tên": tên hàm, "id": mã định danh,
+                               "tên index": biên dịch sổ lưu chuỗi(sổ, tên hàm),
+                               "bytecode": biên dịch mã trung gian từ thô(thân)};
+                tên mã định danh = mình.biên dịch phát mã lưu chuỗi(trạng thái, tên hàm);
+                mình.biên dịch phát mã lệnh(đỉnh, biên dịch mã thao tác("OP_HAM"), tên mã định danh, mã định danh, 0);
+            } hoặc {
+                mình.biên dịch phát mã danh sách(tất cả lệnh, trạng thái, đỉnh, mục["bắt đầu"], mục["kết thúc"]);
+            };
+            };
+            };
+        };
+        nếu (máy ảo lấy độ dài(trạng thái["nhánh nếu"]) != 0 ||
+            máy ảo lấy độ dài(trạng thái["chọn"]) != 0 || máy ảo lấy độ dài(trạng thái["thử"]) != 0 ||
+            máy ảo lấy độ dài(trạng thái["lặp"]) != 0 || máy ảo lấy độ dài(trạng thái["phạm vi thoát"]) != 0) {
+            ném "biên dịch phát mã: khối điều khiển chưa đóng trong chương trình";
+        };
+        ẩn danh = trạng thái["hàm ẩn danh"];
+        lặp(i = 0; i < máy ảo lấy độ dài(ẩn danh); i++) { máy ảo thêm cuối danh sách(các hàm, ẩn danh[i]); };
+        nếu (máy ảo lấy độ dài(ẩn danh) > 0) {
+            // Closure lồng nhau được cấp ID trước khi phát xong thân hàm ngoài.
+            lặp(i = 1; i < máy ảo lấy độ dài(các hàm); i++) {
+                mục = các hàm[i];
+                j = i;
+                khi (j > 0) {
+                    nếu (các hàm[j - 1]["id"] < mục["id"]) { thoát; };
+                    các hàm[j] = các hàm[j - 1];
+                    j -= 1;
+                };
+                các hàm[j] = mục;
+            };
+        };
+        // Giống compilePipeline(..., emitEntryPointCall=false) trong snapshot C++:
+        // opcode 44 (halt) và lời gọi entrypoint thuộc bước linker cuối cùng.
+        trả về {"loại": "bytecode V++ chưa liên kết",
+                "bytecode": biên dịch mã trung gian từ thô(đỉnh),
+                "hàm": các hàm,
+                "ngoại": ngoại cục bộ,
+                "slots": trạng thái["slots"],
+                "chuỗi": trạng thái["chuỗi"]};
+    };
+
+    // API một đơn vị vẫn dùng emitter tương tự, không có import.
+    hàm công khai biên dịch phát mã trung gian IR có sổ(biểu diễn trung gian, sổ, mô đun) {
+        trả về mình.biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian, sổ, mô đun,
+            rỗng, {"đa mô đun": sai});
+    };
+
+    // Đường tương thích 1 đơn vị, giữ nguyên ABI snapshot C++.
+    hàm công khai biên dịch phát mã trung gian thuần(mã nguồn) {
+        biểu diễn trung gian = biên dịch hạ IR thuần(mã nguồn);
+        trả về mình.biên dịch phát mã trung gian từ IR thuần(biểu diễn trung gian);
+    };
+
+    hàm công khai biên dịch phát mã trung gian từ IR thuần(biểu diễn trung gian) {
+        sổ = biên dịch đăng ký hàm IR thuần(biểu diễn trung gian);
+        trực tiếp = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(sổ["hàm"]); i++) {
+            máy ảo thêm cuối danh sách(trực tiếp, {"tên": sổ["hàm"][i]["tên"], "id": i});
+        };
+        trả về mình.biên dịch phát mã trung gian IR có sổ(biểu diễn trung gian, sổ,
+            {"định danh": "", "trực tiếp": trực tiếp,
+             "nhìn thấy": trực tiếp});
+    };
+};
+
+
+hàm công khai biên dịch phát mã tách chuỗi(từ tố) {
+    bộ chuyển tiếp = Bộ Phát Bytecode();
+    trả về bộ chuyển tiếp.biên dịch phát mã tách chuỗi(từ tố);
+};
+
+hàm công khai biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian, sổ, mô đun, đồ thị, phiên) {
+    bộ chuyển tiếp = Bộ Phát Bytecode();
+    trả về bộ chuyển tiếp.biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian, sổ, mô đun, đồ thị, phiên);
+};
+
+hàm công khai biên dịch phát mã trung gian IR có sổ(biểu diễn trung gian, sổ, mô đun) {
+    bộ chuyển tiếp = Bộ Phát Bytecode();
+    trả về bộ chuyển tiếp.biên dịch phát mã trung gian IR có sổ(biểu diễn trung gian, sổ, mô đun);
+};
+
+hàm công khai biên dịch phát mã trung gian thuần(mã nguồn) {
+    bộ chuyển tiếp = Bộ Phát Bytecode();
+    trả về bộ chuyển tiếp.biên dịch phát mã trung gian thuần(mã nguồn);
+};
+
+hàm công khai biên dịch phát mã trung gian từ IR thuần(biểu diễn trung gian) {
+    bộ chuyển tiếp = Bộ Phát Bytecode();
+    trả về bộ chuyển tiếp.biên dịch phát mã trung gian từ IR thuần(biểu diễn trung gian);
+};

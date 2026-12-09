@@ -1,32 +1,136 @@
-# Prerequisites
-*.d
-
-# Compiled Object files
-*.slo
-*.lo
+# Build directories
+build/
+build-*/
+cmake-build-debug/
+cmake-build-release/
+build-coverage/
+build-tidy/
+build-benchmark/
+out/
+# CMake generated
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+# Compiled binaries
+*.a
 *.o
 *.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Compiled Dynamic libraries
 *.so
 *.dylib
 *.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
 *.exe
-*.out
-*.app
+*.class
+*.pdb
+*.dSYM/
+bin/
+# Editor
+.idea/
+.vscode/
+.vs/
+*.swp
+*.swo
+*~
+# macOS
+.DS_Store
+*.dmg
+# Test artifacts
+scripts/test/.tmp/
+scripts/test/.tmp_*
+scripts/test/.tmp.*/
+scripts/test/.perf_batch/
+*.actual
+dist/
+*.vsix
+
+# Báo cáo, dữ liệu benchmark, profiling và ảnh chụp nguồn sinh ra
+/report/
+/reports/
+/benchmark/reports/
+
+# Logs, temporary files and coverage/profiling outputs
+*.log
+*.tmp
+*.bak
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+
+# Local/generated packaging artifacts
+.tmp/
+/.tmp_*
+/.tmp-*
+/.tools/
+_CPack_Packages/
+vdk-*.tar.gz
+vdk-*.zip
+
+# V++ workspace/package cache
+.vpp/
+.vpp-native-cache/
+.ci-prefix/
+.ci-smoke/
+
+# Python tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.venv/
+.venv-quantum/
+venv/
+
+# Generated dependency/cache directories
+node_modules/
+.cache/
+*.md
+!docs/chuan-ngu-phap-tieng-viet.md
+!docs/concurrency-workers.md
+!docs/ci-integration-performance.md
+!docs/ci-stall-investigation-2026-11-12.md
+!docs/native-aot-direct-link.md
+!docs/thư-viện-vpp/lượng tử/*.md
+!plans/release-1.0-execution-checklist.md
+!plans/improvement-plan-2026-10-31.md
+!benchmark/BASELINE.md
+!benchmark/NATIVE.md
+!benchmark/UNICODE_JSON_AB.md
+!benchmark/languages/BULK_BENCHMARK.md
+!benchmark/languages/README.md
+!benchmark/languages/results-2026-11-16.md
+!docs/system-ffi-migration-plan.md
+!docs/native-boundary-audit.md
+!docs/vm-asm.md
+!docs/tls-vpp.md
+!docs/stdio-vpp.md
+!docs/native-code-generator-implementation.md
+!docs/compiler-self-hosting-status.md
+!docs/native-linker-selfhosting.md
+!docs/native-freestanding-macos.md
+!docs/native-dynamic-vpp-runtime.md
+!docs/native-freestanding-linux.md
+!docs/kien-truc-oop-thu-vien-va-bien-dich.md
+!examples/do-hoa/README.md
+
+# Nguồn thử tạm và chẩn đoán cục bộ
+/__kiem_tra_noi_tai_*.vi
+/gói/máy ảo/__aot_probe_*.vi
+/gói/máy ảo/__tham_do_aot.vi
+/gói/máy ảo/_codex_diag_*.vi
+
+# Document provenance of the native bootstrap seed.
+!/bootstrap/README.md
+
+# Pinned Windows V++/ASM bootstrap executable.
+!/bootstrap/windows-x86_64/vpp-i32.exe
+
+*.Graphify*

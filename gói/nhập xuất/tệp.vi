@@ -1,0 +1,275 @@
+// Module: nhập xuất.tệp
+// Mục đích: đọc/ghi tệp ở tầng gói.
+// Đa nền tảng: bộ đệm V++ trên primitive tệp thô của hệ điều hành.
+// Đường dẫn phải là UTF-8 hợp lệ tại VM primitive boundary.
+
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.lõi.bảng mã.bảng mã unicode tám bit mã hóa;
+
+nhập gói.nhập xuất.bộ đệm tệp.*;
+
+// Opaque VM file tokens keep handles private and close them on VM teardown.
+// V++ chooses lock paths, retry policy and the scope of cache transactions.
+// Closing the token releases the OS lock, including after process failure.
+hàm công khai thử khóa tệp(đường) {
+    mã = máy tệp mở(tệp chuẩn hóa đường dẫn(đường), 2);
+    nếu (mã == rỗng) { trả về 0; };
+    thử {
+        khi (máy tệp khóa(mã) != 0) {
+            nếu (máy tệp lỗi(0) != máy tệp lỗi(1)) {
+                máy tệp đóng(mã);
+                trả về 0;
+            };
+        };
+        trả về mã;
+    } bắt lỗi(e) {
+        máy tệp đóng(mã);
+        ném e;
+    };
+};
+
+hàm công khai mở khóa tệp(mã) {
+    nếu (mã != 0) { máy tệp đóng(mã); };
+    trả về 0;
+};
+
+// Lớp sở hữu toàn bộ thuật toán của mô-đun; các hàm bên dưới chỉ giữ API cũ.
+lớp công khai Hệ Tệp {
+    hàm công khai khởi tạo() {};
+
+    // Giá trị lỗi có cấu trúc: bắt lỗi(e) có thể đọc mã, đường dẫn, errno.
+    // VM nhận diện theo giao thức dữ liệu, không đoán từ thông báo hay tên hàm.
+    hàm tệp lỗi hệ thống(đường, thao tác, mã, giải đoạn, thông báo, mã lỗi) {
+        trả về {
+            "loại": "lỗi hệ thống tệp",
+            "mã": mã,
+            "thao tác": thao tác,
+            "giai đoạn": giải đoạn,
+            "đường dẫn": đường,
+            "errno": mã lỗi,
+            "thông báo": thông báo
+        };
+    };
+
+    hàm công khai tệp chuẩn hóa đường dẫn(đường dẫn) {
+        đường = thành chuỗi(đường dẫn);
+        các byte = bảng mã unicode tám bit mã hóa(đường);
+        lặp(i = 0; i < máy ảo lấy độ dài(các byte); i++) {
+            nếu (các byte[i] == 0) { ném "đường dẫn không được chứa byte NUL"; };
+        };
+        trả về đường;
+    };
+
+    // Dùng chung bộ đệm V++ với Luồng Tệp; lỗi giữ mã và đường dẫn có cấu trúc.
+    hàm công khai tệp đọc các byte posix(đường, thao tác) {
+        tệp = Bộ Đệm Tệp(đường, "đọc", 4096, thao tác);
+        kết quả = [];
+        thử {
+            khi (đúng) {
+                khối = tệp.đọc các byte(4096);
+                nếu (máy ảo lấy độ dài(khối) == 0) { thoát; };
+                lặp(i = 0; i < máy ảo lấy độ dài(khối); i++) { máy ảo thêm cuối danh sách(kết quả, khối[i]); };
+            };
+        } bắt lỗi(e) {
+            thử { tệp.đóng(); } bắt lỗi(lỗi đóng) {};
+            ném e;
+        };
+        tệp.đóng();
+        trả về kết quả;
+    };
+
+    hàm công khai tệp ghi các byte posix(đường, các byte, nối, thao tác) {
+        chế độ = "ghi";
+        nếu (nối) { chế độ = "nối"; };
+        tệp = Bộ Đệm Tệp(đường, chế độ, 4096, thao tác);
+        thử {
+            tệp.ghi các byte(các byte);
+        } bắt lỗi(e) {
+            thử { tệp.đóng(); } bắt lỗi(lỗi đóng) {};
+            ném e;
+        };
+        tệp.đóng();
+        trả về 1;
+    };
+
+    hàm công khai tệp yêu cầu các byte(các byte) {
+        nếu (loại của(các byte) != "danh sách") {
+            ném "ghi bytes tệp: cần danh sách bytes";
+        };
+        lặp(i = 0; i < máy ảo lấy độ dài(các byte); i++) {
+            nếu (loại của(các byte[i]) != "số nguyên") {
+                ném "ghi bytes tệp: mỗi byte phải là số nguyên";
+            };
+            nếu (các byte[i] < 0 || các byte[i] > 255) {
+                ném "ghi bytes tệp: byte phải trong 0..255";
+            };
+        };
+        trả về các byte;
+    };
+
+    // Ghi chú hàm: đọc tệp.
+    hàm công khai đọc tệp(đường dẫn) {
+        đường = mình.tệp chuẩn hóa đường dẫn(đường dẫn);
+        trả về chuỗi từ byte máy ảo(mình.tệp đọc các byte posix(đường, "đọc tệp"));
+    };
+
+    // Ghi nguyên nội dung chuỗi runtime, không giải mã lại escape (kể cả JSON).
+    hàm công khai ghi tệp(đường dẫn, nội dung) {
+        đường = mình.tệp chuẩn hóa đường dẫn(đường dẫn);
+        văn bản = thành chuỗi(nội dung);
+        tệp = Bộ Đệm Tệp(đường, "ghi", 4096, "ghi tệp");
+        thử { tệp.ghi(văn bản); } bắt lỗi(e) {
+            thử { tệp.đóng(); } bắt lỗi(lỗi đóng) {};
+            ném e;
+        };
+        tệp.đóng();
+        trả về 1;
+    };
+
+    // Ghi nối tiếp nội dung vào cuối tệp. Append là primitive file I/O; thư viện
+    // cấp cao như nhật ký chỉ chịu trách nhiệm dựng nội dung cần ghi.
+    hàm công khai ghi nối tệp(đường dẫn, nội dung) {
+        đường = mình.tệp chuẩn hóa đường dẫn(đường dẫn);
+        văn bản = thành chuỗi(nội dung);
+        tệp = Bộ Đệm Tệp(đường, "nối", 4096, "ghi nối tệp");
+        thử { tệp.ghi(văn bản); } bắt lỗi(e) {
+            thử { tệp.đóng(); } bắt lỗi(lỗi đóng) {};
+            ném e;
+        };
+        tệp.đóng();
+        trả về 1;
+    };
+
+    // Đọc/ghi dữ liệu nhị phân dưới dạng danh sách số nguyên 0..255. Đây là
+    // primitive file I/O để các codec/archive triển khai format bằng V++ mà không
+    // phải đẩy thuật toán định dạng xuống C++.
+    hàm công khai đọc các byte tệp(đường dẫn) {
+        đường = mình.tệp chuẩn hóa đường dẫn(đường dẫn);
+        trả về mình.tệp đọc các byte posix(đường, "đọc bytes tệp");
+    };
+
+    hàm công khai ghi các byte tệp(đường dẫn, các byte) {
+        đường = mình.tệp chuẩn hóa đường dẫn(đường dẫn);
+        dữ liệu = mình.tệp yêu cầu các byte(các byte);
+        trả về mình.tệp ghi các byte posix(đường, dữ liệu, sai, "ghi bytes tệp");
+    };
+
+    // Đếm dòng vật lý; tệp rỗng có 0 dòng.
+    hàm công khai đếm dòng tệp(đường dẫn) {
+        nội dung = mình.đọc tệp(đường dẫn);
+        n = máy ảo lấy độ dài(nội dung);
+        nếu (n == 0) {
+            trả về 0;
+        };
+
+        số dòng = 0;
+        lặp(i = 0; i < n; i++) {
+            nếu (nội dung[i] == "\n") {
+                số dòng = số dòng + 1;
+            };
+        };
+
+        // std::getline không tạo thêm một dòng rỗng sau dấu xuống dòng cuối tệp.
+        nếu (nội dung[n - 1] != "\n") {
+            số dòng = số dòng + 1;
+        };
+        trả về số dòng;
+    };
+
+    // Đếm từ phân tách bởi ASCII whitespace.
+    hàm công khai đếm từ tệp(đường dẫn) {
+        nội dung = mình.đọc tệp(đường dẫn);
+        số từ = 0;
+        trong từ = sai;
+        lặp(i = 0; i < máy ảo lấy độ dài(nội dung); i++) {
+            c = nội dung[i];
+            trắng = c == " " || c == "\t" || c == "\n" || c == "\r";
+            nếu (trắng) {
+                trong từ = sai;
+            } hoặc {
+                nếu (!trong từ) {
+                    số từ = số từ + 1;
+                    trong từ = đúng;
+                };
+            };
+        };
+        trả về số từ;
+    };
+};
+
+
+hàm công khai tệp chuẩn hóa đường dẫn(đường dẫn) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.tệp chuẩn hóa đường dẫn(đường dẫn);
+};
+
+hàm công khai tệp đọc các byte posix(đường, thao tác) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.tệp đọc các byte posix(đường, thao tác);
+};
+
+hàm công khai tệp ghi các byte posix(đường, các byte, nối, thao tác) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.tệp ghi các byte posix(đường, các byte, nối, thao tác);
+};
+
+hàm công khai tệp yêu cầu các byte(các byte) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.tệp yêu cầu các byte(các byte);
+};
+
+hàm công khai đọc tệp(đường dẫn) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.đọc tệp(đường dẫn);
+};
+
+// OS chỉ cung cấp phép thao tác nguyên tử. V++ chịu trách nhiệm quyết định
+// lúc nào được ghi, sao chép, tạo liên kết hoặc công bố một sản phẩm biên dịch.
+hàm công khai đổi tên tệp(nguồn, đích) {
+    kết quả = máy tệp đổi tên(tệp chuẩn hóa đường dẫn(nguồn), tệp chuẩn hóa đường dẫn(đích));
+    nếu (kết quả != 0) { ném "đổi tên tệp: errno=" + máy tệp lỗi(0); };
+    trả về 1;
+};
+
+hàm công khai sao chép tệp(nguồn, đích) {
+    kết quả = máy tệp sao chép(tệp chuẩn hóa đường dẫn(nguồn), tệp chuẩn hóa đường dẫn(đích));
+    nếu (kết quả != 0) { ném "sao chép tệp: errno=" + máy tệp lỗi(0); };
+    trả về 1;
+};
+
+// Returns false if another writer has already published this immutable key.
+// The caller may then reuse the published object after validating it.
+hàm công khai thử liên kết cứng(nguồn, đích) {
+    trả về máy tệp liên kết cứng(tệp chuẩn hóa đường dẫn(nguồn), tệp chuẩn hóa đường dẫn(đích)) == 0;
+};
+
+hàm công khai ghi tệp(đường dẫn, nội dung) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.ghi tệp(đường dẫn, nội dung);
+};
+
+hàm công khai ghi nối tệp(đường dẫn, nội dung) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.ghi nối tệp(đường dẫn, nội dung);
+};
+
+hàm công khai đọc các byte tệp(đường dẫn) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.đọc các byte tệp(đường dẫn);
+};
+
+hàm công khai ghi các byte tệp(đường dẫn, các byte) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.ghi các byte tệp(đường dẫn, các byte);
+};
+
+hàm công khai đếm dòng tệp(đường dẫn) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.đếm dòng tệp(đường dẫn);
+};
+
+hàm công khai đếm từ tệp(đường dẫn) {
+    bộ chuyển tiếp = Hệ Tệp();
+    trả về bộ chuyển tiếp.đếm từ tệp(đường dẫn);
+};

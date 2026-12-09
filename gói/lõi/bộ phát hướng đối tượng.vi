@@ -1,0 +1,138 @@
+nhập gói.hằng.lỗi lõi.*;
+// Hai đối tượng có trạng thái cho event emitter và service registry.
+// Dùng lại implementation hàm để giữ tương thích với chương trình cũ.
+nhập gói.lõi.giao diện tài nguyên.*;
+nhập gói.lõi.sự kiện.*;
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+nhập gói.bộ sưu tập.từ điển.đặt từ điển;
+nhập gói.lõi.chuyển kiểu.loại của;
+
+lớp công khai Bộ Phát Sự Kiện triển khai Đóng Được {
+    hàm công khai khởi tạo(mức trần = 1024, chính sách lỗi = "ném đầu") {
+        mình.bộ = bộ phát sự kiện(mức trần, chính sách lỗi);
+        mình.đã đóng = sai;
+    };
+
+    hàm riêng tư yêu cầu mở() {
+        nếu (mình.đã đóng) { ném LỖI_LISTENER_STATE; };
+    };
+
+    hàm công khai đăng ký(bộ lắng nghe, một lần = sai) {
+        mình.yêu cầu mở();
+        trả về đăng ký sự kiện(mình.bộ, bộ lắng nghe, một lần);
+    };
+
+    hàm công khai hủy(đăng ký) {
+        mình.yêu cầu mở();
+        // Chỉ cho phép hủy đăng ký thuộc bộ phát hiện tại.
+        danh sách = lấy từ điển(mình.bộ, "đăng ký", []);
+        tìm thấy = sai;
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách); i++) {
+            nếu (danh sách[i] == đăng ký) { tìm thấy = đúng; };
+        };
+        nếu (!tìm thấy) { ném LỖI_LISTENER_STATE; };
+        trả về hủy đăng ký(đăng ký);
+    };
+
+    hàm công khai phát(sự kiện) {
+        mình.yêu cầu mở();
+        trả về phát sự kiện(mình.bộ, sự kiện);
+    };
+
+    hàm công khai số người nghe() {
+        nếu (mình.đã đóng) { trả về 0; };
+        trả về số bộ lắng nghe(mình.bộ);
+    };
+
+    hàm công khai đang mở() { trả về !mình.đã đóng; };
+
+    hàm công khai đóng() {
+        nếu (mình.đã đóng) { trả về sai; };
+        mình.đã đóng = đúng;
+        danh sách = lấy từ điển(mình.bộ, "đăng ký", []);
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách); i++) {
+            hủy đăng ký(danh sách[i]);
+        };
+        trả về đúng;
+    };
+};
+
+lớp công khai Bộ Nạp Dịch Vụ {
+    hàm công khai khởi tạo(mức trần = 1024) {
+        nếu (loại của(mức trần) != "số nguyên" || mức trần <= 0) {
+            ném LỖI_SERVICE_CONFIGURATION;
+        };
+        mình.mức trần = mức trần;
+        mình.nhà cung cấp = [];
+    };
+
+    hàm công khai đăng ký(nhà cung cấp) {
+        mình.kiểm tra nhà cung cấp(nhà cung cấp);
+        nếu (máy ảo lấy độ dài(mình.nhà cung cấp) >= mình.mức trần) { ném LỖI_SERVICE_CONFIGURATION; };
+        danh sách = mình.nhà cung cấp;
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách); i++) {
+            hiện tại = danh sách[i];
+            nếu (lấy từ điển(hiện tại, "interface_id", "") == lấy từ điển(nhà cung cấp, "interface_id", "") &&
+                lấy từ điển(hiện tại, "implementation_id", "") == lấy từ điển(nhà cung cấp, "implementation_id", "") &&
+                lấy từ điển(hiện tại, "module_id", "") == lấy từ điển(nhà cung cấp, "module_id", "")) {
+                ném LỖI_SERVICE_CONFIGURATION;
+            };
+        };
+        máy ảo thêm cuối danh sách(danh sách, nhà cung cấp);
+        trả về mình;
+    };
+
+    hàm công khai tìm(mã định danh giao diện) {
+        nếu (loại của(mã định danh giao diện) != "chuỗi" || máy ảo lấy độ dài(mã định danh giao diện) == 0) {
+            ném LỖI_SERVICE_CONFIGURATION;
+        };
+        kết quả = [];
+        danh sách = mình.nhà cung cấp;
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách); i++) {
+            nhà cung cấp = danh sách[i];
+            nếu (lấy từ điển(nhà cung cấp, "interface_id", "") == mã định danh giao diện) { máy ảo thêm cuối danh sách(kết quả, nhà cung cấp); };
+        };
+        nếu (máy ảo lấy độ dài(kết quả) == 0) { ném LỖI_SERVICE_NOT_FOUND; };
+        trả về kết quả;
+    };
+
+    hàm công khai tải(nhà cung cấp) {
+        mình.yêu cầu đã đăng ký(nhà cung cấp);
+        nếu (lấy từ điển(nhà cung cấp, "lifecycle", "mỗi lần") == "đơn thể" &&
+            lấy từ điển(nhà cung cấp, "đã tạo", 0) == 1) {
+            trả về lấy từ điển(nhà cung cấp, "instance", rỗng);
+        };
+        thể hiện = mình.tạo thể hiện(nhà cung cấp);
+        nếu (lấy từ điển(nhà cung cấp, "lifecycle", "mỗi lần") == "đơn thể") {
+            đặt từ điển(nhà cung cấp, "instance", thể hiện);
+            đặt từ điển(nhà cung cấp, "đã tạo", 1);
+        };
+        trả về thể hiện;
+    };
+
+    hàm riêng tư kiểm tra nhà cung cấp(nhà cung cấp) {
+        nếu (loại của(nhà cung cấp) != "từ điển" || lấy từ điển(nhà cung cấp, "__vpp_service_provider__", 0) != 1) {
+            ném LỖI_SERVICE_CONFIGURATION;
+        };
+    };
+
+    hàm riêng tư yêu cầu đã đăng ký(nhà cung cấp) {
+        mình.kiểm tra nhà cung cấp(nhà cung cấp);
+        danh sách = mình.nhà cung cấp;
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách); i++) {
+            nếu (danh sách[i] == nhà cung cấp) { trả về đúng; };
+        };
+        ném LỖI_SERVICE_NOT_FOUND;
+    };
+
+    hàm riêng tư tạo thể hiện(nhà cung cấp) {
+        bộ tạo = lấy từ điển(nhà cung cấp, "factory", rỗng);
+        thử { thể hiện = bộ tạo(); } bắt lỗi(e) { ném LỖI_SERVICE_CONFIGURATION; };
+        validator = lấy từ điển(nhà cung cấp, "validator", rỗng);
+        nếu (validator != rỗng) {
+            thử { hợp lệ = validator(thể hiện); } bắt lỗi(e) { ném LỖI_SERVICE_CONFIGURATION; };
+            nếu (!hợp lệ) { ném LỖI_SERVICE_CONFIGURATION; };
+        };
+        trả về thể hiện;
+    };
+};

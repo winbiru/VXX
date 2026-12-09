@@ -1,0 +1,5 @@
+https://example.test/health
+{"dịch vụ":"V++","trạng thái":"sẵn sàng"}
+{"data":{"id":"req-42"},"success":true,"message":"ok"}
+GET|/users?page=2
+POST|/users|{}

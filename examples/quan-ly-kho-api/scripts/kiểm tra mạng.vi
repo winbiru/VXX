@@ -1,0 +1,117 @@
+nhập gói.chuẩn.chính.*;
+
+hàm yêu cầu(điều kiện, nhãn) {
+    nếu (!điều kiện) {
+        ném "verify-http thất bại: " + nhãn;
+    };
+    trả về đúng;
+};
+
+hàm nối địa chỉ kiểm thử(gốc, đường dẫn) {
+    trả về gốc + đường dẫn;
+};
+
+hàm lấy dữ liệu JSON(gốc, đường dẫn) {
+    trả về json phân tích(mạng lấy(nối địa chỉ kiểm thử(gốc, đường dẫn)));
+};
+
+hàm gửi dữ liệu JSON(gốc, đường dẫn, dữ liệu) {
+    trả về json phân tích(mạng gửi(nối địa chỉ kiểm thử(gốc, đường dẫn), json tạo(dữ liệu)));
+};
+
+hàm cập nhật dữ liệu JSON(gốc, đường dẫn, dữ liệu) {
+    trả về json phân tích(mạng cập nhật(nối địa chỉ kiểm thử(gốc, đường dẫn), json tạo(dữ liệu)));
+};
+
+hàm chờ máy chủ(gốc) {
+    lặp(i = 0; i < 50; i++) {
+        thử {
+            health = lấy dữ liệu JSON(gốc, "/health");
+            nếu (lấy từ điển(health, "trangThai", "") == "UP") {
+                trả về đúng;
+            };
+        } bắt lỗi (e) {
+        };
+        ngủ mili giây(100);
+    };
+    ném "verify-http thất bại: máy chủ không sẵn sàng";
+};
+
+hàm chính() {
+    cổng = đọc biến môi trường("VPP_WAREHOUSE_PORT", "18932");
+    gốc = "http://127.0.0.1:" + cổng;
+    chờ máy chủ(gốc);
+
+    features = lấy từ điển(lấy dữ liệu JSON(gốc, "/features"), "duLieu", {});
+    yêu cầu(lấy từ điển(features, "http_server_routing", sai), "feature gate");
+
+    sản phẩm = lấy từ điển(
+        gửi dữ liệu JSON(gốc, "/san-pham", {
+            "id": "SP-VERIFY",
+            "ten": "Cà phê \"Đậm\" ☕",
+            "gia": 180000,
+            "tonKho": 10
+        }),
+        "duLieu",
+        {}
+    );
+    yêu cầu(lấy từ điển(sản phẩm, "id", "") == "SP-VERIFY", "tạo sản phẩm");
+    yêu cầu(lấy từ điển(sản phẩm, "ten", "") == "Cà phê \"Đậm\" ☕", "Unicode JSON");
+
+    chi tiết = lấy từ điển(
+        gửi dữ liệu JSON(gốc, "/san-pham/chi-tiet", {"id": "SP-VERIFY"}),
+        "duLieu",
+        {}
+    );
+    yêu cầu(lấy từ điển(chi tiết, "ten", "") == "Cà phê \"Đậm\" ☕", "đọc chi tiết");
+
+    tìm kiếm = lấy từ điển(
+        gửi dữ liệu JSON(gốc, "/san-pham/tim-kiem", {
+            "tuKhoa": "Đậm",
+            "trang": 1,
+            "kichThuoc": 10
+        }),
+        "duLieu",
+        {}
+    );
+    yêu cầu(lấy từ điển(tìm kiếm, "tong", 0) >= 1, "tìm kiếm");
+
+    cập nhật = lấy từ điển(
+        cập nhật dữ liệu JSON(gốc, "/san-pham", {
+            "id": "SP-VERIFY",
+            "ten": "Cà phê kiểm thử",
+            "gia": 190000,
+            "tonKho": 12
+        }),
+        "duLieu",
+        {}
+    );
+    yêu cầu(lấy từ điển(cập nhật, "gia", 0) == 190000, "cập nhật sản phẩm");
+    yêu cầu(lấy từ điển(cập nhật, "tonKho", 0) == 12, "cập nhật tồn kho");
+
+    đơn = lấy từ điển(
+        gửi dữ liệu JSON(gốc, "/don-hang", {
+            "khachHang": "Kiểm thử V++",
+            "sanPham": [
+                {"maSanPham": "SP-VERIFY", "soLuong": 2}
+            ]
+        }),
+        "duLieu",
+        {}
+    );
+    mã đơn = lấy từ điển(đơn, "id", "");
+    yêu cầu(mã đơn != "", "tạo đơn hàng");
+    yêu cầu(lấy từ điển(đơn, "tongTien", 0) == 380000, "tính tổng tiền");
+
+    đã hủy = lấy từ điển(
+        gửi dữ liệu JSON(gốc, "/don-hang/huy", {"id": mã đơn}),
+        "duLieu",
+        {}
+    );
+    yêu cầu(lấy từ điển(đã hủy, "trangThai", "") == "DA_HUY", "hủy đơn hàng");
+
+    báo cáo = lấy từ điển(lấy dữ liệu JSON(gốc, "/bao-cao"), "duLieu", {});
+    yêu cầu(lấy từ điển(báo cáo, "soDonHang", 0) >= 1, "báo cáo");
+
+    in "PASS: V++ .vi HTTP release verification";
+};

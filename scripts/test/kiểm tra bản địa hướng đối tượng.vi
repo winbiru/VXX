@@ -1,0 +1,37 @@
+nhập gói.biên dịch.bộ sinh mã bản địa.*;
+nhập gói.biên dịch.mã máy.*;
+nhập gói.biên dịch.mã máy nền.*;
+nhập gói.biên dịch.đối tượng.*;
+nhập gói.kiểm thử.chính.*;
+
+hàm so sánh byte hướng đối tượng(a, b) {
+    khẳng định bằng(độ dài(a), độ dài(b));
+    lặp(i = 0; i < độ dài(a); i++) { khẳng định bằng(a[i], b[i]); };
+};
+
+hàm chính() {
+    linux = Bộ Sinh Mã Máy("x86_64-linux-gnu");
+    mac = Bộ Sinh Mã Máy("aarch64-apple-darwin");
+    win = Bộ Sinh Mã Máy("x86_64-pc-windows-msvc");
+    khẳng định bằng(linux.bộ ba(), "x86_64-unknown-linux-gnu");
+    khẳng định bằng(mac.bộ ba(), "aarch64-apple-darwin");
+    khẳng định bằng(win.bộ ba(), "x86_64-pc-windows-msvc");
+    mã = linux.lá("hằng", 42);
+    so sánh byte hướng đối tượng(mã, biên dịch mã máy lá("x86_64", "hằng", 42));
+    so sánh byte hướng đối tượng(linux.đối tượng(mã, "answer"), biên dịch đối tượng("x86_64", "linux", "gnu", mã, "answer", []));
+    mã_mac = mac.lá("hằng", -7);
+    so sánh byte hướng đối tượng(mac.đối tượng(mã_mac, "answer"), biên dịch đối tượng("aarch64", "macos", "darwin", mã_mac, "answer", []));
+    mã_win = win.lá("cộng");
+    so sánh byte hướng đối tượng(win.đối tượng(mã_win, "add"), biên dịch đối tượng("x86_64", "windows", "msvc", mã_win, "add", []));
+    hàm_ir = {"parameterCount": 0, "slotCount": 0, "maxStackDepth": 1,
+        "instructions": [biên dịch mã máy lệnh("PushConstant", 42),
+            biên dịch mã máy lệnh("Return", 0, 0, 1), biên dịch mã máy lệnh("Trap")]};
+    phát = linux.hàm máy(hàm_ir);
+    trực_tiếp = biên dịch mã máy hàm("x86_64", hàm_ir);
+    so sánh byte hướng đối tượng(phát["bytes"], trực_tiếp["bytes"]);
+    khẳng định bằng(độ dài(phát["relocations"]), 0);
+    hành_động = hàm() { linux.đối tượng(mã, "ký hiệu sai"); };
+    khẳng định ném lỗi(hành_động);
+    so sánh byte hướng đối tượng(linux.lá("hằng", 42), mã);
+    in "native OOP ELF/Mach-O/COFF: đạt";
+};

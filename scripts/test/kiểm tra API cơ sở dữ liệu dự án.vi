@@ -1,0 +1,51 @@
+nhập scripts.test.fixtures.dự án giao diện lập trình.cơ sở dữ liệu.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.bộ điều khiển.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.kho dữ liệu.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.bộ ánh xạ.*;
+nhập scripts.test.fixtures.dự án giao diện lập trình.dịch vụ.*;
+nhập gói.ứng dụng.cầu nối.giao diện lập trình.*;
+
+lớp công khai Kiểm Thử Cơ Sở Dữ Liệu Dự Án {
+    // Nhận controller đã ghép đủ dependency để test không tự tạo tầng nghiệp vụ.
+    hàm khởi tạo(controller) {
+        mình.controller = controller;
+    };
+
+    // Chạy toàn bộ CRUD/search qua một controller instance xuyên suốt vòng đời test.
+    hàm công khai chạy tất cả() {
+        controller = mình.controller;
+        dbSession = "OPEN";
+
+        connectRes = kết nối cơ sở dữ liệu thử nghiệm("");
+        in ứng dụng json cơ sở dữ liệu khởi động(connectRes);
+
+        controller.lấy người dùng(dbSession, "Bearer demo-token", "db-req-001");
+        controller.tìm người dùng(dbSession, "Bearer demo-token", "an", "db-req-001a");
+        controller.tạo người dùng(dbSession, "Bearer demo-token", "{\"name\":\"An\"}", "db-req-002");
+        controller.cập nhật người dùng(dbSession, "Bearer demo-token", "12", "{\"name\":\"An Nguyen\"}", "db-req-003");
+        controller.tìm người dùng(dbSession, "Bearer demo-token", "nguyen", "db-req-003a");
+        controller.xóa người dùng(dbSession, "Bearer demo-token", "12", "db-req-004");
+        controller.tìm người dùng(dbSession, "Bearer demo-token", "nguyen", "db-req-004a");
+        controller.xóa người dùng(dbSession, "Bearer demo-token", "404", "db-req-005");
+
+        disconnectRes = ngắt kết nối cơ sở dữ liệu thử nghiệm();
+        in ứng dụng json cơ sở dữ liệu tắt(disconnectRes);
+        dbSession = "CLOSED";
+
+        // verify API behavior when DB is disconnected
+        controller.lấy người dùng(dbSession, "Bearer demo-token", "db-req-006");
+
+        trả về 0;
+    };
+};
+
+hàm chính() {
+    // Composition root của fixture: tạo đối tượng graph một lần rồi inject từ ngoài vào.
+    repository = Kho Người Dùng();
+    mapper = Bộ Ánh Xạ Người Dùng();
+    service = Dịch Vụ Người Dùng(repository, mapper);
+    responseEntity = Bộ Phản Hồi();
+    controller = Bộ Điều Khiển Quản Trị(service, responseEntity);
+    test = Kiểm Thử Cơ Sở Dữ Liệu Dự Án(controller);
+    test.chạy tất cả();
+};

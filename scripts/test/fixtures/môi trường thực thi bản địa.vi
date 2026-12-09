@@ -1,0 +1,142 @@
+hàm chính() {
+    nếu (máy đọc byte(-1) != -1) { trả về 1; };
+    nếu (máy đọc byte(269489152) != -1) { trả về 2; };
+    nếu (máy đọc số nguyên ba mươi hai bit(269489149) != -1) { trả về 3; };
+    nếu (máy ghi số nguyên ba mươi hai bit(269489148, -2147483648) != 0) { trả về 4; };
+    nếu (máy đọc số nguyên ba mươi hai bit(269489148) != -2147483648) { trả về 5; };
+    nếu (máy gắn địa chỉ(3, 4096) != -1) { trả về 6; };
+    nếu (máy gắn địa chỉ(4000, -1) != -1) { trả về 7; };
+    nếu (máy gắn địa chỉ(4000, 4096) != 0) { trả về 8; };
+    nếu (máy đọc số nguyên ba mươi hai bit(4004) == 0) { trả về 9; }; // Actual pointer is above 4 GiB on this host.
+
+    biến các byte = byte mới();
+    nếu (các byte <= 0) { trả về 10; };
+    nếu (byte thêm(các byte, 255) != 0) { trả về 11; };
+    nếu (byte đẩy số nguyên ba mươi hai bit(các byte, -2147483648) != 0) { trả về 12; };
+    nếu (byte đọc số nguyên ba mươi hai bit(các byte, 1) != -2147483648) { trả về 13; };
+    nếu (byte lấy(các byte, 4) != 128) { trả về 14; };
+    biến part = byte cắt(các byte, 1, 4);
+    nếu (part <= 0) { trả về 15; };
+    nếu (byte tìm(các byte, part) != 1) { trả về 16; };
+    byte làm rỗng(các byte);
+    nếu (byte đọc số nguyên ba mươi hai bit(part, 0) != -2147483648) { trả về 17; };
+    // Sao chép i32 lệch hàng, byte dư, đoạn rỗng và biên không hợp lệ.
+    byte thêm(part, 255);
+    byte thêm(các byte, 90);
+    nếu (byte nối(các byte, part) != 0 || byte dài(các byte) != 6) { trả về 53; };
+    nếu (byte lấy(các byte, 0) != 90 || byte đọc số nguyên ba mươi hai bit(các byte, 1) != -2147483648 || byte lấy(các byte, 5) != 255) { trả về 54; };
+    biến đoạn rỗng = byte cắt(các byte, 6, 0);
+    nếu (đoạn rỗng <= 0 || byte dài(đoạn rỗng) != 0) { trả về 55; };
+    nếu (byte nối(các byte, đoạn rỗng) != 0 || byte dài(các byte) != 6 || byte cắt(các byte, 5, 2) != -1) { trả về 56; };
+    byte hủy(đoạn rỗng);
+    byte làm rỗng(các byte);
+    byte thêm(các byte, 90);
+    lặp (i = 0; i < 21; i++) {
+        nếu (byte nối(các byte, các byte) != 0) { trả về 18; };
+    };
+    nếu (byte dài(các byte) != 2097152) { trả về 19; };
+    nếu (byte thêm(các byte, 1) != -1) { trả về 20; };
+    nếu (byte đẩy số nguyên ba mươi hai bit(các byte, 0) != -1) { trả về 21; };
+    nếu (byte lấy(các byte, 2097151) != 90) { trả về 22; };
+
+    biến handles = byte mới();
+    biến count = 0;
+    // FIFO visits every slot, including the former ELF metadata overlap.
+    máy ghi số nguyên ba mươi hai bit(67200000, 123456789);
+    lặp (j = 0; j < 64; j++) {
+        biến h = byte mới();
+        nếu (h < 0) { thoát; };
+        nếu ((h & 127) == 32) {
+            byte thêm(h, 65);
+            lặp (i = 0; i < 17; i++) { nếu (byte nối(h, h) != 0) { trả về 70; }; };
+            nếu (máy đọc số nguyên ba mươi hai bit(67200000) != 123456789) { trả về 71; };
+        };
+        byte đẩy số nguyên ba mươi hai bit(handles, h);
+        count = count + 1;
+    };
+    nếu (count != 61) { trả về 23; };
+    lặp (k = 0; k < count; k++) {
+        nếu (byte hủy(byte đọc số nguyên ba mươi hai bit(handles, k * 4)) != 0) { trả về 24; };
+    };
+    byte hủy(part);
+    biến replacement = byte mới();
+    nếu (replacement <= 0 || replacement == part) { trả về 25; };
+    nếu (byte dài(part) != -1) { trả về 26; };
+    nếu ((replacement & 127) != (byte đọc số nguyên ba mươi hai bit(handles, 0) & 127)) { trả về 57; };
+    byte hủy(replacement);
+
+    byte làm rỗng(các byte);
+    byte thêm(các byte, 0); byte thêm(các byte, 255); byte thêm(các byte, 10); byte thêm(các byte, 52);
+    biến path = "runtime-owned.bin";
+    biến file = tệp mở ghi(path);
+    nếu (file <= 0) { trả về 27; };
+    nếu (tệp ghi khối(file, các byte) != 4) { trả về 28; };
+    nếu (tệp đóng(file) != 0) { trả về 29; };
+    nếu (tệp đóng(file) != -1) { trả về 30; };
+    nếu (byte dài(file) != -1) { trả về 31; };
+    byte làm rỗng(handles);
+    lặp (f = 0; f < 64; f++) {
+        biến opened = tệp mở đọc(path);
+        nếu (opened <= 0) { trả về 32; };
+        byte đẩy số nguyên ba mươi hai bit(handles, opened);
+    };
+    nếu (tệp mở ghi(path) != -1) { trả về 33; }; // Full table must not truncate.
+    lặp (close_index = 0; close_index < 64; close_index++) {
+        nếu (tệp đóng(byte đọc số nguyên ba mươi hai bit(handles, close_index * 4)) != 0) { trả về 34; };
+    };
+    biến loaded = byte mới();
+    file = tệp mở đọc(path);
+    nếu (tệp đọc khối(file, loaded) != 4) { trả về 35; };
+    nếu (byte bằng(các byte, loaded) != 1) { trả về 36; };
+    nếu (tệp đọc byte(file) != -1) { trả về 37; };
+    nếu (tệp ghi byte(file, 52) != -1) { trả về 38; };
+    nếu (tệp đóng(file) != 0) { trả về 39; };
+    byte hủy(path); byte hủy(loaded); byte hủy(handles); byte hủy(các byte);
+
+    nếu (đối số đếm() != 3) { trả về 40; };
+    biến empty = đối số lấy(1);
+    biến utf8 = đối số lấy(2);
+    nếu (byte dài(empty) != 0) { trả về 41; };
+    nếu (byte dài(utf8) != 14) { trả về 42; };
+    nếu (đối số lấy(3) != -1) { trả về 43; };
+    nếu (máy đối số byte(1, 0) != -1) { trả về 44; };
+    nếu (máy đối số byte(2, 14) != -1) { trả về 45; };
+    byte hủy(empty); byte hủy(utf8);
+
+    // Exhaust exactly one slot. The last positive i32 generation must be
+    // usable, and retirement must not exhaust the process or revive a token.
+    biến retired_slot = (máy đọc số nguyên ba mươi hai bit(0) & 255) - 1;
+    nếu (retired_slot < 0 || retired_slot >= 64) { trả về 58; };
+    máy ghi số nguyên ba mươi hai bit(20 + retired_slot * 32, 16777214);
+    biến last_handle = byte mới();
+    nếu (last_handle != 2147483520 + retired_slot) { trả về 59; };
+    nếu (byte hủy(last_handle) != 0 || byte hủy(last_handle) != -1) { trả về 60; };
+    lặp (reuse_index = 0; reuse_index < 128; reuse_index++) {
+        biến healthy = byte mới();
+        nếu (healthy <= 0 || (healthy & 127) == retired_slot || byte dài(last_handle) != -1) { trả về 61; };
+        nếu (byte hủy(healthy) != 0) { trả về 62; };
+    };
+
+    // Failed file opens return their slot to the FIFO without consuming its
+    // generation. A saturated file slot does not affect other file slots.
+    biến file_slot = (máy đọc số nguyên ba mươi hai bit(4) & 255) - 65;
+    nếu (file_slot < 0 || file_slot >= 64) { trả về 63; };
+    biến file_generation = 2076 + file_slot * 16;
+    máy ghi số nguyên ba mươi hai bit(file_generation, 16777214);
+    biến missing = "runtime-missing-directory/file.bin";
+    nếu (tệp mở đọc(missing) != -1) { trả về 64; };
+    nếu (máy đọc số nguyên ba mươi hai bit(file_generation) != 16777214) { trả về 65; };
+    byte hủy(missing);
+    biến existing = "runtime-owned.bin";
+    lặp (open_index = 0; open_index < 64; open_index++) {
+        biến opened_again = tệp mở đọc(existing);
+        nếu (opened_again <= 0 || tệp đóng(opened_again) != 0) { trả về 66; };
+        nếu (open_index == 63 && opened_again != 2147483584 + file_slot) { trả về 67; };
+    };
+    biến live_file = tệp mở đọc(existing);
+    nếu (live_file <= 0 || (live_file & 127) == file_slot + 64) { trả về 68; };
+    nếu (tệp đóng(2147483584 + file_slot) != -1 || tệp đóng(live_file) != 0) { trả về 69; };
+    byte hủy(existing);
+    in -2147483648; in (2147483647); in 0;
+    trả về 52;
+};

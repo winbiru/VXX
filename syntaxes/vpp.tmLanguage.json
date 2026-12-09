@@ -1,0 +1,318 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "V++",
+  "scopeName": "source.vietvm",
+  "fileTypes": ["vi", "vvm"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#imports" },
+    { "include": "#foreignDeclarations" },
+    { "include": "#classDefinitions" },
+    { "include": "#interfaceDefinitions" },
+    { "include": "#functionDefinitions" },
+    { "include": "#memberCalls" },
+    { "include": "#controlKeywords" },
+    { "include": "#typeRelationKeywords" },
+    { "include": "#storageKeywords" },
+    { "include": "#receiverKeywords" },
+    { "include": "#constants" },
+    { "include": "#numbers" },
+    { "include": "#builtins" },
+    { "include": "#functionCalls" },
+    { "include": "#operators" },
+    { "include": "#punctuation" },
+    { "include": "#identifiers" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "begin": "/\\*\\*",
+          "end": "\\*/",
+          "name": "comment.block.documentation.vietvm",
+          "patterns": [
+            {
+              "match": "@[\\p{L}_][\\p{L}\\p{N}_-]*",
+              "name": "storage.type.annotation.vietvm"
+            }
+          ]
+        },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.vietvm"
+        },
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.vietvm"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "begin": "\"",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.vietvm" } },
+          "end": "\"",
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.vietvm" } },
+          "name": "string.quoted.double.vietvm",
+          "patterns": [
+            {
+              "match": "\\\\(?:[\\\\\"'nrt0]|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})",
+              "name": "constant.character.escape.vietvm"
+            },
+            {
+              "match": "\\\\.",
+              "name": "invalid.illegal.escape.vietvm"
+            }
+          ]
+        },
+        {
+          "begin": "'",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.vietvm" } },
+          "end": "'",
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.vietvm" } },
+          "name": "string.quoted.single.vietvm",
+          "patterns": [
+            {
+              "match": "\\\\(?:[\\\\\"'nrt0]|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})",
+              "name": "constant.character.escape.vietvm"
+            },
+            {
+              "match": "\\\\.",
+              "name": "invalid.illegal.escape.vietvm"
+            }
+          ]
+        }
+      ]
+    },
+    "imports": {
+      "patterns": [
+        {
+          "begin": "(?<![\\p{L}\\p{N}_])(nhập)(?=\\s)",
+          "beginCaptures": { "1": { "name": "keyword.control.import.vietvm" } },
+          "end": "(?=;|$)",
+          "name": "meta.import.vietvm",
+          "patterns": [
+            {
+              "match": "([\\p{L}_./][\\p{L}\\p{N}_./*\\-]*(?:[ \\t]+(?!như(?=[ \\t]))[\\p{L}_./][\\p{L}\\p{N}_./*\\-]*)*)(?:[ \\t]+(như)[ \\t]+([\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_]*)*))?",
+              "captures": {
+                "1": { "name": "string.unquoted.import-path.vietvm" },
+                "2": { "name": "keyword.control.import.vietvm" },
+                "3": { "name": "entity.name.namespace.vietvm" }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "foreignDeclarations": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(ngoại[ \\t]+thư[ \\t]+viện)[ \\t]+([\\p{L}_][\\p{L}\\p{N}_]*)(?=[ \\t]*=)",
+          "captures": {
+            "1": { "name": "storage.type.foreign.vietvm" },
+            "2": { "name": "entity.name.namespace.vietvm" }
+          }
+        },
+        {
+          "begin": "(?<![\\p{L}\\p{N}_])(ngoại[ \\t]+hàm)[ \\t]+([\\p{L}_][\\p{L}\\p{N}_]*)(?=[ \\t]*\\()",
+          "beginCaptures": {
+            "1": { "name": "storage.type.foreign.vietvm" },
+            "2": { "name": "entity.name.function.vietvm" }
+          },
+          "end": ";",
+          "endCaptures": { "0": { "name": "punctuation.terminator.statement.vietvm" } },
+          "name": "meta.foreign.function.vietvm",
+          "patterns": [
+            { "include": "#strings" },
+            { "include": "#numbers" },
+            {
+              "match": "(?<![\\p{L}\\p{N}_])(từ|ký[ \\t]+hiệu|abi|khả[ \\t]+năng)(?![\\p{L}\\p{N}_])",
+              "name": "keyword.control.foreign.vietvm"
+            },
+            {
+              "match": "(?<![\\p{L}\\p{N}_])(i32|u32|i64|u64|f64|void|rỗng|c_chuỗi|c_đệm_ra|c_đệm_vào|c_tệp|c_thư_mục|c_mục_thư_mục|c_cờ_con_trỏ)(?![\\p{L}\\p{N}_])",
+              "name": "support.type.ffi.vietvm"
+            },
+            { "include": "#punctuation" }
+          ]
+        }
+      ]
+    },
+    "classDefinitions": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(lớp)(?:[ \\t]+(công[ \\t]+khai|riêng[ \\t]+tư|bảo[ \\t]+vệ))?[ \\t]+([\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_]*)*?)(?=[ \\t]*(?:\\{|:|kế[ \\t]+thừa|triển[ \\t]+khai))",
+          "name": "meta.class.definition.vietvm",
+          "captures": {
+            "1": { "name": "storage.type.class.vietvm" },
+            "2": { "name": "storage.modifier.access.vietvm" },
+            "3": { "name": "entity.name.type.class.vietvm" }
+          }
+        }
+      ]
+    },
+    "interfaceDefinitions": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(giao[ \\t]+diện)(?:[ \\t]+(công[ \\t]+khai|riêng[ \\t]+tư|bảo[ \\t]+vệ))?[ \\t]+([\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_]*)*?)(?=[ \\t]*(?:\\{|:|kế[ \\t]+thừa))",
+          "name": "meta.interface.definition.vietvm",
+          "captures": {
+            "1": { "name": "storage.type.interface.vietvm" },
+            "2": { "name": "storage.modifier.access.vietvm" },
+            "3": { "name": "entity.name.type.class.vietvm" }
+          }
+        }
+      ]
+    },
+    "functionDefinitions": {
+      "patterns": [
+        {
+          "begin": "(?<![\\p{L}\\p{N}_])(hàm)(?:[ \\t]+(công[ \\t]+khai|riêng[ \\t]+tư|bảo[ \\t]+vệ))?[ \\t]+([\\p{L}_][\\p{L}\\p{N}_.]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_.]*)*?)[ \\t]*(\\()",
+          "beginCaptures": {
+            "1": { "name": "storage.type.function.vietvm" },
+            "2": { "name": "storage.modifier.access.vietvm" },
+            "3": { "name": "entity.name.function.vietvm" },
+            "4": { "name": "punctuation.section.parameters.begin.vietvm" }
+          },
+          "end": "\\)",
+          "endCaptures": { "0": { "name": "punctuation.section.parameters.end.vietvm" } },
+          "name": "meta.function.parameters.vietvm",
+          "patterns": [
+            { "include": "#strings" },
+            { "include": "#constants" },
+            { "include": "#numbers" },
+            {
+              "match": "(?<![\\p{L}\\p{N}_])[\\p{L}_][\\p{L}\\p{N}_]*(?![\\p{L}\\p{N}_])",
+              "name": "variable.parameter.vietvm"
+            },
+            { "match": ",", "name": "punctuation.separator.parameter.vietvm" }
+          ]
+        }
+      ]
+    },
+    "controlKeywords": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(nếu[ \\t]+không|trả[ \\t]+về|mặc[ \\t]+định|bỏ[ \\t]+qua|bắt[ \\t]+lỗi|khởi[ \\t]+tạo|điều[ \\t]+kiện|cập[ \\t]+nhật|kiểm[ \\t]+tra[ \\t]+sau|trường[ \\t]+hợp|nếu|hoặc|lặp|khi|chọn|ca|thoát|thử|ném|chuyển|gọi|dừng)(?![\\p{L}\\p{N}_])",
+          "name": "keyword.control.vietvm"
+        }
+      ]
+    },
+    "typeRelationKeywords": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(kế[ \\t]+thừa|triển[ \\t]+khai)(?![\\p{L}\\p{N}_])",
+          "name": "keyword.other.inheritance.vietvm"
+        }
+      ]
+    },
+    "storageKeywords": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(công[ \\t]+khai|riêng[ \\t]+tư|bảo[ \\t]+vệ)(?![\\p{L}\\p{N}_])",
+          "name": "storage.modifier.access.vietvm"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(biến|hằng)(?![\\p{L}\\p{N}_])",
+          "name": "storage.type.variable.vietvm"
+        }
+      ]
+    },
+    "receiverKeywords": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(mình|gốc)(?![\\p{L}\\p{N}_])",
+          "name": "variable.language.receiver.vietvm"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        { "match": "(?<![\\p{L}\\p{N}_])(đúng|sai)(?![\\p{L}\\p{N}_])", "name": "constant.language.boolean.vietvm" },
+        { "match": "(?<![\\p{L}\\p{N}_])(rỗng)(?![\\p{L}\\p{N}_])", "name": "constant.language.null.vietvm" }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(?:0[xX][0-9A-Fa-f]+|0[bB][01]+|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?![\\p{L}\\p{N}_])",
+          "name": "constant.numeric.vietvm"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        { "match": "(?<![\\p{L}\\p{N}_])(in)(?![\\p{L}\\p{N}_])", "name": "support.function.builtin.output.vietvm" },
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(độ[ \\t]+dài|thêm|xóa[ \\t]+tại|xóa[ \\t]+trùng|sắp[ \\t]+xếp|đảo[ \\t]+ngược|tìm[ \\t]+chỉ[ \\t]+số|tổng[ \\t]+list|nhỏ[ \\t]+nhất[ \\t]+list|lớn[ \\t]+nhất[ \\t]+list|lấy[ \\t]+map|đặt[ \\t]+map|có[ \\t]+khóa|khóa[ \\t]+map|xóa[ \\t]+khóa|tập[ \\t]+hợp|hợp[ \\t]+tập|giao[ \\t]+tập|rời[ \\t]+nhau|thành[ \\t]+tuple|thành[ \\t]+list|ghi[ \\t]+tệp|đọc[ \\t]+tệp|đếm[ \\t]+dòng[ \\t]+tệp|đếm[ \\t]+từ[ \\t]+tệp)(?=[ \\t]*\\()",
+          "name": "support.function.builtin.collection.vietvm"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(đảo[ \\t]+ngược|đếm[ \\t]+ký[ \\t]+tự|chứa[ \\t]+chuỗi|thay[ \\t]+thế|chuỗi[ \\t]+thường|chuỗi[ \\t]+hoa|chuẩn[ \\t]+hóa[ \\t]+khoảng[ \\t]+trắng|đếm[ \\t]+từ|từ[ \\t]+dài[ \\t]+nhất|viết[ \\t]+hoa[ \\t]+đầu[ \\t]+từ|là[ \\t]+palindrome|là[ \\t]+anagram|mã[ \\t]+hóa[ \\t]+caesar)(?=[ \\t]*\\()",
+          "name": "support.function.builtin.string.vietvm"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(mạng[ \\t]+lấy|mạng[ \\t]+gửi|mạng[ \\t]+cập[ \\t]+nhật|mạng[ \\t]+xóa|mạng[ \\t]+mở[ \\t]+máy[ \\t]+chủ[ \\t]+api|mạng[ \\t]+đóng[ \\t]+máy[ \\t]+chủ[ \\t]+api|mạng[ \\t]+lấy[ \\t]+yêu[ \\t]+cầu[ \\t]+kế[ \\t]+tiếp|mạng[ \\t]+trả[ \\t]+phản[ \\t]+hồi|mạng[ \\t]+method[ \\t]+yêu[ \\t]+cầu|mạng[ \\t]+path[ \\t]+yêu[ \\t]+cầu|mạng[ \\t]+query[ \\t]+yêu[ \\t]+cầu|mạng[ \\t]+body[ \\t]+yêu[ \\t]+cầu)(?=[ \\t]*\\()",
+          "name": "support.function.builtin.network.vietvm"
+        }
+      ]
+    },
+    "memberCalls": {
+      "patterns": [
+        {
+          "match": "(?<=[\\p{L}\\p{N}_\\]\\)])(\\.)([\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_]*)*)(?=[ \\t]*\\()",
+          "name": "meta.function-call.member.vietvm",
+          "captures": {
+            "1": { "name": "punctuation.accessor.dot.vietvm" },
+            "2": { "name": "entity.name.function.member.vietvm" }
+          }
+        },
+        {
+          "match": "(?<=[\\p{L}\\p{N}_\\]\\)])(\\.)([\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_]*)*)(?=[ \\t]*(?:[.\\[\\]{};,=:!+*/%<>|&?\\-]|$))",
+          "name": "meta.member.access.vietvm",
+          "captures": {
+            "1": { "name": "punctuation.accessor.dot.vietvm" },
+            "2": { "name": "variable.other.property.vietvm" }
+          }
+        }
+      ]
+    },
+    "functionCalls": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])((?!(?:nếu|lặp|khi|chọn|ca|hàm|lớp|in|trả|ném|thử|dừng|nhập)\\b)[\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\t]+[\\p{L}_][\\p{L}\\p{N}_]*)*)(?=[ \\t]*\\()",
+          "name": "meta.function-call.vietvm",
+          "captures": { "1": { "name": "entity.name.function.vietvm" } }
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        { "match": "<<=|>>=|\\+\\+|--|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|==|!=|<=|>=|&&|\\|\\||<<|>>|[+\\-*/%=!<>&|^~]", "name": "keyword.operator.vietvm" }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        { "match": "\\{", "name": "punctuation.section.block.begin.vietvm" },
+        { "match": "\\}", "name": "punctuation.section.block.end.vietvm" },
+        { "match": "\\(", "name": "punctuation.section.group.begin.vietvm" },
+        { "match": "\\)", "name": "punctuation.section.group.end.vietvm" },
+        { "match": "\\[", "name": "punctuation.section.brackets.begin.vietvm" },
+        { "match": "\\]", "name": "punctuation.section.brackets.end.vietvm" },
+        { "match": ";", "name": "punctuation.terminator.statement.vietvm" },
+        { "match": ",", "name": "punctuation.separator.comma.vietvm" },
+        { "match": ":", "name": "punctuation.separator.key-value.vietvm" },
+        { "match": "\\.", "name": "punctuation.accessor.dot.vietvm" }
+      ]
+    },
+    "identifiers": {
+      "patterns": [
+        { "match": "(?<![\\p{L}\\p{N}_])[\\p{Lu}_][\\p{L}\\p{N}_]*(?![\\p{L}\\p{N}_])", "name": "entity.name.type.vietvm" },
+        { "match": "(?<![\\p{L}\\p{N}_])[\\p{L}_][\\p{L}\\p{N}_]*(?![\\p{L}\\p{N}_])", "name": "variable.other.vietvm" }
+      ]
+    }
+  }
+}

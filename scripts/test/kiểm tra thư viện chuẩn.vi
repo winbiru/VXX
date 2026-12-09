@@ -1,0 +1,8 @@
+nhập gói.chuẩn.chính.*;
+
+hàm chính() {
+    in bình phương(6);
+    in là chẵn(8);
+    in là chẵn(7);
+    in tổng hai(10, 5);
+};

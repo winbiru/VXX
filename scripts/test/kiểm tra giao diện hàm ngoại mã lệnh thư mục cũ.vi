@@ -1,0 +1,5 @@
+// Old filesystem intrinsics are deliberately disabled. Directory operations
+// must be called through gói/nhập xuất/thư mục.vi and đường dẫn.vi.
+hàm chính() {
+    in tạo thư mục máy ảo(".tmp_vpp_legacy_directory_opcode_must_not_create");
+};

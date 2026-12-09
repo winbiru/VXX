@@ -1,0 +1,101 @@
+nhập hằng.trường dữ liệu.*;
+nhập lõi;
+
+// Entity sản phẩm của miền nghiệp vụ.
+lớp công khai Sản Phẩm {
+    hàm khởi tạo(mã định danh, tên, giá, tồn kho, đã bán = 0, phiên bản = 1) {
+        mình.mã định danh = mã định danh;
+        mình.tên = tên;
+        mình.giá = giá;
+        mình.tồn kho = tồn kho;
+        mình.đã bán = đã bán;
+        mình.phiên bản = phiên bản;
+    }
+
+    hàm kiểm tra hợp lệ() {
+        nếu (mình.mã định danh == "") {
+            ném "Sản phẩm: id không được rỗng";
+        };
+        nếu (mình.tên == "") {
+            ném "Sản phẩm: tên không được rỗng";
+        };
+        nếu (mình.giá < 0) {
+            ném "Sản phẩm: giá không được âm";
+        };
+        nếu (mình.tồn kho < 0) {
+            ném "Sản phẩm: tồn kho không được âm";
+        };
+        trả về đúng;
+    }
+
+    hàm còn hàng(số lượng) {
+        nếu (số lượng <= 0) {
+            trả về sai;
+        };
+        trả về mình.tồn kho >= số lượng;
+    }
+
+    hàm xuất kho(số lượng) {
+        mình.kiểm tra hợp lệ();
+        nếu (số lượng <= 0) {
+            ném "Sản phẩm: số lượng xuất phải lớn hơn 0";
+        };
+        nếu (!mình.còn hàng(số lượng)) {
+            ném "Sản phẩm " + mình.mã định danh + ": không đủ tồn kho";
+        };
+        mình.tồn kho = mình.tồn kho - số lượng;
+        mình.đã bán = mình.đã bán + số lượng;
+        mình.phiên bản = mình.phiên bản + 1;
+        trả về mình.tồn kho;
+    }
+
+    hàm nhập kho(số lượng) {
+        nếu (số lượng <= 0) {
+            ném "Sản phẩm: số lượng nhập phải lớn hơn 0";
+        };
+        mình.tồn kho = mình.tồn kho + số lượng;
+        mình.phiên bản = mình.phiên bản + 1;
+        trả về mình.tồn kho;
+    }
+
+    hàm hoàn kho(số lượng) {
+        nếu (số lượng <= 0) {
+            ném "Sản phẩm: số lượng hoàn phải lớn hơn 0";
+        };
+        mình.tồn kho = mình.tồn kho + số lượng;
+        mình.đã bán = mình.đã bán - số lượng;
+        nếu (mình.đã bán < 0) {
+            mình.đã bán = 0;
+        };
+        mình.phiên bản = mình.phiên bản + 1;
+        trả về mình.tồn kho;
+    }
+
+    hàm giá trị tồn kho() {
+        trả về mình.giá * mình.tồn kho;
+    }
+
+    hàm thành bản đồ() {
+        trả về {
+            KHÓA MÃ ĐỊNH DANH: mình.mã định danh,
+            KHÓA TÊN: mình.tên,
+            KHÓA GIÁ: mình.giá,
+            KHÓA TỒN KHO: mình.tồn kho,
+            KHÓA ĐÃ BÁN: mình.đã bán,
+            KHÓA PHIÊN BẢN: mình.phiên bản
+        };
+    }
+};
+
+hàm công khai sản phẩm từ bản đồ(dữ liệu) {
+    sản phẩm = Sản Phẩm(
+        lấy từ điển(dữ liệu, KHÓA MÃ ĐỊNH DANH, ""),
+        lấy từ điển(dữ liệu, KHÓA TÊN, ""),
+        lấy từ điển(dữ liệu, KHÓA GIÁ, 0),
+        lấy từ điển(dữ liệu, KHÓA TỒN KHO, 0),
+        lấy từ điển(dữ liệu, KHÓA ĐÃ BÁN, 0),
+        lấy từ điển(dữ liệu, KHÓA PHIÊN BẢN, 1)
+    );
+    sản phẩm.kiểm tra hợp lệ();
+    trả về sản phẩm;
+};

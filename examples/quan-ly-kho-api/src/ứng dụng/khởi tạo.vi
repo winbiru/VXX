@@ -1,0 +1,51 @@
+nhập nhập xuất;
+nhập ..kho lưu trữ.sản phẩm.*;
+nhập ..kho lưu trữ.đơn hàng.*;
+nhập ..dịch vụ.kho.*;
+nhập ..dịch vụ.đơn hàng.*;
+nhập ..dịch vụ.báo cáo.*;
+nhập ..mạng.bộ xử lý.*;
+nhập ..mạng.bộ định tuyến.*;
+
+hàm công khai tạo ngữ cảnh ứng dụng(đường dẫn sản phẩm, đường dẫn đơn hàng) {
+    kho sản phẩm = tạo kho sản phẩm tệp(đường dẫn sản phẩm);
+    kho đơn hàng = tạo kho đơn hàng tệp(đường dẫn đơn hàng);
+
+    dịch vụ kho = tạo dịch vụ kho(kho sản phẩm);
+    dịch vụ đơn hàng = tạo dịch vụ đơn hàng(kho sản phẩm, kho đơn hàng);
+    dịch vụ báo cáo = tạo dịch vụ báo cáo(kho sản phẩm, kho đơn hàng);
+
+    bộ xử lý sức khỏe = Bộ Xử Lý Sức Khỏe();
+    bộ xử lý tính năng = Bộ Xử Lý Tính Năng();
+    bộ xử lý sản phẩm = Bộ Xử Lý Sản Phẩm(dịch vụ kho);
+    bộ xử lý đơn hàng = Bộ Xử Lý Đơn Hàng(dịch vụ đơn hàng);
+    bộ xử lý báo cáo = Bộ Xử Lý Báo Cáo(dịch vụ báo cáo);
+    bộ xử lý không tìm thấy = Bộ Xử Lý Không Tìm Thấy();
+
+    bộ định tuyến = tạo bộ định tuyến giao diện lập trình(
+        bộ xử lý sức khỏe,
+        bộ xử lý tính năng,
+        bộ xử lý sản phẩm,
+        bộ xử lý đơn hàng,
+        bộ xử lý báo cáo,
+        bộ xử lý không tìm thấy
+    );
+
+    trả về {
+        "khoSanPham": kho sản phẩm,
+        "khoDonHang": kho đơn hàng,
+        "dichVuKho": dịch vụ kho,
+        "dichVuDonHang": dịch vụ đơn hàng,
+        "dichVuBaoCao": dịch vụ báo cáo,
+        "router": bộ định tuyến
+    };
+};
+
+hàm công khai tạo ứng dụng(thư mục dữ liệu) {
+    nếu (!đường dẫn tồn tại(thư mục dữ liệu)) {
+        tạo thư mục(thư mục dữ liệu);
+    };
+    đường dẫn sản phẩm = đường dẫn nối(thư mục dữ liệu, "sản phẩm.json");
+    đường dẫn đơn hàng = đường dẫn nối(thư mục dữ liệu, "đơn hàng.json");
+    trả về tạo ngữ cảnh ứng dụng(đường dẫn sản phẩm, đường dẫn đơn hàng);
+};

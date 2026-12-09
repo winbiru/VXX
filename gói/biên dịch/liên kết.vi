@@ -1,0 +1,614 @@
+// Linker bytecode bootstrap thuần V++ cho một đơn vị và đồ thị mô-đun.
+// Hợp đồng ABI theo src/compiler/codegen.cpp::Emitter::emitProgram(true).
+// Đồ thị có initializer độc lập; bộ nạp VM ở gói/biên dịch/bộ nạp.vi.
+nhập gói.biên dịch.phát mã.biên dịch phát mã trung gian IR đồ thị lõi;
+nhập gói.biên dịch.phát mã.biên dịch phát mã trung gian từ IR thuần;
+nhập gói.biên dịch.chương trình.biên dịch phân tích chương trình thuần;
+nhập gói.biên dịch.nhập chọn lọc.*;
+nhập gói.biên dịch.hằng mô đun.biên dịch hạ hằng đồ thị;
+nhập gói.biên dịch.biểu diễn trung gian.biên dịch hạ IR từ cây thuần;
+nhập gói.biên dịch.sổ đăng ký.biên dịch sổ tìm mô đun;
+nhập gói.biên dịch.sổ đăng ký.biên dịch đăng ký hàm đồ thị hoãn chuỗi;
+nhập gói.biên dịch.kiểu mô đun.Bộ Đăng Ký Kiểu;
+nhập gói.biên dịch.đồ thị mô đun.biên dịch dựng đồ thị nguồn thuần;
+nhập gói.biên dịch.mã thao tác.biên dịch mã thao tác;
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+nhập gói.lõi.đồng thời.chạy luồng;
+nhập gói.lõi.đồng thời.chờ luồng;
+nhập gói.lõi.đồng thời.giải phóng luồng;
+nhập gói.lõi.đồng thời.hủy luồng;
+nhập gói.lõi.chuyển kiểu.thành số nguyên;
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.hệ thống.môi trường.đọc biến môi trường;
+nhập gói.biên dịch.đo hiệu năng.biên dịch hồ sơ đường;
+nhập gói.biên dịch.đo hiệu năng.biên dịch hồ sơ bắt đầu;
+nhập gói.biên dịch.đo hiệu năng.biên dịch hồ sơ ghi;
+nhập gói.biên dịch.đo hiệu năng.biên dịch hồ sơ ghi số;
+
+// Tổng hợp hàm vào trước khi đăng ký function ID và hạ IR, để lời gọi
+// constructor/phương thức đi qua đúng đường phát mã của chương trình thường.
+hàm riêng tư biên dịch điểm vào tìm lớp(các lớp, tên) {
+    lặp(i = 0; i < máy ảo lấy độ dài(các lớp); i++) {
+        mục = các lớp[i];
+        nếu (lấy từ điển(mục, "loại", "") != "lớp") { bỏ qua; };
+        nếu (mục["tên"] == tên) { trả về mục; };
+    };
+    trả về rỗng;
+};
+
+hàm riêng tư biên dịch điểm vào tìm phương thức(các lớp, kiểu hiện tại, tên) {
+    // Giới hạn theo số kiểu; semantic sẽ báo lỗi chu trình kế thừa.
+    lặp(i = 0; i < máy ảo lấy độ dài(các lớp) && kiểu hiện tại != rỗng; i++) {
+        phương thức = lấy từ điển(kiểu hiện tại, "phương thức", []);
+        lặp(j = 0; j < máy ảo lấy độ dài(phương thức); j++) {
+            nếu (phương thức[j]["tên"] == tên) { trả về phương thức[j]; };
+        };
+        nếu (tên == "khởi tạo") { trả về rỗng; };
+        cha = lấy từ điển(kiểu hiện tại, "lớp cha", "");
+        nếu (cha == "") { trả về rỗng; };
+        kiểu hiện tại = biên dịch điểm vào tìm lớp(các lớp, cha);
+    };
+    trả về rỗng;
+};
+
+hàm riêng tư biên dịch điểm vào gọi không đối số(phương thức) {
+    phạm vi = lấy từ điển(phương thức, "phạm vi", "");
+    nếu (phạm vi == "riêng tư" || phạm vi == "bảo vệ") { trả về sai; };
+    mặc định = lấy từ điển(phương thức, "mặc định tham số", []);
+    tham số = lấy từ điển(phương thức, "tham số", []);
+    lặp(i = 0; i < máy ảo lấy độ dài(tham số); i++) {
+        nếu (i >= máy ảo lấy độ dài(mặc định)) { trả về sai; };
+        nếu (mặc định[i] == rỗng) { trả về sai; };
+    };
+    trả về đúng;
+};
+
+hàm riêng tư biên dịch điểm vào ứng viên(cây) {
+    các lệnh = cây["câu lệnh"];
+    lặp(i = 0; i < máy ảo lấy độ dài(các lệnh); i++) {
+        mục = các lệnh[i];
+        nếu (lấy từ điển(mục, "loại", "") != "hàm") { bỏ qua; };
+        nếu (mục["tên"] == "chính" || mục["tên"] == "main") { trả về rỗng; };
+    };
+    trả về biên dịch điểm vào tìm lớp(các lệnh, "Chính");
+};
+
+hàm riêng tư biên dịch điểm vào lớp(cây) {
+    các lệnh = cây["câu lệnh"];
+    chính lớp = biên dịch điểm vào ứng viên(cây);
+    nếu (chính lớp == rỗng) { trả về rỗng; };
+    các lớp = [];
+    lặp(i = 0; i < máy ảo lấy độ dài(các lệnh); i++) { máy ảo thêm cuối danh sách(các lớp, các lệnh[i]); };
+    ngoài = lấy từ điển(cây, "kiểu ngoài", []);
+    lặp(i = 0; i < máy ảo lấy độ dài(ngoài); i++) { máy ảo thêm cuối danh sách(các lớp, ngoài[i]); };
+    chạy = biên dịch điểm vào tìm phương thức(các lớp, chính lớp, "chạy");
+    nếu (chạy == rỗng) {
+        ném "biên dịch điểm vào: lớp Chính cần phương thức chạy() công khai không yêu cầu tham số";
+    };
+    nếu (!biên dịch điểm vào gọi không đối số(chạy)) {
+        ném "biên dịch điểm vào: lớp Chính cần phương thức chạy() công khai không yêu cầu tham số";
+    };
+    tạo = biên dịch điểm vào tìm phương thức(các lớp, chính lớp, "khởi tạo");
+    // && và || của V++ đánh giá cả hai toán hạng.
+    nếu (tạo != rỗng) {
+        nếu (!biên dịch điểm vào gọi không đối số(tạo)) {
+            ném "biên dịch điểm vào: lớp Chính cần khởi tạo() công khai không yêu cầu tham số";
+        };
+    };
+    tổng hợp = biên dịch phân tích chương trình thuần("hàm riêng tư chính() { trả về Chính().chạy(); };");
+    trả về tổng hợp["câu lệnh"][0];
+};
+
+hàm riêng tư biên dịch điểm vào thêm(cây, mục) {
+    // Không thêm vào danh sách AST có thể đang nằm trong bộ nhớ đệm nguồn.
+    kết quả = {};
+    khóa = máy ảo liệt kê khóa từ điển(cây);
+    lặp(i = 0; i < máy ảo lấy độ dài(khóa); i++) { kết quả[khóa[i]] = cây[khóa[i]]; };
+    lệnh = [];
+    cũ = cây["câu lệnh"];
+    lặp(i = 0; i < máy ảo lấy độ dài(cũ); i++) { máy ảo thêm cuối danh sách(lệnh, cũ[i]); };
+    máy ảo thêm cuối danh sách(lệnh, mục);
+    kết quả["câu lệnh"] = lệnh;
+    trả về kết quả;
+};
+
+// Mỗi worker hạ một nhóm AST liên tiếp, dùng chung runtime snapshot.
+// IR vẫn độc lập theo module; registry, StringPool và emitter ở luồng chính.
+hàm riêng tư biên dịch worker hạ IR(các cây, đã kiểm tra ngữ nghĩa, tối ưu) {
+    kết quả = [];
+    lặp(i = 0; i < máy ảo lấy độ dài(các cây); i++) {
+        máy ảo thêm cuối danh sách(kết quả,
+            biên dịch hạ IR từ cây thuần(các cây[i], đúng, đã kiểm tra ngữ nghĩa, tối ưu));
+    };
+    trả về kết quả;
+};
+
+hàm riêng tư biên dịch worker số luồng() {
+    // Hạ IR tuần tự mặc định; cấu hình tường minh dùng OS worker
+    // và báo lỗi nếu nền tảng không hỗ trợ.
+    cấu hình = đọc biến môi trường("VPP_COMPILER_WORKERS", "0");
+    thử {
+        số luồng = thành số nguyên(cấu hình);
+        nếu (số luồng < 0 || số luồng > 8) {
+            ném "VPP_COMPILER_WORKERS phải trong khoảng 0..8";
+        };
+        trả về số luồng;
+    } bắt lỗi (e) {
+        ném "biên dịch worker: VPP_COMPILER_WORKERS không hợp lệ: " + thành chuỗi(cấu hình);
+    };
+};
+
+// Join các nhóm liên tiếp theo thứ tự nguồn để giữ thứ tự kết quả và lỗi.
+// Giới hạn nhóm nhỏ để tránh giữ AST/IR quá lớn và mất cân bằng tải.
+hàm riêng tư biên dịch worker nhận IR(cache, mục) {
+    các IR = chờ luồng(mục["mã"]);
+    nếu (giải phóng luồng(mục["mã"]) != 0) {
+        ném "biên dịch worker: không thể giải phóng worker";
+    };
+    các tên = mục["tên"];
+    lặp(i = 0; i < máy ảo lấy độ dài(các tên); i++) {
+        cache[các tên[i]] = các IR[i];
+    };
+};
+
+hàm riêng tư biên dịch worker chuẩn bị IR(đồ thị, bộ kiểu, giới hạn, đã kiểm tra ngữ nghĩa, tối ưu) {
+    các tên = [đồ thị["điểm vào"]];
+    phụ thuộc = đồ thị["mô đun"];
+    lặp(i = 0; i < máy ảo lấy độ dài(phụ thuộc); i++) {
+        máy ảo thêm cuối danh sách(các tên, phụ thuộc[i]["định danh"]);
+    };
+    cache = {};
+    đang chạy = [];
+    đã nhận = 0;
+    đường hồ sơ = biên dịch hồ sơ đường();
+    đỉnh = 0;
+    // Small graphs keep one module per worker so parallelism is not lost.
+    cỡ nhóm = 4;
+    nếu (máy ảo lấy độ dài(các tên) <= giới hạn * cỡ nhóm) { cỡ nhóm = 1; };
+    thử {
+        i = 0;
+        khi (i < máy ảo lấy độ dài(các tên)) {
+            nhóm tên = []; nhóm cây = [];
+            lặp(j = 0; j < cỡ nhóm && i < máy ảo lấy độ dài(các tên); j++) {
+                tên = các tên[i]; i += 1;
+                máy ảo thêm cuối danh sách(nhóm tên, tên);
+                máy ảo thêm cuối danh sách(nhóm cây, bộ kiểu.cây hạ IR(tên, đã kiểm tra ngữ nghĩa));
+            };
+            mã luồng = chạy luồng(biên dịch worker hạ IR, [nhóm cây, đã kiểm tra ngữ nghĩa, tối ưu]);
+            máy ảo thêm cuối danh sách(đang chạy, {"tên": nhóm tên, "mã": mã luồng});
+            số đang chờ = máy ảo lấy độ dài(đang chạy) - đã nhận;
+            nếu (số đang chờ > đỉnh) { đỉnh = số đang chờ; };
+            nếu (số đang chờ >= giới hạn) {
+                biên dịch worker nhận IR(cache, đang chạy[đã nhận]);
+                đã nhận += 1;
+            };
+        };
+        lặp(i = đã nhận; i < máy ảo lấy độ dài(đang chạy); i++) {
+            biên dịch worker nhận IR(cache, đang chạy[i]);
+            đã nhận += 1;
+        };
+    } bắt lỗi (e) {
+        lặp(i = đã nhận; i < máy ảo lấy độ dài(đang chạy); i++) {
+            thử { hủy luồng(đang chạy[i]["mã"]); } bắt lỗi (hủy lỗi) {};
+            thử { chờ luồng(đang chạy[i]["mã"]); } bắt lỗi (chờ lỗi) {};
+            thử { giải phóng luồng(đang chạy[i]["mã"]); } bắt lỗi (giải phóng lỗi) {};
+        };
+        ném "biên dịch worker hạ IR: " + thành chuỗi(e);
+    };
+    biên dịch hồ sơ ghi số(đường hồ sơ, "link.worker_submitted", đã nhận);
+    biên dịch hồ sơ ghi số(đường hồ sơ, "link.worker_inflight_peak", đỉnh);
+    trả về cache;
+};
+
+// Phiên giữ nguồn và cache kết quả riêng; các phương thức nhận tham số giữ API cũ.
+lớp công khai Bộ Liên Kết Bytecode {
+    hàm công khai khởi tạo(mã nguồn = "") {
+        mình.làm mới(mã nguồn);
+    };
+
+    hàm công khai làm mới(mã nguồn) {
+        nếu (loại của(mã nguồn) != "chuỗi") {
+            ném "Bộ Liên Kết Bytecode: mã nguồn phải là chuỗi";
+        };
+        mình.nguồn = mã nguồn;
+        mình.kết quả = rỗng;
+        trả về mình;
+    };
+
+    hàm công khai liên kết() {
+        nếu (mình.kết quả == rỗng) {
+            mình.kết quả = mình.biên dịch chương trình tự chủ(mình.nguồn);
+        };
+        trả về mình.kết quả;
+    };
+
+    // Chỉ mục giữ vị trí đầu tiên, tương đương phép quét tuần tự cũ.
+    // Không đổi thứ tự StringPool hoặc slot; chỉ tránh quét lại cho mỗi hàm.
+    hàm riêng tư biên dịch liên kết chỉ mục(danh sách) {
+        chỉ mục = {};
+        lặp(i = 0; i < máy ảo lấy độ dài(danh sách); i++) {
+            tên = danh sách[i];
+            nếu (!máy ảo có khóa từ điển(chỉ mục, tên)) { chỉ mục[tên] = i; };
+        };
+        trả về chỉ mục;
+    };
+
+    // Đối chiếu toàn bộ OP_HAM với registry đã predeclare. Một khai báo
+    // không được biến mất hoặc xuất hiện hai lần trong bytecode top-level.
+    hàm riêng tư biên dịch liên kết kiểm tra khai báo(mã trung gian, bảng hàm) {
+        số khai báo = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(bảng hàm); i++) { máy ảo thêm cuối danh sách(số khai báo, 0); };
+        lặp(i = 0; i < máy ảo lấy độ dài(mã trung gian); i++) {
+            lệnh = mã trung gian[i];
+            nếu (lệnh["op"] == biên dịch mã thao tác("OP_HAM")) {
+                mã định danh = lệnh["chỉ số"];
+                nếu (mã định danh < 0 || mã định danh >= máy ảo lấy độ dài(bảng hàm)) {
+                    ném "biên dịch liên kết: OP_HAM có function ID không hợp lệ";
+                };
+                nếu (lệnh["toán hạng"] != bảng hàm[mã định danh]["tên index"] ||
+                    lệnh["giá trị"] != 0) {
+                    ném "biên dịch liên kết: metadata OP_HAM sai lệch với bảng hàm";
+                };
+                số khai báo[mã định danh] = số khai báo[mã định danh] + 1;
+            };
+        };
+        lặp(i = 0; i < máy ảo lấy độ dài(số khai báo); i++) {
+            cần = 1;
+            nếu (lấy từ điển(bảng hàm[i], "ẩn danh", sai)) { cần = 0; };
+            nếu (số khai báo[i] != cần) {
+                ném "biên dịch liên kết: thiếu hoặc trùng OP_HAM cho hàm '" +
+                    bảng hàm[i]["tên"] + "'";
+            };
+        };
+    };
+
+    // Nhận artifact CHƯA liên kết từ biên dịch phát bytecode thuần.
+    // Giữ nguyên top-level và thân hàm; chỉ gắn registry, entrypoint, HALT.
+    hàm công khai biên dịch liên kết mã trung gian thuần(sản phẩm biên dịch) {
+        nếu (lấy từ điển(sản phẩm biên dịch, "loại", "") != "bytecode V++ chưa liên kết") {
+            ném "biên dịch liên kết: cần bytecode V++ chưa liên kết";
+        };
+        nguồn = lấy từ điển(sản phẩm biên dịch, "bytecode", []);
+        các hàm = lấy từ điển(sản phẩm biên dịch, "hàm", []);
+        các ô nhớ = lấy từ điển(sản phẩm biên dịch, "slots", []);
+        chuỗi = lấy từ điển(sản phẩm biên dịch, "chuỗi", []);
+        bảng hàm = [];
+        chỉ mục ô = mình.biên dịch liên kết chỉ mục(các ô nhớ);
+        chỉ mục chuỗi = mình.biên dịch liên kết chỉ mục(chuỗi);
+        tên đã gặp = {};
+        lặp(i = 0; i < máy ảo lấy độ dài(các hàm); i++) {
+            h = các hàm[i];
+            tên = lấy từ điển(h, "tên", "");
+            mã định danh = lấy từ điển(h, "id", -1);
+            ẩn danh = lấy từ điển(h, "ẩn danh", sai);
+            nếu ((!ẩn danh && tên == "") || mã định danh != i) {
+                ném "biên dịch liên kết: tên hoặc thứ tự function ID không hợp lệ";
+            };
+            nếu (!ẩn danh && lấy từ điển(chỉ mục ô, tên, -1) != mã định danh) {
+                ném "biên dịch liên kết: ô nhớ hàm không khớp function ID";
+            };
+            tên chỉ mục = lấy từ điển(chỉ mục chuỗi, tên, -1);
+            nếu (ẩn danh) { tên chỉ mục = -1; };
+            nếu (!ẩn danh && tên chỉ mục < 0) {
+                ném "biên dịch liên kết: thiếu tên hàm trong StringPool";
+            };
+            nếu (!ẩn danh && máy ảo có khóa từ điển(tên đã gặp, tên)) {
+                ném "biên dịch liên kết: trùng tên hàm '" + tên + "'";
+            };
+            tên đã gặp[tên] = đúng;
+            thân = lấy từ điển(h, "bytecode", []);
+            nếu (máy ảo lấy độ dài(thân) < 2) {
+                ném "biên dịch liên kết: mã trung gian thân hàm quá ngắn '" + tên + "'";
+            };
+            nếu (thân[0]["op"] != biên dịch mã thao tác("OP_MO_KHOI") ||
+                thân[máy ảo lấy độ dài(thân) - 1]["op"] != biên dịch mã thao tác("OP_DONG_KHOI")) {
+                ném "biên dịch liên kết: mã trung gian thân hàm không hợp lệ '" + tên + "'";
+            };
+            máy ảo thêm cuối danh sách(bảng hàm, {"tên": tên, "id": mã định danh, "tên index": tên chỉ mục, "ẩn danh": ẩn danh,
+                             "bytecode": thân});
+        };
+        mình.biên dịch liên kết kiểm tra khai báo(nguồn, bảng hàm);
+
+        // C++ tra cứu entrypoint trong bảng slot CHIA SẺ với function ID.
+        // `chính` ưu tiên hơn alias tương thích `main`.
+        điểm vào = lấy từ điển(chỉ mục ô, "chính", -1);
+        nếu (điểm vào == -1) { điểm vào = lấy từ điển(chỉ mục ô, "main", -1); };
+        mã trung gian = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(nguồn); i++) { máy ảo thêm cuối danh sách(mã trung gian, nguồn[i]); };
+        nếu (điểm vào != -1) {
+            máy ảo thêm cuối danh sách(mã trung gian, {"op": biên dịch mã thao tác("OP_GOI"),
+                            "toán hạng": 0, "chỉ số": điểm vào, "giá trị": 0});
+        } hoặc {
+            // Không có chính(): chạy top-level thành công phải trả status 0,
+            // dù biểu thức cuối còn giá trị nguyên trên ngăn xếp.
+            máy ảo thêm cuối danh sách(mã trung gian, {"op": biên dịch mã thao tác("OP_BIEN_SO"),
+                            "toán hạng": 0, "chỉ số": 0, "giá trị": 0});
+        };
+        máy ảo thêm cuối danh sách(mã trung gian, {"op": biên dịch mã thao tác("OP_DUNG_CHUONG_TRINH"),
+                        "toán hạng": 0, "chỉ số": 0, "giá trị": 0});
+        trả về {"loại": "bytecode V++ đã liên kết", "bytecode": mã trung gian,
+                "hàm": bảng hàm, "điểm vào": điểm vào,
+                "ngoại": lấy từ điển(sản phẩm biên dịch, "ngoại", []),
+                "slots": các ô nhớ, "chuỗi": chuỗi};
+    };
+
+    hàm công khai biên dịch chương trình tự chủ(mã nguồn, cây = rỗng) {
+        nếu (cây == rỗng) { cây = biên dịch phân tích chương trình thuần(mã nguồn); };
+        mục = biên dịch điểm vào lớp(cây);
+        nếu (mục != rỗng) { cây = biên dịch điểm vào thêm(cây, mục); };
+        trả về mình.biên dịch liên kết mã trung gian thuần(
+            biên dịch phát mã trung gian từ IR thuần(biên dịch hạ IR từ cây thuần(cây, sai, sai, đọc biến môi trường("VPP_OPTIMIZE_IR", "1") != "0")));
+    };
+
+    // Phát mã trung gian đầy đủ trước khi bỏ khai báo không dùng trong JIT.
+    // Bộ phát mã còn phân giải lời gọi và kiểm tra đối số; kiểm tra AST
+    // đơn thuần không phát hiện được mọi lỗi trong thân hàm bị loại.
+    hàm riêng tư biên dịch liên kết xác thực JIT(sổ, đồ thị, bộ kiểu) {
+        cạnh theo nguồn = {};
+        các cạnh = đồ thị["cạnh"];
+        lặp(i = 0; i < máy ảo lấy độ dài(các cạnh); i++) {
+            nguồn cạnh = các cạnh[i]["nguồn"];
+            nếu (!máy ảo có khóa từ điển(cạnh theo nguồn, nguồn cạnh)) {
+                cạnh theo nguồn[nguồn cạnh] = [];
+            };
+            máy ảo thêm cuối danh sách(cạnh theo nguồn[nguồn cạnh], i);
+        };
+        phiên = {"đa mô đun": đúng, "cạnh dùng": {},
+                 "cạnh theo nguồn": cạnh theo nguồn,
+                 "đã phát": [], "đã phát theo tên": {},
+                 "id tối đa": -1, "ngoại": [], "ngữ nghĩa đã kiểm tra": sai};
+        tên gốc = đồ thị["điểm vào"];
+        cây gốc = bộ kiểu.cây hạ IR(tên gốc, sai);
+        biểu diễn trung gian gốc = biên dịch hạ IR từ cây thuần(cây gốc, đúng, sai);
+        biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian gốc, sổ,
+            biên dịch sổ tìm mô đun(sổ, tên gốc), đồ thị, phiên);
+        nếu (máy ảo lấy độ dài(phiên["đã phát"]) != máy ảo lấy độ dài(đồ thị["thứ tự khởi tạo"])) {
+            ném "biên dịch liên kết: xác thực JIT thiếu mô đun";
+        };
+    };
+
+    // Linker nhiều mô-đun: mỗi initializer có bytecode và slot riêng, còn
+    // StringPool và function ID là duy nhất trong toàn phiên. Không nối trực
+    // tiếp các initializer vì jump/slot đều là offset cục bộ của emitter.
+    hàm công khai biên dịch liên kết đồ thị thuần(đồ thị, số worker = rỗng) {
+        nếu (lấy từ điển(đồ thị, "loại", "") != "đồ thị mô đun V++") {
+            ném "biên dịch liên kết: cần đồ thị mô đun V++";
+        };
+        nếu (số worker == rỗng) { số worker = biên dịch worker số luồng(); }
+        hoặc nếu (loại của(số worker) != "số nguyên") {
+            ném "biên dịch worker: số worker phải là số nguyên trong khoảng 0..8";
+        } hoặc nếu (số worker < 0 || số worker > 8) {
+            ném "biên dịch worker: số worker phải là số nguyên trong khoảng 0..8";
+        };
+        đường hồ sơ = biên dịch hồ sơ đường();
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        biên dịch hạ hằng đồ thị(đồ thị);
+        sổ = biên dịch đăng ký hàm đồ thị hoãn chuỗi(đồ thị);
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.registry", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        bộ kiểu = Bộ Đăng Ký Kiểu(sổ, đồ thị);
+        bộ kiểu.đăng ký();
+        // Chỉ root được chọn làm entrypoint, kể cả khi dependency có lớp Chính.
+        nếu (biên dịch điểm vào ứng viên(đồ thị["cây điểm vào"]) != rỗng) {
+            mục điểm vào = biên dịch điểm vào lớp(bộ kiểu.cây(đồ thị["điểm vào"]));
+            đồ thị["cây điểm vào"] = biên dịch điểm vào thêm(đồ thị["cây điểm vào"], mục điểm vào);
+            sổ = biên dịch đăng ký hàm đồ thị hoãn chuỗi(đồ thị);
+            bộ kiểu = Bộ Đăng Ký Kiểu(sổ, đồ thị);
+            bộ kiểu.đăng ký();
+        };
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.types", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        xác thực JIT = lấy từ điển(đồ thị, "lọc nhập rộng", sai);
+        nếu (xác thực JIT) {
+            mình.biên dịch liên kết xác thực JIT(sổ, đồ thị, bộ kiểu);
+            // Emitter thay đổi ID closure, tên runtime và StringPool.
+            // Dùng sổ mới để tính closure trên các khai báo ban đầu.
+            sổ = biên dịch đăng ký hàm đồ thị hoãn chuỗi(đồ thị);
+            bộ kiểu = Bộ Đăng Ký Kiểu(sổ, đồ thị);
+            bộ kiểu.đăng ký();
+            biên dịch hồ sơ ghi(đường hồ sơ, "link.validate_full", bắt đầu);
+            bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        };
+        đã kiểm tra ngữ nghĩa = biên dịch lọc nhập chọn lọc(sổ, đồ thị, xác thực JIT);
+        nếu (đã kiểm tra ngữ nghĩa) {
+            // Reassign contiguous IDs only after computing the dependency
+            // closure; omitted declarations never reach IR or serialization.
+            sổ = biên dịch đăng ký hàm đồ thị hoãn chuỗi(đồ thị);
+            bộ kiểu = Bộ Đăng Ký Kiểu(sổ, đồ thị);
+            bộ kiểu.đăng ký(lấy từ điển(đồ thị, "lọc nhập rộng", sai));
+        };
+        // Chế độ đối chiếu để đo A/B và truy vết lỗi semantic sau khi lọc.
+        // Mặc định tận dụng lần kiểm tra đầy đủ ở trên trong cùng phiên.
+        dùng lại ngữ nghĩa = đã kiểm tra ngữ nghĩa &&
+            đọc biến môi trường("VPP_SELECTIVE_REVALIDATE", "0") != "1";
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.selective_imports", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        // Index theo importer giữ nguyên thứ tự cạnh trong đồ thị. Khi phát
+        // mỗi import, chỉ cần quét các cạnh của chính module đó; đánh dấu
+        // bằng map để import trùng vẫn lấy đúng cạnh chưa dùng đầu tiên.
+        cạnh theo nguồn = {};
+        các cạnh = đồ thị["cạnh"];
+        lặp(i = 0; i < máy ảo lấy độ dài(các cạnh); i++) {
+            nguồn cạnh = các cạnh[i]["nguồn"];
+            nếu (!máy ảo có khóa từ điển(cạnh theo nguồn, nguồn cạnh)) {
+                cạnh theo nguồn[nguồn cạnh] = [];
+            };
+            máy ảo thêm cuối danh sách(cạnh theo nguồn[nguồn cạnh], i);
+        };
+        phiên = {"đa mô đun": đúng, "cạnh dùng": {},
+                 "cạnh theo nguồn": cạnh theo nguồn,
+                 "đã phát": [], "đã phát theo tên": {},
+                 "id tối đa": -1, "ngoại": [],
+                 "ngữ nghĩa đã kiểm tra": dùng lại ngữ nghĩa,
+                 "tối ưu IR": đọc biến môi trường("VPP_OPTIMIZE_IR", "1") != "0"};
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.edge_index", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        tên gốc = đồ thị["điểm vào"];
+        // Một module vẫn phải xác nhận hỗ trợ worker khi yêu cầu tường minh.
+        // Đồ thị có một phụ thuộc có hai job: root + dependency.
+        nếu (số worker > 1) {
+            phiên["IR đã chuẩn bị"] = biên dịch worker chuẩn bị IR(đồ thị, bộ kiểu, số worker, dùng lại ngữ nghĩa, phiên["tối ưu IR"]);
+            nếu (!máy ảo có khóa từ điển(phiên["IR đã chuẩn bị"], tên gốc)) {
+                ném "biên dịch worker: thiếu IR của mô-đun gốc";
+            };
+            biểu diễn trung gian gốc = phiên["IR đã chuẩn bị"][tên gốc];
+        } hoặc {
+            cây gốc = bộ kiểu.cây hạ IR(tên gốc, dùng lại ngữ nghĩa);
+            biểu diễn trung gian gốc = biên dịch hạ IR từ cây thuần(cây gốc, đúng, dùng lại ngữ nghĩa, phiên["tối ưu IR"]);
+        };
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.prepare_ir", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        gốc dữ liệu = biên dịch phát mã trung gian IR đồ thị lõi(biểu diễn trung gian gốc, sổ,
+            biên dịch sổ tìm mô đun(sổ, tên gốc), đồ thị, phiên);
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.emit_graph", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        bảng hàm = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(sổ["hàm"]); i++) {
+            khai = sổ["hàm"][i];
+            nếu (khai["id"] != i) {
+                ném "biên dịch liên kết: function ID toàn phiên không liên tiếp";
+            };
+            máy ảo thêm cuối danh sách(bảng hàm, {"tên": khai["tên"], "id": i,
+                  "tên index": khai["tên index"], "mô đun": khai["mô đun"],
+                  "tên chạy": khai["tên chạy"],
+                  "ẩn danh": lấy từ điển(khai, "ẩn danh", sai),
+                  "tên index runtime": khai["tên index runtime"],
+                  "bytecode": []});
+        };
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.function_table", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        tất cả khai = [];
+        initializer = [];
+        thứ tự = đồ thị["thứ tự khởi tạo"];
+        lặp(i = 0; i <= máy ảo lấy độ dài(thứ tự); i++) {
+            tên mô đun = đồ thị["điểm vào"];
+            nếu (i < máy ảo lấy độ dài(thứ tự)) { tên mô đun = thứ tự[i]; };
+            ký hiệu = biên dịch sổ tìm mô đun(sổ, tên mô đun);
+            phần = gốc dữ liệu;
+            nếu (i < máy ảo lấy độ dài(thứ tự)) {
+                theo tên = phiên["đã phát theo tên"];
+                nếu (!máy ảo có khóa từ điển(theo tên, tên mô đun)) {
+                    ném "biên dịch liên kết: thiếu initializer '" + tên mô đun + "'";
+                };
+                phần = theo tên[tên mô đun];
+            };
+            nếu (lấy từ điển(phần, "loại", "") != "bytecode V++ chưa liên kết") {
+                ném "biên dịch liên kết: emitter không trả bytecode chưa liên kết";
+            };
+            các hàm = phần["hàm"];
+            chỉ mục ô = mình.biên dịch liên kết chỉ mục(phần["slots"]);
+            số toàn cục = máy ảo lấy độ dài(ký hiệu["trực tiếp"]);
+            nếu (máy ảo lấy độ dài(các hàm) < số toàn cục) {
+                ném "biên dịch liên kết: số hàm không khớp sổ mô-đun";
+            };
+            lặp(j = 0; j < máy ảo lấy độ dài(các hàm); j++) {
+                h = các hàm[j];
+                mã định danh = h["id"];
+                nếu (j < số toàn cục) {
+                    nếu (mã định danh != ký hiệu["trực tiếp"][j]["id"] ||
+                        lấy từ điển(h, "phương thức", sai)) {
+                        ném "biên dịch liên kết: hàm global không khớp sổ mô-đun";
+                    };
+                } hoặc {
+                    nếu (!lấy từ điển(h, "phương thức", sai) && !lấy từ điển(h, "ẩn danh", sai)) {
+                        ném "biên dịch liên kết: thiếu định danh phương thức";
+                    };
+                };
+                nếu (mã định danh < 0 || mã định danh >= máy ảo lấy độ dài(bảng hàm) ||
+                    bảng hàm[mã định danh]["mô đun"] != tên mô đun ||
+                    bảng hàm[mã định danh]["tên"] != h["tên"] ||
+                    bảng hàm[mã định danh]["tên index"] != h["tên index"] ||
+                    (!lấy từ điển(h, "ẩn danh", sai) &&
+                     lấy từ điển(chỉ mục ô, h["tên"], -1) != mã định danh)) {
+                    ném "biên dịch liên kết: thông tin hàm sai mô-đun/function ID";
+                };
+                thân = h["bytecode"];
+                nếu (máy ảo lấy độ dài(thân) < 2 ||
+                    thân[0]["op"] != biên dịch mã thao tác("OP_MO_KHOI") ||
+                    thân[máy ảo lấy độ dài(thân) - 1]["op"] != biên dịch mã thao tác("OP_DONG_KHOI")) {
+                    ném "biên dịch liên kết: thân hàm không hợp lệ '" + h["tên"] + "'";
+                };
+                bảng hàm[mã định danh]["bytecode"] = thân;
+            };
+            nguồn = phần["bytecode"];
+            lặp(j = 0; j < máy ảo lấy độ dài(nguồn); j++) {
+                nếu (nguồn[j]["op"] == biên dịch mã thao tác("OP_HAM")) {
+                    mã định danh = nguồn[j]["chỉ số"];
+                    nếu (mã định danh < 0 || mã định danh >= máy ảo lấy độ dài(bảng hàm) ||
+                        bảng hàm[mã định danh]["mô đun"] != tên mô đun) {
+                        ném "biên dịch liên kết: OP_HAM khai báo sai mô-đun";
+                    };
+                    máy ảo thêm cuối danh sách(tất cả khai, nguồn[j]);
+                };
+            };
+            nếu (i < máy ảo lấy độ dài(thứ tự)) {
+                máy ảo thêm cuối danh sách(initializer, {"định danh": tên mô đun,
+                     "bytecode": nguồn, "slots": phần["slots"]});
+            } hoặc {
+                gốc dữ liệu = phần;
+            };
+        };
+        mình.biên dịch liên kết kiểm tra khai báo(tất cả khai, bảng hàm);
+        lặp(i = 0; i < máy ảo lấy độ dài(bảng hàm); i++) {
+            nếu (máy ảo lấy độ dài(bảng hàm[i]["bytecode"]) == 0) {
+                ném "biên dịch liên kết: thiếu thân hàm '" + bảng hàm[i]["tên"] + "'";
+            };
+        };
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.validate_modules", bắt đầu);
+        bắt đầu = biên dịch hồ sơ bắt đầu(đường hồ sơ);
+        // Chỉ root có entrypoint; một hàm chính trong dependency không được
+        // tự động gọi. Giữ opcode call + HALT giống emitter C++.
+        chỉ mục ô gốc = mình.biên dịch liên kết chỉ mục(gốc dữ liệu["slots"]);
+        điểm vào = lấy từ điển(chỉ mục ô gốc, "chính", -1);
+        nếu (điểm vào == -1) {
+            điểm vào = lấy từ điển(chỉ mục ô gốc, "main", -1);
+        };
+        mã trung gian = [];
+        lặp(i = 0; i < máy ảo lấy độ dài(gốc dữ liệu["bytecode"]); i++) {
+            máy ảo thêm cuối danh sách(mã trung gian, gốc dữ liệu["bytecode"][i]);
+        };
+        nếu (điểm vào != -1) {
+            máy ảo thêm cuối danh sách(mã trung gian, {"op": biên dịch mã thao tác("OP_GOI"),
+                 "toán hạng": 0, "chỉ số": điểm vào, "giá trị": 0});
+        } hoặc {
+            máy ảo thêm cuối danh sách(mã trung gian, {"op": biên dịch mã thao tác("OP_BIEN_SO"),
+                 "toán hạng": 0, "chỉ số": 0, "giá trị": 0});
+        };
+        máy ảo thêm cuối danh sách(mã trung gian, {"op": biên dịch mã thao tác("OP_DUNG_CHUONG_TRINH"),
+             "toán hạng": 0, "chỉ số": 0, "giá trị": 0});
+        biên dịch hồ sơ ghi(đường hồ sơ, "link.finalize", bắt đầu);
+        trả về {"loại": "bytecode V++ đồ thị đã liên kết",
+            "bytecode": mã trung gian, "hàm": bảng hàm,
+            "điểm vào": điểm vào, "slots": gốc dữ liệu["slots"],
+            "đường gốc": đồ thị["điểm vào"],
+            "chuỗi": sổ["chuỗi"], "mô đun khởi tạo": initializer,
+            "ngoại": phiên["ngoại"]};
+    };
+
+    hàm công khai biên dịch chương trình mô đun tự chủ(điểm vào, nguồn) {
+        trả về mình.biên dịch liên kết đồ thị thuần(
+            biên dịch dựng đồ thị nguồn thuần(điểm vào, nguồn));
+    };
+};
+
+
+hàm công khai biên dịch liên kết mã trung gian thuần(sản phẩm biên dịch) {
+    bộ chuyển tiếp = Bộ Liên Kết Bytecode();
+    trả về bộ chuyển tiếp.biên dịch liên kết mã trung gian thuần(sản phẩm biên dịch);
+};
+
+hàm công khai biên dịch chương trình tự chủ(mã nguồn, cây = rỗng) {
+    bộ chuyển tiếp = Bộ Liên Kết Bytecode();
+    trả về bộ chuyển tiếp.biên dịch chương trình tự chủ(mã nguồn, cây);
+};
+
+hàm công khai biên dịch liên kết đồ thị thuần(đồ thị, số worker = rỗng) {
+    bộ chuyển tiếp = Bộ Liên Kết Bytecode();
+    trả về bộ chuyển tiếp.biên dịch liên kết đồ thị thuần(đồ thị, số worker);
+};
+
+hàm công khai biên dịch chương trình mô đun tự chủ(điểm vào, nguồn) {
+    bộ chuyển tiếp = Bộ Liên Kết Bytecode();
+    trả về bộ chuyển tiếp.biên dịch chương trình mô đun tự chủ(điểm vào, nguồn);
+};

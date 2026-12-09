@@ -1,0 +1,145 @@
+# V++ Language Extension 1.0.0
+
+Extension hỗ trợ `.vi` và `.vvm` trong VS Code, Cursor và VSCodium. Ngoài tô màu
+cú pháp, extension cung cấp diagnostics, completion, go-to-definition, hover,
+rename, formatting, Outline, references, signature help và cây thư viện V++.
+Các chức năng phân tích ngữ nghĩa sử dụng compiler V++ chạy với `--lsp`.
+
+## Cú pháp V++ 1.0
+
+Extension nhận diện tên định danh tiếng Việt có dấu và nhiều từ, khai báo `lớp`,
+`giao diện`, `hàm`, `biến`, visibility (`công khai`, `riêng tư`, `bảo vệ`),
+`kế thừa`/`triển khai`, import module có alias `như` và `công khai nhập`.
+System FFI cũng được tô màu theo cú pháp hiện có:
+
+```vi
+công khai nhập gói.mạng.http.chính.*;
+nhập gói.bộ sưu tập.chính.* như sưuTập;
+
+ngoại thư viện c_hệ_thống = "system.c";
+ngoại hàm getenv(tên: c_chuỗi): c_chuỗi từ c_hệ_thống
+    ký hiệu "getenv" abi "c" khả năng "system.env.read";
+
+lớp Bộ Điều Khiển Ứng Dụng {
+    hàm công khai chạy() {
+        in "Xin chào V++";
+    };
+}
+```
+
+Trong Explorer của VS Code, mở **Thư viện V++** để duyệt cây thư viện từ
+`vpp-libraries.json`; dùng lệnh `V++: Làm mới thư viện` để cập nhật.
+Extension tự tải snapshot thư viện từ LSP hoặc dùng catalog trong workspace.
+
+## Gợi ý khi gõ (IntelliSense)
+
+Trong tệp `.vi` và `.vvm`, gõ để nhận gợi ý từ khóa tiếng Việt (`nếu`,
+`trả về`, `công khai`, ...), hàm dựng sẵn, các khai báo trong tệp và mẫu
+code (snippet) cho `hàm`, `lớp`, `nếu`, `lặp`, `thử`, ... Chọn gợi ý bằng
+`Tab`/`Enter`; dùng `Ctrl+Space` để mở danh sách thủ công.
+
+- Hỗ trợ tên nhiều từ và gõ không dấu, ví dụ `tra v` gợi ý `trả về`.
+- Gõ `nhập gói.` để duyệt thư mục và mô đun bằng dấu chấm. Gõ tiếp
+  `nhập gói.lõi.chuyển kiểu.` để chọn một hàm công khai hoặc `*` để nhập hết.
+  Phần mở rộng `.vi` được bỏ khi chèn đường dẫn.
+- Khi compiler đang chạy ở chế độ LSP, danh sách còn gồm tên biến, hàm,
+  lớp và mô đun theo phạm vi ngữ nghĩa. Gợi ý cơ bản vẫn hoạt động khi
+  chưa cài VM hoặc đã tắt LSP.
+
+## Chọn compiler cho LSP
+
+Khi mở workspace chứa mã nguồn V++ (`vpp-libraries.json`), extension ưu tiên
+compiler build từ workspace (ví dụ `build/bin/vpp` trên macOS/Linux,
+`build/bin/vpp.exe` hoặc `build/bin/Release/vpp-cli.exe` trên Windows).
+Nếu không tìm thấy, extension dùng VM do nó quản lý, rồi tìm `vpp`/`vpp.exe`
+trong `PATH`. Có thể đặt đường dẫn thủ công bằng setting
+`vpp.lsp.executable`; dùng `vpp.lsp.enabled` để bật/tắt LSP.
+Khi binary compiler được build lại, extension tự khởi động lại LSP;
+có thể dùng lệnh `V++: Khởi động lại máy chủ ngôn ngữ` khi cần.
+
+## Cài V++ từ gói VDK
+
+Tải VDK phù hợp từ [GitHub Releases](https://github.com/winbiru/VXX/releases)
+và làm theo [hướng dẫn cài đặt VDK](README.md#cài-đặt-từ-vdk) để thêm
+thư mục `bin` vào PATH. Khởi động lại VS Code để nhận PATH mới.
+
+Các gói VDK bao gồm VM, compiler, runtime và công cụ native:
+
+- macOS Apple Silicon: `VDK-<version>-macos-arm64.tar.gz`
+- Linux x64: `VDK-<version>-linux-x64.tar.gz`
+- Windows x64: `VDK-<version>-windows-x64.zip`
+
+Nếu cần, cấu hình đường dẫn công cụ LSP qua setting `vpp.lsp.executable`.
+Extension hiện tự cấu hình terminal khi phát hiện workspace compiler native đã build trên macOS ARM64.
+Bạn có thể dùng lệnh `V++: Mở GitHub Releases` để mở trang tải VDK.
+
+## V++-style installer
+
+Script `vpp-lang` yêu cầu Node.js để đọc version từ `package.json` và đồng bộ
+cấu hình editor. Các lệnh `install` ghi vào thư mục extension của editor;
+`pack` chỉ tạo gói mà không cài vào editor.
+
+```bash
+./scripts/vpp-lang install
+```
+
+Install the `vpp-lang` command into your user PATH:
+
+```bash
+./scripts/vpp-lang self-install
+vpp-lang install
+```
+
+Install for one editor:
+
+```bash
+./scripts/vpp-lang install --editor vscode
+./scripts/vpp-lang install --editor cursor
+./scripts/vpp-lang install --editor vscodium
+```
+
+Other commands:
+
+```bash
+./scripts/vpp-lang list
+./scripts/vpp-lang pack
+./scripts/vpp-lang uninstall --editor vscode
+./scripts/vpp-lang self-uninstall
+```
+
+Lệnh `pack` tạo gói `dist/vpp-language-1.0.0.vlang`.
+Để kiểm tra nhanh các regex, symbols và thứ tự chọn compiler:
+
+```bash
+node scripts/quality/check_vpp_extension.js
+```
+
+## VS Code
+
+After installing, reload VS Code and open any `.vi` file.
+
+The extension does **not** replace your current VS Code color theme. It only
+adds TextMate colors for V++-specific `.vietvm` scopes, so the workbench,
+sidebar, tabs, status bar and other languages keep the theme you already use.
+
+For `.vi` / `.vvm` source code only:
+
+- keywords such as `nếu`, `lặp`, `trả về`, `nhập`, `hàm`, `lớp`: `#CC7832`;
+- function and built-in calls: `#FFC66D`;
+- strings and import paths: `#6A8759`;
+- numbers: `#6897BB`;
+- comments: `#808080`;
+- regular variables and operators: `#A9B7C6`;
+- parameters: `#9876AA`.
+
+For development without installing:
+
+1. Open this project in VS Code.
+2. Press `F5`.
+3. In the Extension Development Host window, open a `.vi` file.
+
+## Other editors
+
+Editors that support VS Code extension folders can use the files generated by `vpp-lang install`.
+
+JetBrains IDEs, Vim, Neovim, and Sublime Text need their own syntax plugin/file format; they do not directly use this VS Code extension.

@@ -1,0 +1,78 @@
+nhập gói.hằng.lỗi lõi.*;
+// Registry ký hiệu locale deterministic dùng chung cho formatter và vi.locale.
+// Không đọc process locale và không phụ thuộc native locale APIs.
+
+nhập gói.văn bản.chuỗi.độ dài;
+nhập gói.lõi.chuyển kiểu.loại của;
+nhập gói.văn bản.chuỗi.chuỗi thường;
+
+hàm công khai ký hiệu vùng chuẩn hóa(vùng) {
+    nếu (loại của(vùng) != "chuỗi") {
+        ném LỖI_LOCALE_INVALID;
+    };
+    nếu (vùng == "C" || vùng == "POSIX" || vùng == "c" || vùng == "posix") {
+        trả về "C";
+    };
+
+    kết quả = "";
+    lặp(i = 0; i < máy ảo lấy độ dài(vùng); i++) {
+        c = vùng[i];
+        nếu (c == ".") {
+            trả về kết quả;
+        };
+        nếu (c == "_") {
+            c = "-";
+        };
+        nếu (i < 2) {
+            c = chuỗi thường(c);
+        };
+        kết quả = kết quả + c;
+    };
+    trả về kết quả;
+};
+
+hàm công khai ký hiệu vùng lấy(vùng = rỗng) {
+    nếu (vùng == rỗng) {
+        trả về {
+            "tên": "C",
+            "ngôn ngữ": "en",
+            "thập phân": ".",
+            "nhóm": ","
+        };
+    };
+    tên = ký hiệu vùng chuẩn hóa(vùng);
+    nếu (tên == "C") {
+        trả về {
+            "tên": "C",
+            "ngôn ngữ": "en",
+            "thập phân": ".",
+            "nhóm": ","
+        };
+    };
+    nếu (tên == "vi" || tên == "vi-VN" || tên == "vi-vn") {
+        trả về {
+            "tên": "vi-VN",
+            "ngôn ngữ": "vi",
+            "thập phân": ",",
+            "nhóm": "."
+        };
+    };
+    nếu (tên == "en" || tên == "en-US" || tên == "en-us") {
+        trả về {
+            "tên": "en-US",
+            "ngôn ngữ": "en",
+            "thập phân": ".",
+            "nhóm": ","
+        };
+    };
+    ném "LOCALE_UNSUPPORTED";
+};
+
+hàm công khai ký hiệu vùng hỗ trợ(vùng) {
+    thử {
+        ký hiệu vùng lấy(vùng);
+        trả về đúng;
+    } bắt lỗi (e) {
+        trả về sai;
+    };
+};

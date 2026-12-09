@@ -1,0 +1,30 @@
+lớp Box {
+    hàm gán giá trị(value) {
+        mình.value = value;
+    }
+
+    hàm lấy giá trị() {
+        trả về mình.value;
+    }
+
+    hàm sao chép từ(other) {
+        mình.gán giá trị(other.lấy giá trị());
+        trả về mình.lấy giá trị();
+    }
+};
+
+hàm chính() {
+    a = Box();
+    b = Box();
+
+    a.gán giá trị(7);
+    b.gán giá trị(20);
+    in a.lấy giá trị();
+    in b.lấy giá trị();
+
+    in b.sao chép từ(a);
+    a.gán giá trị(99);
+
+    in a.lấy giá trị();
+    in b.lấy giá trị();
+};

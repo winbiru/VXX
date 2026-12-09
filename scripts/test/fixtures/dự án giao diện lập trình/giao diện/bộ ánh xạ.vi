@@ -1,0 +1,8 @@
+// Contract chuyển đổi dữ liệu giữa DTO và Entity.
+
+giao diện Giao Diện Ánh Xạ Người Dùng {
+    hàm tạo thực thể(payload);
+    hàm cập nhật thực thể(userId, payload);
+    hàm tạo điều kiện tìm kiếm(keyword);
+    hàm tạo phản hồi người dùng(dbRes);
+};

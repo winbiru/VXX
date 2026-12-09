@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Transparent background -->
+  <g id="V++" transform="translate(0,0)">
+    <!-- V -->
+    <path d="M120 150 H158 L224 338 L290 150 H328 L246 370 H202 Z"
+          fill="#F4F6FF"/>
+
+    <!-- First + -->
+    <g fill="#38BDF8">
+      <rect x="320" y="226" width="24" height="92" rx="2"/>
+      <rect x="286" y="260" width="92" height="24" rx="2"/>
+    </g>
+
+    <!-- Second + -->
+    <g fill="#6366F1">
+      <rect x="408" y="226" width="24" height="92" rx="2"/>
+      <rect x="374" y="260" width="92" height="24" rx="2"/>
+    </g>
+  </g>
+</svg>

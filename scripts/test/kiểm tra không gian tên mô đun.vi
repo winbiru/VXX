@@ -1,0 +1,6 @@
+nhập scripts.test.modules.toán học.* như toán;
+
+hàm chính() {
+    in toán.tính tổng(2, 3);
+    in toán.tính tích(4, 5);
+};

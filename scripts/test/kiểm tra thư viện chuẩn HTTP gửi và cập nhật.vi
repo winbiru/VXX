@@ -1,0 +1,20 @@
+nhập gói.chuẩn.chính.*;
+
+hàm chính() {
+    in mạng gửi("http://127.0.0.1:18080/post", "{\"nguon\":\"vpp\",\"ok\":1}") == "POST|{\"nguon\":\"vpp\",\"ok\":1}";
+    in mạng gửi("http://127.0.0.1:18080/post", "{\"wrapper\":\"post\"}") == "POST|{\"wrapper\":\"post\"}";
+
+    in mạng cập nhật("http://127.0.0.1:18080/put", "{\"nguon\":\"vpp\",\"ok\":1}") == "PUT|{\"nguon\":\"vpp\",\"ok\":1}";
+    in mạng cập nhật("http://127.0.0.1:18080/put", "{\"wrapper\":\"put\"}") == "PUT|{\"wrapper\":\"put\"}";
+
+    payload = "{\"text\":\"xin chào \\\"V++\\\" \\\\ 100% &\"}";
+    in mạng gửi("http://127.0.0.1:18080/post", payload) == "POST|" + payload;
+
+    in mạng gửi(
+        "http://127.0.0.1:18080/inspect/user-42?keyword=V%2B%2B",
+        "{\"name\":\"An\",\"count\":42}"
+    ) == "V%2B%2B|An|user-42";
+
+    in mạng xóa("http://127.0.0.1:18080/delete") == "DELETE|";
+    in dịch vụ tài nguyên xóa("http://127.0.0.1:18080", "/delete") == "DELETE|";
+};

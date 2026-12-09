@@ -1,0 +1,12 @@
+{
+  "name": "vpp-language",
+  "displayName": "V++ Language",
+  "version": "1.0.0",
+  "publisher": "vpp",
+  "icon": "assets/icons/vpp-file.png",
+  "languageId": "vpp",
+  "extensions": [".vi", ".vvm"],
+  "grammar": "syntaxes/vpp.tmLanguage.json",
+  "configuration": "language-configuration.json",
+  "readme": "INSTALL_EDITOR_HIGHLIGHT.md"
+}

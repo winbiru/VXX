@@ -1,0 +1,415 @@
+nhập gói.hằng.cơ sở dữ liệu.*;
+// Module: dữ liệu.kết nối cơ sở dữ liệu
+// Mục đích: cung cấp API cấu hình và thực thi truy vấn cho nhiều engine DB.
+// Hỗ trợ hiện tại: MySQL, PostgreSQL, SQLite qua JDBC URL + driver class.
+
+nhập gói.bộ sưu tập.từ điển.lấy từ điển;
+nhập gói.lõi.chuyển kiểu.thành chuỗi;
+nhập gói.văn bản.chuỗi.*;
+nhập gói.hệ thống.tiến trình.chạy tiến trình;
+nhập gói.hệ thống.nền tảng.tên nền tảng;
+nhập gói.hệ thống.môi trường.đọc biến môi trường;
+nhập gói.nhập xuất.đường dẫn.đường dẫn tuyệt đối;
+
+
+// Lớp sở hữu toàn bộ thuật toán của mô-đun; các hàm bên dưới chỉ giữ API cũ.
+lớp công khai Trình Điều Khiển Cơ Sở Dữ Liệu {
+    hàm công khai khởi tạo() {};
+
+    hàm riêng tư cơ sở dữ liệu lỗi cấu hình(lý độ) {
+        trả về {DB_KHÓA_OK: sai, DB_KHÓA_LÝ_DO: lý độ};
+    };
+
+    hàm riêng tư cơ sở dữ liệu đọc số nguyên thập phân(văn bản) {
+        nếu (văn bản == "") {
+            trả về {DB_KHÓA_OK: sai, DB_KHÓA_GIÁ_TRỊ: 0};
+        };
+        dấu = 1;
+        bắt đầu = 0;
+        nếu (văn bản[0] == "-") {
+            dấu = -1;
+            bắt đầu = 1;
+        } hoặc {
+            nếu (văn bản[0] == "+") {
+                bắt đầu = 1;
+            };
+        };
+        nếu (bắt đầu >= máy ảo lấy độ dài(văn bản)) {
+            trả về {DB_KHÓA_OK: sai, DB_KHÓA_GIÁ_TRỊ: 0};
+        };
+        giá trị = 0;
+        chữ số = "0123456789";
+        lặp(i = bắt đầu; i < máy ảo lấy độ dài(văn bản); i++) {
+            số = tìm chuỗi chính xác(chữ số, văn bản[i], 0);
+            nếu (số == rỗng) {
+                trả về {DB_KHÓA_OK: sai, DB_KHÓA_GIÁ_TRỊ: 0};
+            };
+            giá trị = giá trị * 10 + số;
+        };
+        trả về {DB_KHÓA_OK: đúng, DB_KHÓA_GIÁ_TRỊ: giá trị * dấu};
+    };
+
+    hàm riêng tư cơ sở dữ liệu cấu hình giao vận tin cậy(địa chỉ kết nối cơ sở dữ liệu, tiền tố, bộ máy, cổng mặc định) {
+        nếu (!bắt đầu bằng(địa chỉ kết nối cơ sở dữ liệu, tiền tố)) {
+            trả về mình.cơ sở dữ liệu lỗi cấu hình(DB_LỖI_JDBC_PREFIX);
+        };
+        phần còn lại = con chuỗi(địa chỉ kết nối cơ sở dữ liệu, máy ảo lấy độ dài(tiền tố), máy ảo lấy độ dài(địa chỉ kết nối cơ sở dữ liệu));
+        vị trí gạch = tìm chuỗi chính xác(phần còn lại, "/", 0);
+        nếu (vị trí gạch == rỗng || vị trí gạch == 0) {
+            trả về mình.cơ sở dữ liệu lỗi cấu hình("invalid-host-or-database");
+        };
+
+        máy đích cổng mạng = bỏ khoảng trắng(con chuỗi(phần còn lại, 0, vị trí gạch));
+        phần cơ sở dữ liệu và truy vấn = con chuỗi(phần còn lại, vị trí gạch + 1, máy ảo lấy độ dài(phần còn lại));
+        máy đích = máy đích cổng mạng;
+        cổng = cổng mặc định;
+        vị trí hai chấm = tìm chuỗi chính xác(máy đích cổng mạng, ":", 0);
+        nếu (vị trí hai chấm != rỗng) {
+            máy đích = bỏ khoảng trắng(con chuỗi(máy đích cổng mạng, 0, vị trí hai chấm));
+            chữ cổng = bỏ khoảng trắng(con chuỗi(
+                máy đích cổng mạng,
+                vị trí hai chấm + 1,
+                máy ảo lấy độ dài(máy đích cổng mạng)
+            ));
+            nếu (chữ cổng == "") {
+                trả về mình.cơ sở dữ liệu lỗi cấu hình(DB_LỖI_CỔNG);
+            };
+            cổng đã đọc = mình.cơ sở dữ liệu đọc số nguyên thập phân(chữ cổng);
+            nếu (!lấy từ điển(cổng đã đọc, DB_KHÓA_OK, sai)) {
+                trả về mình.cơ sở dữ liệu lỗi cấu hình(DB_LỖI_CỔNG);
+            };
+            cổng = lấy từ điển(cổng đã đọc, DB_KHÓA_GIÁ_TRỊ, 0);
+        };
+        nếu (máy đích == "") {
+            trả về mình.cơ sở dữ liệu lỗi cấu hình("missing-host");
+        };
+
+        cơ sở dữ liệu = phần cơ sở dữ liệu và truy vấn;
+        truy vấn = "";
+        vị trí hỏi = tìm chuỗi chính xác(phần cơ sở dữ liệu và truy vấn, "?", 0);
+        nếu (vị trí hỏi != rỗng) {
+            cơ sở dữ liệu = con chuỗi(phần cơ sở dữ liệu và truy vấn, 0, vị trí hỏi);
+            truy vấn = con chuỗi(phần cơ sở dữ liệu và truy vấn, vị trí hỏi + 1, máy ảo lấy độ dài(phần cơ sở dữ liệu và truy vấn));
+        };
+        cơ sở dữ liệu = bỏ khoảng trắng(cơ sở dữ liệu);
+        nếu (cơ sở dữ liệu == "") {
+            trả về mình.cơ sở dữ liệu lỗi cấu hình("missing-database");
+        };
+        trả về {
+            DB_KHÓA_OK: đúng,
+            DB_KHÓA_ENGINE: bộ máy,
+            DB_KHÓA_HOST: máy đích,
+            DB_KHÓA_PORT: cổng,
+            DB_KHÓA_DATABASE: cơ sở dữ liệu,
+            DB_KHÓA_PATH: "",
+            DB_KHÓA_CREATE: chứa chính xác(truy vấn, "createDatabaseIfNotExist=true")
+        };
+    };
+
+    hàm công khai cơ sở dữ liệu phân tích cấu hình(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu) {
+        nếu (bắt đầu bằng(địa chỉ kết nối cơ sở dữ liệu, JDBC_MYSQL) ||
+            chứa chính xác(tên lớp điều khiển, DB_MYSQL)) {
+            trả về mình.cơ sở dữ liệu cấu hình giao vận tin cậy(địa chỉ kết nối cơ sở dữ liệu, JDBC_MYSQL, DB_MYSQL, CỔNG_MYSQL);
+        };
+        nếu (bắt đầu bằng(địa chỉ kết nối cơ sở dữ liệu, JDBC_POSTGRESQL) ||
+            chứa chính xác(tên lớp điều khiển, DB_POSTGRESQL)) {
+            trả về mình.cơ sở dữ liệu cấu hình giao vận tin cậy(địa chỉ kết nối cơ sở dữ liệu, JDBC_POSTGRESQL, DB_POSTGRESQL, CỔNG_POSTGRESQL);
+        };
+        nếu (bắt đầu bằng(địa chỉ kết nối cơ sở dữ liệu, JDBC_SQLITE) ||
+            chứa chính xác(tên lớp điều khiển, DB_SQLITE)) {
+            nếu (!bắt đầu bằng(địa chỉ kết nối cơ sở dữ liệu, JDBC_SQLITE)) {
+                trả về mình.cơ sở dữ liệu lỗi cấu hình(DB_LỖI_JDBC_PREFIX);
+            };
+            đường tệp = bỏ khoảng trắng(con chuỗi(địa chỉ kết nối cơ sở dữ liệu, máy ảo lấy độ dài(JDBC_SQLITE), máy ảo lấy độ dài(địa chỉ kết nối cơ sở dữ liệu)));
+            nếu (đường tệp == "") {
+                trả về mình.cơ sở dữ liệu lỗi cấu hình("missing-sqlite-path");
+            };
+            trả về {
+                DB_KHÓA_OK: đúng,
+                DB_KHÓA_ENGINE: DB_SQLITE,
+                DB_KHÓA_HOST: "",
+                DB_KHÓA_PORT: 0,
+                DB_KHÓA_DATABASE: "",
+                DB_KHÓA_PATH: đường tệp,
+                DB_KHÓA_CREATE: sai
+            };
+        };
+        trả về mình.cơ sở dữ liệu lỗi cấu hình(DB_LỖI_DRIVER);
+    };
+
+    hàm công khai cơ sở dữ liệu định danh an toàn(tên) {
+        nếu (tên == "") { trả về sai; };
+        lặp(i = 0; i < máy ảo lấy độ dài(tên); i++) {
+            c = tên[i];
+            hợp lệ = (c >= "a" && c <= "z") ||
+                (c >= "A" && c <= "Z") ||
+                (c >= "0" && c <= "9") ||
+                c == "_";
+            nếu (!hợp lệ) { trả về sai; };
+        };
+        trả về đúng;
+    };
+
+    hàm riêng tư cơ sở dữ liệu chuẩn hóa từ tố(thô, báo lỗi khi rỗng = đúng) {
+        văn bản = bỏ khoảng trắng(thô);
+        nếu (văn bản == "" && báo lỗi khi rỗng) {
+            trả về DB_LỆNH_THẤT_BẠI;
+        };
+        kết quả = "";
+        lặp(i = 0; i < máy ảo lấy độ dài(văn bản); i++) {
+            c = văn bản[i];
+            nếu (c == "\n" || c == "\r" || c == "\t") {
+                kết quả = kết quả + " ";
+            } hoặc {
+                nếu (c == "|") {
+                    kết quả = kết quả + "/";
+                } hoặc {
+                    kết quả = kết quả + c;
+                };
+            };
+        };
+        trả về bỏ khoảng trắng(kết quả);
+    };
+
+    hàm riêng tư cơ sở dữ liệu lệnh máy khách(cấu hình, tên đăng nhập, mật khẩu, sql, dùng cơ sở dữ liệu) {
+        tên đăng nhập = thành chuỗi(tên đăng nhập);
+        mật khẩu = thành chuỗi(mật khẩu);
+        sql = thành chuỗi(sql);
+        bộ máy = lấy từ điển(cấu hình, DB_KHÓA_ENGINE, "");
+        nếu (bộ máy != DB_SQLITE && tên đăng nhập == "") {
+            trả về {DB_KHÓA_OK: sai, DB_KHÓA_LÝ_DO: DB_LỖI_THIẾU_TÊN_ĐĂNG_NHẬP};
+        };
+        máy đích = lấy từ điển(cấu hình, DB_KHÓA_HOST, "");
+        cổng mạng = thành chuỗi(lấy từ điển(cấu hình, DB_KHÓA_PORT, 0));
+        cơ sở dữ liệu = lấy từ điển(cấu hình, DB_KHÓA_DATABASE, "");
+        nếu (bộ máy == DB_MYSQL) {
+            đối số dòng lệnh = ["--protocol=TCP", "--batch", "--skip-column-names",
+                "-h", máy đích, "-P", cổng mạng, "-u", tên đăng nhập];
+            nếu (dùng cơ sở dữ liệu) {
+                máy ảo thêm cuối danh sách(đối số dòng lệnh, "-D"); máy ảo thêm cuối danh sách(đối số dòng lệnh, cơ sở dữ liệu);
+            };
+            máy ảo thêm cuối danh sách(đối số dòng lệnh, "-e"); máy ảo thêm cuối danh sách(đối số dòng lệnh, sql);
+            trả về {DB_KHÓA_OK: đúng, "chương trình": DB_MYSQL, "đối số": đối số dòng lệnh,
+                "môi trường": {"MYSQL_PWD": mật khẩu},
+                "dự phòng": "/opt/homebrew/opt/mysql-client/bin/mysql",
+                "lỗi mở": "cannot-open-mysql-process"};
+        };
+        nếu (bộ máy == DB_POSTGRESQL) {
+            nếu (!dùng cơ sở dữ liệu) { cơ sở dữ liệu = "postgres"; };
+            trả về {DB_KHÓA_OK: đúng, "chương trình": "psql",
+                "đối số": ["-h", máy đích, "-p", cổng mạng, "-U", tên đăng nhập,
+                    "-d", cơ sở dữ liệu, "-At", "-c", sql],
+                "môi trường": {"PGPASSWORD": mật khẩu},
+                "dự phòng": "/opt/homebrew/bin/psql", "lỗi mở": "cannot-open-psql-process"};
+        };
+        nếu (bộ máy == DB_SQLITE) {
+            chương trình = "sqlite3";
+            nếu (tên nền tảng() == "windows") { chương trình = "sqlite3.exe"; };
+            chương trình = đọc biến môi trường("VPP_SQLITE3", chương trình);
+            đường tệp = lấy từ điển(cấu hình, DB_KHÓA_PATH, "");
+            // SQLite CLI có thể hiểu đối số bắt đầu bằng dấu chấm là lệnh shell.
+            nếu (bắt đầu bằng(đường tệp, ".")) { đường tệp = đường dẫn tuyệt đối(đường tệp); };
+            trả về {DB_KHÓA_OK: đúng, "chương trình": chương trình,
+                "đối số": [đường tệp, sql],
+                "môi trường": {}, "dự phòng": "", "lỗi mở": "cannot-open-sqlite-process"};
+        };
+        trả về {DB_KHÓA_OK: sai, DB_KHÓA_LÝ_DO: DB_LỖI_DRIVER};
+    };
+
+    // Chọn client, dựng argv/environment, dự phòng và diễn giải exit status đều ở V++.
+    hàm riêng tư cơ sở dữ liệu chạy primitive(cấu hình, tên đăng nhập, mật khẩu, sql, dùng cơ sở dữ liệu) {
+        lệnh = mình.cơ sở dữ liệu lệnh máy khách(cấu hình, tên đăng nhập, mật khẩu, sql, dùng cơ sở dữ liệu);
+        nếu (!lấy từ điển(lệnh, DB_KHÓA_OK, sai)) {
+            trả về {DB_KHÓA_OK: sai, DB_KHÓA_LÝ_DO: lấy từ điển(lệnh, DB_KHÓA_LÝ_DO, DB_LỆNH_THẤT_BẠI), DB_KHÓA_KẾT_QUẢ: ""};
+        };
+        đối số dòng lệnh = lấy từ điển(lệnh, "đối số", []);
+        giá trị môi trường = lấy từ điển(lệnh, "môi trường", {});
+        thô = chạy tiến trình(lấy từ điển(lệnh, "chương trình", ""), đối số dòng lệnh, giá trị môi trường);
+        nếu (!lấy từ điển(thô, "khởi chạy", sai)) {
+            dự phòng = lấy từ điển(lệnh, "dự phòng", "");
+            nếu (dự phòng != "" && tên nền tảng() == "macos") {
+                thô = chạy tiến trình(dự phòng, đối số dòng lệnh, giá trị môi trường);
+            };
+        };
+        nếu (!lấy từ điển(thô, "khởi chạy", sai)) {
+            trả về {DB_KHÓA_OK: sai, DB_KHÓA_LÝ_DO: lấy từ điển(lệnh, "lỗi mở", DB_LỆNH_THẤT_BẠI), DB_KHÓA_KẾT_QUẢ: ""};
+        };
+        nếu (lấy từ điển(thô, "mã thoát", -1) != 0 || lấy từ điển(thô, "lỗi", "") != "") {
+            lý độ = lấy từ điển(thô, "đầu ra", "");
+            nếu (lý độ == "") { lý độ = lấy từ điển(thô, "lỗi", ""); };
+            trả về {
+                DB_KHÓA_OK: sai,
+                DB_KHÓA_LÝ_DO: mình.cơ sở dữ liệu chuẩn hóa từ tố(lý độ),
+                DB_KHÓA_KẾT_QUẢ: ""
+            };
+        };
+        trả về {
+            DB_KHÓA_OK: đúng,
+            DB_KHÓA_LÝ_DO: "",
+            DB_KHÓA_KẾT_QUẢ: mình.cơ sở dữ liệu chuẩn hóa từ tố(lấy từ điển(thô, "đầu ra", ""), sai)
+        };
+    };
+
+    hàm riêng tư cơ sở dữ liệu chuẩn bị cơ sở dữ liệu(cấu hình, tên đăng nhập, mật khẩu) {
+        bộ máy = lấy từ điển(cấu hình, DB_KHÓA_ENGINE, "");
+        nếu (bộ máy == DB_SQLITE || !lấy từ điển(cấu hình, DB_KHÓA_CREATE, sai)) {
+            trả về {DB_KHÓA_OK: đúng, DB_KHÓA_LÝ_DO: "", DB_KHÓA_KẾT_QUẢ: ""};
+        };
+        cơ sở dữ liệu = lấy từ điển(cấu hình, DB_KHÓA_DATABASE, "");
+        nếu (!mình.cơ sở dữ liệu định danh an toàn(cơ sở dữ liệu)) {
+            trả về {DB_KHÓA_OK: sai, DB_KHÓA_LÝ_DO: "unsafe-database-name", DB_KHÓA_KẾT_QUẢ: ""};
+        };
+        nếu (bộ máy == DB_MYSQL) {
+            trả về mình.cơ sở dữ liệu chạy primitive(
+                cấu hình,
+                tên đăng nhập,
+                mật khẩu,
+                "CREATE DATABASE IF NOT EXISTS `" + cơ sở dữ liệu + "`;",
+                sai
+            );
+        };
+        kiểm tra = mình.cơ sở dữ liệu chạy primitive(
+            cấu hình,
+            tên đăng nhập,
+            mật khẩu,
+            "SELECT 1 FROM pg_database WHERE datname='" + cơ sở dữ liệu + "';",
+            sai
+        );
+        nếu (!lấy từ điển(kiểm tra, DB_KHÓA_OK, sai)) { trả về kiểm tra; };
+        nếu (lấy từ điển(kiểm tra, DB_KHÓA_KẾT_QUẢ, "") == "1") { trả về kiểm tra; };
+        trả về mình.cơ sở dữ liệu chạy primitive(
+            cấu hình,
+            tên đăng nhập,
+            mật khẩu,
+            "CREATE DATABASE \"" + cơ sở dữ liệu + "\";",
+            sai
+        );
+    };
+
+    hàm riêng tư cơ sở dữ liệu lỗi kết quả(lý độ) {
+        trả về DB_LỖI + lý độ;
+    };
+
+    // JDBC, lựa chọn client, argv và policy kết nối ở V++; VM chỉ spawn executable.
+    hàm công khai kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+        cấu hình = mình.cơ sở dữ liệu phân tích cấu hình(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu);
+        nếu (!lấy từ điển(cấu hình, DB_KHÓA_OK, sai)) {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(lấy từ điển(cấu hình, DB_KHÓA_LÝ_DO, DB_LỆNH_THẤT_BẠI));
+        };
+        bộ máy = lấy từ điển(cấu hình, DB_KHÓA_ENGINE, "");
+        nếu (bộ máy != DB_SQLITE && tên đăng nhập == "") {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(DB_LỖI_THIẾU_TÊN_ĐĂNG_NHẬP);
+        };
+        chuẩn bị = mình.cơ sở dữ liệu chuẩn bị cơ sở dữ liệu(cấu hình, tên đăng nhập, mật khẩu);
+        nếu (!lấy từ điển(chuẩn bị, DB_KHÓA_OK, sai)) {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(lấy từ điển(chuẩn bị, DB_KHÓA_LÝ_DO, DB_LỆNH_THẤT_BẠI));
+        };
+        kết quả = mình.cơ sở dữ liệu chạy primitive(cấu hình, tên đăng nhập, mật khẩu, SQL_KIỂM_TRA, đúng);
+        nếu (!lấy từ điển(kết quả, DB_KHÓA_OK, sai)) {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(lấy từ điển(kết quả, DB_KHÓA_LÝ_DO, DB_LỆNH_THẤT_BẠI));
+        };
+        trả về DB_ĐÃ_KẾT_NỐI;
+    };
+
+    // SQL result contract cũng được dựng ở V++.
+    hàm công khai truy vấn cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql) {
+        cấu hình = mình.cơ sở dữ liệu phân tích cấu hình(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu);
+        nếu (!lấy từ điển(cấu hình, DB_KHÓA_OK, sai)) {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(lấy từ điển(cấu hình, DB_KHÓA_LÝ_DO, DB_LỆNH_THẤT_BẠI));
+        };
+        bộ máy = lấy từ điển(cấu hình, DB_KHÓA_ENGINE, "");
+        nếu (bộ máy != DB_SQLITE && tên đăng nhập == "") {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(DB_LỖI_THIẾU_TÊN_ĐĂNG_NHẬP);
+        };
+        kết quả = mình.cơ sở dữ liệu chạy primitive(cấu hình, tên đăng nhập, mật khẩu, sql, đúng);
+        nếu (!lấy từ điển(kết quả, DB_KHÓA_OK, sai)) {
+            trả về mình.cơ sở dữ liệu lỗi kết quả(lấy từ điển(kết quả, DB_KHÓA_LÝ_DO, DB_LỆNH_THẤT_BẠI));
+        };
+        kết xuất = lấy từ điển(kết quả, DB_KHÓA_KẾT_QUẢ, "");
+        nếu (kết xuất == "") {
+            trả về "DB_OK|affected=1";
+        };
+        trả về DB_THÀNH_CÔNG + kết xuất;
+    };
+
+    // Ghi chú hàm: ngắt kết nối logic ở tầng gói.
+    hàm công khai ngắt kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+        trả về DB_ĐÃ_NGẮT;
+    };
+
+    // Ghi chú hàm: kiểm tra nhanh kết nối bằng SELECT 1.
+    hàm công khai kiểm tra kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+        trả về mình.truy vấn cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, SQL_KIỂM_TRA);
+    };
+
+    // Ghi chú hàm: wrapper tên đa từ để giữ cú pháp thân thiện.
+    hàm công khai cơ sở dữ liệu kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+        trả về mình.kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+    };
+
+    // Ghi chú hàm: wrapper tên đa từ để giữ cú pháp thân thiện.
+    hàm công khai cơ sở dữ liệu truy vấn(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql) {
+        trả về mình.truy vấn cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql);
+    };
+
+    // Ghi chú hàm: wrapper tên đa từ để giữ cú pháp thân thiện.
+    hàm công khai cơ sở dữ liệu ngắt kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+        trả về mình.ngắt kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+    };
+
+    // Ghi chú hàm: wrapper tên đa từ để giữ cú pháp thân thiện.
+    hàm công khai cơ sở dữ liệu kiểm tra kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+        trả về mình.kiểm tra kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+    };
+};
+
+
+hàm công khai cơ sở dữ liệu phân tích cấu hình(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.cơ sở dữ liệu phân tích cấu hình(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu);
+};
+
+hàm công khai cơ sở dữ liệu định danh an toàn(tên) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.cơ sở dữ liệu định danh an toàn(tên);
+};
+
+hàm công khai kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+};
+
+hàm công khai truy vấn cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.truy vấn cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql);
+};
+
+hàm công khai ngắt kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.ngắt kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+};
+
+hàm công khai kiểm tra kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.kiểm tra kết nối cơ sở dữ liệu(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+};
+
+hàm công khai cơ sở dữ liệu kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.cơ sở dữ liệu kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+};
+
+hàm công khai cơ sở dữ liệu truy vấn(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.cơ sở dữ liệu truy vấn(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu, sql);
+};
+
+hàm công khai cơ sở dữ liệu ngắt kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.cơ sở dữ liệu ngắt kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+};
+
+hàm công khai cơ sở dữ liệu kiểm tra kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu) {
+    bộ chuyển tiếp = Trình Điều Khiển Cơ Sở Dữ Liệu();
+    trả về bộ chuyển tiếp.cơ sở dữ liệu kiểm tra kết nối(tên lớp điều khiển, địa chỉ kết nối cơ sở dữ liệu, tên đăng nhập, mật khẩu);
+};

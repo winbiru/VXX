@@ -1,0 +1,9 @@
+// Import resolution hiện dùng base của compilation context (entry module),
+// nên fixture ghi đường dẫn từ scripts/test/ để khóa đúng contract hiện tại.
+nhập modules.vòng đời lá.*;
+
+in "mid-init";
+
+hàm giá trị trung gian() {
+    trả về giá trị lá() + 1;
+};

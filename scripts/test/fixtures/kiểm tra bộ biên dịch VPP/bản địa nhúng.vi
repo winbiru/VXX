@@ -1,0 +1,4 @@
+hàm chính() {
+    in chạy kịch bản máy ảo("in 8;", ".") == "8\n";
+    in chạy kịch bản máy ảo("nhập thư viện.toán.* như m; in m.cộng(40);", "embedded") == "init\n42\n";
+};
