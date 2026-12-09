@@ -18,7 +18,7 @@
 [![Standard library catalog: 53 libraries](https://img.shields.io/badge/stdlib%20catalog-53%20libraries-blue.svg)](vpp-libraries.json)
 [![Bootstrap and regression tests](https://img.shields.io/badge/tests-bootstrap%20%26%20regression-blue.svg)](#kiểm-thử-và-chất-lượng)
 
-[![VDK](https://img.shields.io/badge/VDK-1.0.0%20dev-blue.svg)](#cài-đặt-từ-vdk)
+[![VDK](https://img.shields.io/badge/VDK-1.0.0-blue.svg)](#cài-đặt-từ-vdk)
 [![Platforms](https://img.shields.io/badge/Platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue.svg)](#trạng-thái-nền-tảng)
 [![Architecture](https://img.shields.io/badge/Architecture-ARM64%20%7C%20x86__64-blue.svg)](#trạng-thái-nền-tảng)
 [![VS Code support](https://img.shields.io/badge/editor-VS%20Code-007ACC.svg)](INSTALL_EDITOR_HIGHLIGHT.md)
@@ -33,15 +33,15 @@
 
 VDK là bộ công cụ V++ gồm bộ biên dịch, runtime, thư viện chuẩn và CLI.
 
-Chọn nền tảng để cài VDK **1.0.0**. Các lệnh lưu `PATH` và cấu hình UTF-8 cho tài khoản hiện tại để dùng `vpp` và `vdk` trong các terminal sau. [Bản phát hành `0.9.7`](https://github.com/winbiru/VXX/releases/tag/0.9.7)
+Chọn nền tảng để cài VDK **1.0.0**. Các lệnh lưu `PATH` và cấu hình UTF-8 cho tài khoản hiện tại để dùng `vpp` và `vdk` trong các terminal sau. [Bản phát hành `1.0.0`](https://github.com/winbiru/VXX/releases/tag/1.0.0) · [Ghi chú phát hành](docs/releases/1.0.0.md)
 
 <details>
 <summary>macOS ARM64 (Apple Silicon)</summary>
 
 ```sh
 version=1.0.0
-url=https://github.com/winbiru/VXX/releases/download/0.9.7
-archive="vdk-$version-macos-arm64.tar.gz"
+url=https://github.com/winbiru/VXX/releases/download/$version
+archive="VDK-$version-macos-arm64.tar.gz"
 sdk="$HOME/.vpp/vdk/$version"
 
 download=$(mktemp -d) &&
@@ -89,8 +89,8 @@ download=$(mktemp -d) &&
 
 ```sh
 version=1.0.0
-url=https://github.com/winbiru/VXX/releases/download/0.9.7
-archive="vdk-$version-linux-x64.tar.gz"
+url=https://github.com/winbiru/VXX/releases/download/$version
+archive="VDK-$version-linux-x64.tar.gz"
 sdk="$HOME/.vpp/vdk/$version"
 
 download=$(mktemp -d) &&
@@ -139,8 +139,8 @@ download=$(mktemp -d) &&
 ```powershell
 & {
     $version = "1.0.0"
-    $url = "https://github.com/winbiru/VXX/releases/download/0.9.7"
-    $archive = "vdk-$version-windows-x64.zip"
+    $url = "https://github.com/winbiru/VXX/releases/download/$version"
+    $archive = "VDK-$version-windows-x64.zip"
     $sdk = Join-Path $env:LOCALAPPDATA "VPP\vdk\$version"
     if (Test-Path -LiteralPath $sdk) { throw "Phiên bản VDK này đã được cài đặt" }
 
@@ -197,7 +197,7 @@ Xem mức kiểm chứng bootstrap theo hệ điều hành và kiến trúc. [T�
 
 Quy trình CI kiểm tra bootstrap, regression và chạy thử gói VDK trước khi phát hành. [Native CI](.github/workflows/native-vpp.yml)
 
-Đẩy tag phiên bản mới (ví dụ `0.9.9`) để CI kiểm tra, tạo release nháp, tải các gói VDK kèm SHA-256 rồi tự công bố release. Có thể chạy lại workflow thủ công trên tag nếu release vẫn ở trạng thái nháp. Với release immutable đã công bố, cần dùng tag phiên bản mới.
+Khi đẩy thay đổi lên `main` với `sdkVersion` mới trong `vpp-libraries.json`, CI kiểm tra các nền tảng, xác minh SHA-256 của các gói VDK, tự tạo tag phiên bản, tạo release nháp, tải gói lên rồi công bố release. Có thể kích hoạt bằng tag phiên bản hoặc chạy lại workflow thủ công để tiếp tục một release nháp. Với release đã công bố, cần tăng phiên bản để phát hành gói mới.
 
 ## Chạy thử
 
@@ -239,6 +239,7 @@ flowchart LR
 ## Tài liệu
 
 - [Tham chiếu ngôn ngữ](docs/language-reference.md) và [các lệnh CLI](docs/cli.md).
+- [Ghi chú phát hành 1.0.0](docs/releases/1.0.0.md) và [hướng dẫn nâng cấp lên 1.0](docs/migration-1.0.md).
 - [Ứng dụng ví dụ](examples/) và [hỗ trợ VS Code](INSTALL_EDITOR_HIGHLIGHT.md).
 - [Benchmark và cách chạy lại](benchmark/languages/README.md).
 - [Hướng dẫn đóng góp](CONTRIBUTING.md) và [giấy phép MIT](LICENSE).

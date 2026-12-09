@@ -38,9 +38,7 @@ số thực, chuỗi, bộ sưu tập, lớp, ngoại lệ và import module. Ch
 với import thư viện chuẩn, đặt `VPP_HOME` trỏ tới thư mục cài đặt `share/vpp`. `VPP_JIT_PROFILE=1` in thống
 kê hàm nóng ra stderr; ngưỡng hiện tại là 32 lần gọi i32 phù hợp.
 `VPP_JIT_TIER=0` tắt tầng thích ứng để so sánh baseline. Ảnh dynamic
-giới hạn 1 MiB, nên ưu tiên import module hẹp. macOS ARM64 đã được kiểm thử
-thực thi dynamic và tiered; Linux và Windows x86-64 còn cần xác nhận thực thi
-trên nền tảng đích.
+giới hạn 1 MiB, nên ưu tiên import module hẹp. Bộ kiểm thử JIT trên macOS ARM64, Linux x86-64 và Windows x86-64 đã chạy thành công trong [Native CI trước phát hành 1.0.0](https://github.com/winbiru/VXX/actions/runs/48108932489).
 
 Hoặc dùng `bash scripts/unix/install-vpp.sh "$HOME/.local"`. Lệnh này không sửa shell profile. Thêm `$HOME/.local/bin` vào `PATH` nếu cần.
 
@@ -57,9 +55,9 @@ tên tệp đã tải, kể cả chữ hoa hoặc chữ thường.
 
 | Nền tảng | Tên gói |
 | --- | --- |
-| macOS ARM64 (Apple Silicon) | `vdk-<version>-macos-arm64.tar.gz` |
-| Linux x86-64 | `vdk-<version>-linux-x64.tar.gz` |
-| Windows x86-64 | `vdk-<version>-windows-x64.zip` |
+| macOS ARM64 (Apple Silicon) | `VDK-<version>-macos-arm64.tar.gz` |
+| Linux x86-64 | `VDK-<version>-linux-x64.tar.gz` |
+| Windows x86-64 | `VDK-<version>-windows-x64.zip` |
 
 Chạy các lệnh bên dưới trong thư mục tải xuống. Mỗi phiên bản VDK dùng một thư mục riêng.
 
@@ -70,11 +68,11 @@ Kiểm tra SHA-256 bằng lệnh tương ứng với hệ điều hành.
 ```sh
 version=1.0.0
 # macOS ARM64
-archive="vdk-$version-macos-arm64.tar.gz"
+archive="VDK-$version-macos-arm64.tar.gz"
 shasum -a 256 -c "$archive.sha256"
 
 # Linux x86-64: dùng hai dòng sau thay hai dòng macOS ở trên.
-# archive="vdk-$version-linux-x64.tar.gz"
+# archive="VDK-$version-linux-x64.tar.gz"
 # sha256sum -c "$archive.sha256"
 ```
 
@@ -121,7 +119,7 @@ mkdir -p "$HOME/.vpp/vdk" && mkdir "$sdk" &&
 
 ```powershell
 $version = "1.0.0"
-$archive = "vdk-$version-windows-x64.zip"
+$archive = "VDK-$version-windows-x64.zip"
 $expected = ((Get-Content "$archive.sha256" -ErrorAction Stop) -split '\s+')[0]
 if ((Get-FileHash $archive -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
     throw "SHA-256 không khớp"
