@@ -150,6 +150,9 @@ if(BUILD_TESTING)
       "-DVPP_LSP_MODE=${mode}" -P "${CMAKE_SOURCE_DIR}/scripts/quality/check_native_lsp.cmake")
     set_tests_properties(vpp-lsp-${mode} PROPERTIES TIMEOUT 180 LABELS "smoke;lsp")
   endforeach()
+  add_test(NAME vpp-library-catalog COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/scripts/quality/check_library_catalog.py" "${CMAKE_SOURCE_DIR}")
+  set_tests_properties(vpp-library-catalog PROPERTIES LABELS "smoke;package")
   add_test(NAME vpp-lsp-catalog COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/scripts/quality/check_native_lsp_catalog.py"
     "${VPP_BIN}/vpp-tools" "${VPP_BIN}/vpp-native" "${CMAKE_SOURCE_DIR}")

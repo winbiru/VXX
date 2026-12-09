@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import random
@@ -14,6 +15,15 @@ from pathlib import Path
 from compare_languages_aot import ALL_CASES, MAX_ITERATIONS, checksum, expected
 
 
+def gate_decision(before, after, before_mad, after_mad):
+    values = (before, after, before_mad, after_mad)
+    if not all(math.isfinite(value) for value in values) or min(before, after) <= 0 or min(before_mad, after_mad) < 0:
+        return 'INVALID'
+    if max(before_mad / before, after_mad / after) > 0.05:
+        return 'INCONCLUSIVE'
+    return 'FAIL' if after / before > 1.10 else 'PASS'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--before", type=Path, required=True)
@@ -21,11 +31,17 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--runs", type=int, default=7)
     parser.add_argument("--case", choices=ALL_CASES, action="append")
+    parser.add_argument("--gate", action="store_true", help="Enforce the release latency and noise budgets")
+    parser.add_argument("--before-sha")
+    parser.add_argument("--after-sha")
+    parser.add_argument("--harness", type=Path, help="Common source workload used to build both binaries")
     args = parser.parse_args()
     cases = args.case or ["unicode_replace", "unicode_normalize", "json_parse",
                           "json_encode", "json_nested", "list_128"]
     if args.runs < 3 or len(set(cases)) != len(cases):
         parser.error("Require at least three rounds and distinct cases")
+    if args.gate and (args.runs < 10 or not args.before_sha or not args.after_sha or not args.harness):
+        parser.error("Release gate requires >=10 rounds, both revision SHAs and the common harness source")
     root = Path(__file__).resolve().parents[2]
     binaries = {"before": args.before.resolve(), "after": args.after.resolve()}
     env = dict(os.environ, VPP_HOME=str(root), BENCH_SEED="17")
@@ -43,11 +59,11 @@ def main():
         if (row["case"] != case or row["iterations"] != n or row["seed"] != 17
                 or row["checks"] != [expected(case, 17 + i) for i in range(16)]
                 or int(row["checksum"]) != checksum(case, n)
-                or row["elapsed_ms"] <= 0 or len(row["warmup_ms"]) != 3
-                or not all(ms > 0 for ms in row["warmup_ms"])):
+                or not math.isfinite(row["elapsed_ms"]) or row["elapsed_ms"] <= 0 or len(row["warmup_ms"]) != 3
+                or not all(math.isfinite(ms) and ms > 0 for ms in row["warmup_ms"])):
             raise ValueError(f"Invalid benchmark output: {name}/{case}: {row}")
         elapsed_ns = row["elapsed_ms"] * 1_000_000 / n
-        if abs(row["ns_per_op"] - elapsed_ns) > max(0.01, elapsed_ns * 1e-6):
+        if not math.isfinite(row["ns_per_op"]) or abs(row["ns_per_op"] - elapsed_ns) > max(0.01, elapsed_ns * 1e-6):
             raise ValueError(f"Invalid ns/op: {name}/{case}")
         return row
 
@@ -84,15 +100,26 @@ def main():
         a, a_mad = stats["before"]
         b, b_mad = stats["after"]
         summary[case] = dict(before_ns=a, after_ns=b, before_mad_ns=a_mad, after_mad_ns=b_mad,
-                             reduction_pct=100 * (1 - b / a), speedup=a / b)
+                             reduction_pct=100 * (1 - b / a), speedup=a / b,
+                             decision=gate_decision(a, b, a_mad, b_mad))
     report = dict(platform=platform.platform(), machine=platform.machine(), seed=17,
                   rounds=args.runs, binaries={name: dict(path=str(path), sha256=hashlib.sha256(
                       path.read_bytes()).hexdigest()) for name, path in binaries.items()},
                   counts=counts, summary=summary, samples=rows)
+    if args.harness:
+        report['harness'] = dict(path=str(args.harness.resolve()), sha256=hashlib.sha256(args.harness.read_bytes()).hexdigest())
+    report['binaries']['before']['revision'] = args.before_sha
+    report['binaries']['after']['revision'] = args.after_sha
+    decisions = {row['decision'] for row in summary.values()}
+    report['decision'] = next((status for status in ('INVALID', 'FAIL', 'INCONCLUSIVE') if status in decisions), 'PASS')
+    report['budgets'] = {'median_increase_pct': 10, 'mad_median_pct': 5}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
+    if args.gate:
+        return {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 2, "INVALID": 3}[report["decision"]]
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

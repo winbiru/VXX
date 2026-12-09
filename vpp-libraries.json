@@ -253,11 +253,11 @@
     },
     {
       "id": "vi.graphics.web",
-      "package": "đồ họa web",
+      "package": "đồ họa trang mạng",
       "displayName": "Đồ họa HTTP",
       "version": "1.0.0",
       "sourceRoot": "gói/đồ họa",
-      "entry": "web.vi",
+      "entry": "trang mạng.vi",
       "requires": ["vi.graphics", "vi.net.http.server"],
       "stability": "experimental",
       "kind": "runtime",

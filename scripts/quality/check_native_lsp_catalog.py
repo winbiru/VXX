@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_library_catalog import check_catalog
+
 
 def packet(method, request_id=None, params=None):
     msg = {'jsonrpc': '2.0', 'method': method}
@@ -38,6 +40,7 @@ def revision(raw, version):
 
 
 def check(tools, compiler, root):
+    check_catalog(root)
     with tempfile.TemporaryDirectory(prefix='vpp lsp ') as work:
         workspace = Path(work) / 'dự án 🌿'
         workspace.mkdir()

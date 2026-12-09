@@ -7,11 +7,14 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tarfile
 import tempfile
 import unicodedata
 import zipfile
+
+from check_library_catalog import check_catalog, relative_path
 
 ROOT = Path(__file__).resolve().parents[2]
 PLATFORMS = {
@@ -105,7 +108,7 @@ def install_uninstaller(prefix, platform):
         if any(c in relative for c in '\t\r\n'):
             raise ValueError(f'Invalid installation path: {relative}')
         entries.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}\t{relative}\n')
-    manifest.write_text(''.join(entries), encoding='utf-8', newline='\n')
+    manifest.write_bytes(''.join(entries).encode('utf-8'))
 
 
 def check_uninstaller(prefix, platform, sdk=False):
@@ -257,10 +260,85 @@ def archive(prefix, destination, platform, sdk):
                     output.addfile(info, source)
         with tarfile.open(destination) as result:
             validate_names(result.getnames(), platform, sdk)
-    with destination.open('rb') as source:
-        digest = hashlib.file_digest(source, 'sha256').hexdigest() if hasattr(hashlib, 'file_digest') else hashlib.sha256(source.read()).hexdigest()
+    digest = file_digest(destination)
     destination.with_name(destination.name + '.sha256').write_text(f'{digest}  {destination.name}\n', encoding='ascii')
     print(f'{destination.name}: {digest}', flush=True)
+
+
+def file_digest(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as source:
+        for block in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def extract_archive(archive_path, target):
+    """Extract only unique regular files into a new directory."""
+    target.mkdir(parents=True, exist_ok=False)
+    seen = set()
+
+    def write(name, source, mode):
+        relative = relative_path(name)
+        key = name.casefold() if os.name == 'nt' else name
+        if key in seen:
+            raise ValueError(f'Duplicate archive path: {name}')
+        seen.add(key)
+        path = target / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as destination:
+            shutil.copyfileobj(source, destination)
+        if os.name != 'nt' and mode:
+            path.chmod(mode & 0o777)
+
+    if archive_path.suffix == '.zip':
+        with zipfile.ZipFile(archive_path) as archive_file:
+            for info in archive_file.infolist():
+                mode = info.external_attr >> 16
+                if info.is_dir() or stat.S_IFMT(mode) not in (0, stat.S_IFREG):
+                    raise ValueError(f'Unexpected archive entry: {info.filename}')
+                with archive_file.open(info) as source:
+                    write(info.filename, source, mode)
+    else:
+        with tarfile.open(archive_path, 'r:gz') as archive_file:
+            for info in archive_file:
+                if not info.isfile():
+                    raise ValueError(f'Unexpected archive entry: {info.name}')
+                with archive_file.extractfile(info) as source:
+                    write(info.name, source, info.mode)
+
+
+def check_extracted_package(archive_path, target, platform, sdk):
+    checksum = archive_path.with_name(archive_path.name + '.sha256')
+    expected = f'{file_digest(archive_path)}  {archive_path.name}'
+    if checksum.read_text(encoding='ascii').strip() != expected:
+        raise ValueError(f'Archive checksum mismatch: {archive_path}')
+    extract_archive(archive_path, target)
+    entries = dict(files(target))
+    validate_names(entries, platform, sdk)
+    manifest = entries.pop('vpp-install-manifest.tsv')
+    expected_manifest = {}
+    for line in manifest.read_text(encoding='utf-8').splitlines():
+        digest, name = line.split('\t')
+        relative_path(name)
+        if name in expected_manifest:
+            raise ValueError(f'Duplicate manifest path: {name}')
+        expected_manifest[name] = digest
+    if expected_manifest.keys() != entries.keys():
+        raise ValueError('Extracted package manifest file set mismatch')
+    for name, path in entries.items():
+        if file_digest(path) != expected_manifest[name]:
+            raise ValueError(f'Extracted file checksum mismatch: {name}')
+    if platform != 'windows-x64':
+        executable_names = list(layout(platform).values()) if sdk else [layout(platform)[k] for k in ('vpp', 'native', 'i32', 'vm', 'jit', 'tools')]
+        executable_names.append('bin/uninstall-native.sh')
+        if sdk:
+            executable_names.append(display_helper(platform))
+        for name in executable_names:
+            if not os.access(entries[name], os.X_OK):
+                raise ValueError(f'Extracted executable lacks permission: {name}')
+    check_catalog(target / 'share/vpp')
+    print('VDK_EXTRACTED_MANIFEST=PASS', flush=True)
 
 
 def build_sdk(prefix, platform):
@@ -478,6 +556,27 @@ def check_sdk(prefix, platform, version):
         run('build', nested / 'missing.vi', '-o', output, ok=False)
         source.write_text('hàm chính() { trả về 7; };\n', encoding='utf-8')
         run('chạy', source, ok=False, expected_exit=7)
+        # Exercise shipped multi-module applications outside the extracted SDK.
+        # The warehouse lock in the repository may contain a checkout-local path.
+        examples = work / 'examples'
+        for name in ('hoa-don-cua-hang', 'quan-ly-kho-api', 'mã đơn hàng'):
+            shutil.copytree(prefix / 'examples' / name, examples / name)
+        invoice = examples / 'hoa-don-cua-hang'
+        if run('chạy', 'src/chính.vi', cwd=invoice).strip() != '125000':
+            raise ValueError('Packaged invoice sample output mismatch')
+        warehouse = examples / 'quan-ly-kho-api'
+        (warehouse / 'vpp.lock').unlink(missing_ok=True)
+        shutil.rmtree(warehouse / 'gói/mã đơn hàng', ignore_errors=True)
+        run('gói', 'cài đặt', '../mã đơn hàng', cwd=warehouse)
+        lock = (warehouse / 'vpp.lock').read_bytes()
+        shutil.rmtree(warehouse / 'gói/mã đơn hàng')
+        run('gói', 'phục hồi', '--offline', cwd=warehouse)
+        if (warehouse / 'vpp.lock').read_bytes() != lock:
+            raise ValueError('Packaged warehouse offline restore changed its lockfile')
+        output = run('chạy', 'src/kiểm tra giao dịch.vi', cwd=warehouse)
+        if 'transaction rollback: PASS' not in output:
+            raise ValueError('Packaged warehouse transaction sample failed')
+        print('VDK_PACKAGED_EXAMPLES=PASS', flush=True)
     print('VDK_LAUNCHER_REGRESSION=PASS', flush=True)
 
 
@@ -499,9 +598,16 @@ def main():
         shutil.copytree(prefix, sdk, ignore=shutil.ignore_patterns('.vpp', '.git', '__pycache__', '.DS_Store', '._*'))
         version = build_sdk(sdk, args.platform)
         install_uninstaller(sdk, args.platform)
-        check_sdk(sdk, args.platform, version)
-        check_uninstaller(sdk, args.platform, sdk=True)
-        archive(sdk, output / f'VDK-{version}-{args.platform}{extension}', args.platform, True)
+        candidate = Path(work) / f'VDK-{version}-{args.platform}{extension}'
+        archive(sdk, candidate, args.platform, True)
+        extracted = Path(work) / 'SDK giải nén'
+        check_extracted_package(candidate, extracted, args.platform, True)
+        check_sdk(extracted, args.platform, version)
+        check_uninstaller(extracted, args.platform, sdk=True)
+        # Publish candidates only after executing the exact archive contents.
+        shutil.copy2(candidate, output / candidate.name)
+        checksum = candidate.with_name(candidate.name + '.sha256')
+        shutil.copy2(checksum, output / checksum.name)
 
 
 if __name__ == '__main__':

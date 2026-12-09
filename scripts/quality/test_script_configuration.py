@@ -17,6 +17,102 @@ ROOT = Path(__file__).resolve().parents[2]
 QUALITY = ROOT / 'scripts/quality'
 
 
+class ReleaseBenchmarkGateTests(unittest.TestCase):
+    def test_latency_budget_and_noise(self):
+        from compare_languages_aot_pair import gate_decision
+        self.assertEqual(gate_decision(100, 110, 2, 2), 'PASS')
+        self.assertEqual(gate_decision(100, 111, 2, 2), 'FAIL')
+        self.assertEqual(gate_decision(100, 111, 6, 2), 'INCONCLUSIVE')
+        self.assertEqual(gate_decision(100, 0, 2, 2), 'INVALID')
+        self.assertEqual(gate_decision(float('nan'), 100, 2, 2), 'INVALID')
+
+
+class ReleaseCatalogTests(unittest.TestCase):
+    def test_repository_catalog(self):
+        from check_library_catalog import check_catalog
+        counts = check_catalog(ROOT)
+        self.assertGreater(counts['stable'], 0)
+
+    def test_invalid_catalog(self):
+        from check_library_catalog import check_catalog
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'gói').mkdir()
+            (root / 'gói/chính.vi').touch()
+            catalog = {'libraries': [{'id': 'base', 'stability': 'stable', 'sourceRoot': 'gói',
+                                     'entry': 'chính.vi', 'requires': []},
+                                    {'id': 'extra', 'stability': 'experimental', 'sourceRoot': 'gói',
+                                     'entry': 'chính.vi', 'requires': ['base']}],
+                       'moduleGroups': [{'name': 'all', 'libraries': ['base', 'extra']}]}
+            mutations = [
+                (lambda c: c['libraries'][0].update(entry='missing.vi'), 'Missing or external'),
+                (lambda c: c['libraries'][0].update(entry='../chính.vi'), 'Invalid catalog path'),
+                (lambda c: c['libraries'].append(c['libraries'][0]), 'Duplicate library'),
+                (lambda c: c['libraries'][0].update(requires=['unknown']), 'Unknown dependency'),
+                (lambda c: c['libraries'][0].update(requires=['extra']), 'Stable dependency'),
+                (lambda c: c['moduleGroups'][0]['libraries'].append('unknown'), 'Unknown group member'),
+            ]
+            for mutate, message in mutations:
+                with self.subTest(message=message):
+                    altered = json.loads(json.dumps(catalog))
+                    mutate(altered)
+                    (root / 'vpp-libraries.json').write_text(json.dumps(altered), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, message):
+                        check_catalog(root)
+
+
+class ReleaseArchiveTests(unittest.TestCase):
+    def test_archive_manifest_roundtrip(self):
+        import package_release as release
+        for platform in ('macos-arm64', 'linux-x64', 'windows-x64'):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                prefix = root / 'prefix'
+                catalog = {'libraries': [{'id': 'base', 'stability': 'stable', 'sourceRoot': 'gói',
+                                         'entry': 'chính.vi', 'requires': []}], 'moduleGroups': []}
+                paths = release.required(platform) + ['share/vpp/gói/chính.vi', 'share/vpp/scripts/ASM/test.asm']
+                for name in paths:
+                    path = prefix / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b'fixture')
+                    path.chmod(0o755)
+                (prefix / 'share/vpp/vpp-libraries.json').write_text(json.dumps(catalog), encoding='utf-8')
+                release.install_uninstaller(prefix, platform)
+                archive = root / ('test.zip' if platform == 'windows-x64' else 'test.tar.gz')
+                release.archive(prefix, archive, platform, False)
+                release.check_extracted_package(archive, root / 'extracted', platform, False)
+                # A changed payload with a freshly generated archive checksum still
+                # fails the installed file manifest check.
+                (prefix / 'share/vpp/gói/chính.vi').write_bytes(b'changed')
+                release.archive(prefix, archive, platform, False)
+                with self.assertRaisesRegex(ValueError, 'Extracted file checksum mismatch'):
+                    release.check_extracted_package(archive, root / 'tampered', platform, False)
+                archive.with_name(archive.name + '.sha256').write_text('wrong', encoding='ascii')
+                with self.assertRaisesRegex(ValueError, 'Archive checksum mismatch'):
+                    release.check_extracted_package(archive, root / 'bad-checksum', platform, False)
+
+    def test_archive_rejects_unsafe_entries(self):
+        import tarfile
+        import zipfile
+        import package_release as release
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ('../escape', '/absolute', 'C:/escape', 'folder/../escape'):
+                archive = root / 'bad.zip'
+                with zipfile.ZipFile(archive, 'w') as output:
+                    output.writestr(name, b'bad')
+                with self.assertRaisesRegex(ValueError, 'Invalid catalog path'):
+                    release.extract_archive(archive, root / ('extracted-' + str(len(list(root.iterdir())))))
+            archive = root / 'symlink.tar.gz'
+            with tarfile.open(archive, 'w:gz') as output:
+                info = tarfile.TarInfo('link')
+                info.type = tarfile.SYMTYPE
+                info.linkname = '../outside'
+                output.addfile(info)
+            with self.assertRaisesRegex(ValueError, 'Unexpected archive entry'):
+                release.extract_archive(archive, root / 'linked')
+
+
 class MachoProbeTimeoutTests(unittest.TestCase):
     def test_cold_jit_probes_have_compilation_budget(self):
         spec = importlib.util.spec_from_file_location('macho_layout', QUALITY / 'check_native_macho_layout.py')
