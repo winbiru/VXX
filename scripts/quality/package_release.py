@@ -442,10 +442,10 @@ def check_sdk(prefix, platform, version):
         nested = project / 'src'
         nested.mkdir(parents=True)
 
-        def run(*args, cwd=nested, overrides=None, ok=True, expected_exit=None):
+        def run(*args, cwd=nested, overrides=None, ok=True, expected_exit=None, timeout=300):
             result = subprocess.run([*launcher, *map(str, args)], cwd=cwd,
                                     env=dict(env, **(overrides or {})), capture_output=True,
-                                    encoding='utf-8', errors='strict', timeout=300)
+                                    encoding='utf-8', errors='strict', timeout=timeout)
             if (result.returncode == 0) != ok or (expected_exit is not None and result.returncode != expected_exit):
                 raise RuntimeError(f'VDK {args}: exit {result.returncode}\n{result.stdout}\n{result.stderr}')
             return result.stdout
@@ -562,8 +562,10 @@ def check_sdk(prefix, platform, version):
         for name in ('hoa-don-cua-hang', 'quan-ly-kho-api', 'mã đơn hàng'):
             shutil.copytree(prefix / 'examples' / name, examples / name)
         invoice = examples / 'hoa-don-cua-hang'
-        if run('chạy', 'src/chính.vi', cwd=invoice).strip() != '125000':
-            raise ValueError('Packaged invoice sample output mismatch')
+        output = run('chạy', 'src/chính.vi', cwd=invoice).strip()
+        expected = 'Tổng thanh toán:\n125000'
+        if output != expected:
+            raise ValueError(f'Packaged invoice sample output mismatch: expected {expected!r}, got {output!r}')
         warehouse = examples / 'quan-ly-kho-api'
         (warehouse / 'vpp.lock').unlink(missing_ok=True)
         shutil.rmtree(warehouse / 'gói/mã đơn hàng', ignore_errors=True)
@@ -573,7 +575,8 @@ def check_sdk(prefix, platform, version):
         run('gói', 'phục hồi', '--offline', cwd=warehouse)
         if (warehouse / 'vpp.lock').read_bytes() != lock:
             raise ValueError('Packaged warehouse offline restore changed its lockfile')
-        output = run('chạy', 'src/kiểm tra giao dịch.vi', cwd=warehouse)
+        # The multi-module AOT sample can require a cold compilation on slower runners.
+        output = run('chạy', 'src/kiểm tra giao dịch.vi', cwd=warehouse, timeout=900)
         if 'transaction rollback: PASS' not in output:
             raise ValueError('Packaged warehouse transaction sample failed')
         print('VDK_PACKAGED_EXAMPLES=PASS', flush=True)

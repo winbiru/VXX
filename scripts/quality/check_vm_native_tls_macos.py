@@ -233,7 +233,34 @@ def make_certificates(work: Path) -> None:
     run("openssl", "x509", "-in", str(leaf_pem), "-outform", "DER",
         "-out", str(leaf_der))
     run("openssl", "verify", "-CAfile", str(root_pem),
-        "-purpose", "sslserver", "-verify_hostname", "localhost", str(leaf_pem))
+        "-purpose", "sslserver", str(leaf_pem))
+    # LibreSSL's verify command lacks -verify_hostname. Use a Python TLS
+    # handshake to independently verify the hostname and certificate chain.
+    client_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    client_context.load_verify_locations(cafile=str(root_pem))
+    server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server_context.load_cert_chain(str(leaf_pem), str(leaf_key))
+    client_in, client_out = ssl.MemoryBIO(), ssl.MemoryBIO()
+    server_in, server_out = ssl.MemoryBIO(), ssl.MemoryBIO()
+    client = client_context.wrap_bio(client_in, client_out, server_hostname="localhost")
+    server = server_context.wrap_bio(server_in, server_out, server_side=True)
+    pending = {client, server}
+    for _ in range(16):
+        for peer, outgoing, incoming in ((client, client_out, server_in),
+                                         (server, server_out, client_in)):
+            if peer in pending:
+                try:
+                    peer.do_handshake()
+                except ssl.SSLWantReadError:
+                    pass
+                else:
+                    pending.remove(peer)
+            if outgoing.pending:
+                incoming.write(outgoing.read())
+        if not pending:
+            break
+    else:
+        raise AssertionError("TLS certificate verification handshake did not complete")
 
 
 def compile_probe(work: Path, custom_ca: bool) -> Path:
